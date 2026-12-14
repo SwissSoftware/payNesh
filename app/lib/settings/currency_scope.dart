@@ -6,8 +6,8 @@ class CurrencyScope extends InheritedNotifier<SettingsController> {
   const CurrencyScope({
     super.key,
     required SettingsController controller,
-    required Widget child,
-  }) : super(notifier: controller, child: child);
+    required super.child,
+  }) : super(notifier: controller);
 
   String get currency => notifier?.settings?.currency ?? 'CHF';
 

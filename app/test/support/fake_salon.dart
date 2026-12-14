@@ -111,8 +111,9 @@ class FakeSalon {
       settingsRequests++;
       return FakeBackend._json(200, settings);
     }
-    if (path == '/admin/settings' && r.method == 'PUT')
+    if (path == '/admin/settings' && r.method == 'PUT') {
       return _saveSettings(body!);
+    }
     if (path == '/admin/settings/logo' && r.method == 'POST') {
       // Like the server: only PNG, JPEG, and WebP; a rejected file keeps the current logo.
       final name =
@@ -160,8 +161,9 @@ class FakeSalon {
         for (final key in ['waiter', 'items', 'send'])
           if (((body![key] as String?) ?? '').trim().isEmpty) key: 'Required',
       };
-      if (errors.isNotEmpty)
+      if (errors.isNotEmpty) {
         return FakeBackend._problem(400, 'Validation failed', errors);
+      }
       settings = {
         ...settings,
         'terms': {
@@ -271,8 +273,9 @@ class FakeSalon {
     }
     if (path == '/customers' && r.method == 'POST') {
       final errors = _validateCustomer(body!);
-      if (errors.isNotEmpty)
+      if (errors.isNotEmpty) {
         return FakeBackend._problem(400, 'Validation failed', errors);
+      }
       final id = addCustomer(
         body['firstName'] as String,
         body['lastName'] as String,
@@ -285,8 +288,9 @@ class FakeSalon {
       final c = customer(int.parse(one.group(1)!));
       if (r.method == 'PUT') {
         final errors = _validateCustomer(body!);
-        if (errors.isNotEmpty)
+        if (errors.isNotEmpty) {
           return FakeBackend._problem(400, 'Validation failed', errors);
+        }
         _applyCustomer(c, body);
         return FakeBackend._json(200, _customerJson(c));
       }
@@ -484,8 +488,9 @@ class FakeSalon {
     final issue = RegExp(r'^/orders/(\d+)/invoice$').firstMatch(path);
     if (issue != null && r.method == 'POST') {
       final key = '${me.id}:${r.headers['Idempotency-Key']}';
-      if (r.headers['Idempotency-Key'] != null && _issued.containsKey(key))
+      if (r.headers['Idempotency-Key'] != null && _issued.containsKey(key)) {
         return _issued[key];
+      }
       final response = _issue(int.parse(issue.group(1)!), me);
       if (r.headers['Idempotency-Key'] != null) _issued[key] = response;
       return response;
@@ -554,8 +559,9 @@ class FakeSalon {
             'A cancelled invoice cannot be paid',
           );
         }
-        if (i['status'] == 'paid')
+        if (i['status'] == 'paid') {
           return FakeBackend._problem(409, 'The invoice is already paid');
+        }
         (i['paymentHistory'] as List).add({
           'method': body!['method'],
           'paidOn': body['paidOn'],
@@ -710,8 +716,9 @@ class FakeSalon {
     }
 
     final errors = <String, String>{};
-    if (text('businessName') == null)
+    if (text('businessName') == null) {
       errors['businessName'] = 'Business name is required';
+    }
     if (has('invoices')) {
       for (final f in ['street', 'postalCode', 'city']) {
         if (text(f) == null) errors[f] = 'Required while invoices are on';
@@ -725,8 +732,9 @@ class FakeSalon {
       errors['vatUid'] =
           'Not a valid VAT number, expected CHE-123.456.789 MWST';
     }
-    if (errors.isNotEmpty)
+    if (errors.isNotEmpty) {
       return FakeBackend._problem(400, 'Validation failed', errors);
+    }
     settings = {
       'features': settings['features'],
       'template': settings['template'],

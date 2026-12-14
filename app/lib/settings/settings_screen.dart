@@ -137,8 +137,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final saved = await change();
       widget.controller.update(saved);
     } on ApiError catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() => _logoError = e.fieldErrors['file'] ?? e.message);
+      }
     } finally {
       if (mounted) setState(() => _logoBusy = false);
     }

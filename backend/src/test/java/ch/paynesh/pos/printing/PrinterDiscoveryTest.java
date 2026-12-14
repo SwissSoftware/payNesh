@@ -141,7 +141,9 @@ class PrinterDiscoveryTest {
 		PrinterDiscovery.Result result = configuredOnly.searchNetwork("192.168.1",
 				List.of(fast.address(), slow.address()));
 
-		assertThat(result.printers()).extracting(Found::address).containsExactly(fast.address(), slow.address());
+		// Configured addresses are searched in sorted order; the fake printers' ports are random.
+		assertThat(result.printers()).extracting(Found::address)
+			.containsExactlyElementsOf(java.util.stream.Stream.of(fast.address(), slow.address()).sorted().toList());
 		assertThat(result.printers()).extracting(Found::state).containsOnly(State.READY);
 		assertThat(result.retried()).isEqualTo(1);
 	}

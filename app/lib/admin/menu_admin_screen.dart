@@ -225,8 +225,9 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
   Widget build(BuildContext context) {
     if (_error != null) return Center(child: Text(_error!));
     final categories = _categories;
-    if (categories == null)
+    if (categories == null) {
       return const Center(child: CircularProgressIndicator());
+    }
 
     // Measures the space next to the shell's navigation (change
     // mobile-menu-admin-tile-colors, design D1).
@@ -332,8 +333,9 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
   }
 
   Widget _itemList() {
-    if (_selectedId == null)
+    if (_selectedId == null) {
       return const Center(child: Text('Add a category to start.'));
+    }
     final items = _items.where((i) => i.categoryId == _selectedId).toList();
     final fills = _fillIndexes();
     return Scaffold(

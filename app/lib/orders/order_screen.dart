@@ -181,8 +181,9 @@ class _OrderScreenState extends State<OrderScreen> with Polling {
   void _dropHiddenGroup() {
     if (!_favoriteLoaded || !_tablesLoaded) return;
     final selected = _selectedGroupId;
-    if (selected != null && !_shownGroups.any((g) => g.id == selected))
+    if (selected != null && !_shownGroups.any((g) => g.id == selected)) {
       _selectedGroupId = null;
+    }
   }
 
   /// The tab the picker opens on: the group of a chosen table outside the
@@ -289,8 +290,9 @@ class _OrderScreenState extends State<OrderScreen> with Polling {
       if (existing.isEmpty) {
         _lines.add(DraftLine(item));
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (_linesScroll.hasClients)
+          if (_linesScroll.hasClients) {
             _linesScroll.jumpTo(_linesScroll.position.maxScrollExtent);
+          }
         });
       } else {
         existing.first.qty++;
