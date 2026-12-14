@@ -24,7 +24,7 @@ class InvoicePdfTest extends InvoiceTestSupport {
 	void pdfIsA4AndContainsTheInvoice() throws Exception {
 		settingsService.updateDetails(new SettingsService.DetailsInput("Kosmetik Aurora", "Bahnhofstrasse 1", "8001",
 				"Zürich", "044 123 45 67", null, null, "CH93 0076 2011 6238 5295 7", "Aurora GmbH", true,
-				"CHE-116.281.710 MWST", null, null, "USD"));
+				"CHE-116.281.710 MWST", null, null, "USD", null));
 		long zoe = customer("Zoë", "Müller", "Seestrasse 7", "8002", "Zürich");
 		long invoice = issued(confirm(zoe, json("menuItemId", facial, "qty", 1, "note", "empfindliche Haut"),
 				line(tint, 2)));

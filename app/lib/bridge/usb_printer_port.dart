@@ -30,10 +30,6 @@ abstract class UsbPrinterPort {
   /// Whether this device can print to USB printers.
   bool get supported;
 
-  /// Why [supported] is false, for the hint on the printer page.
-  String get unsupportedHint =>
-      'USB printers need Chrome or Edge on a computer, or the Android app.';
-
   /// Whether a new printer must be allowed with [requestNew] before [list]
   /// shows it (the browser's chooser); Android lists every connected printer.
   bool get chooser;

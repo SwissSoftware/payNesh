@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../admin/tables_api.dart';
+import '../l10n/language.dart';
 
 /// Configured tables as chips, with an optional selected table and open-order
 /// counts.
@@ -44,7 +45,10 @@ class TablePickerChips extends StatelessWidget {
                         Text(t.number, style: text.titleMedium),
                         if (openTables[t.number] case final count?) ...[
                           const SizedBox(width: 6),
-                          Badge(key: Key('table-chip-open-${t.number}'), label: Text('$count')),
+                          Badge(
+                            key: Key('table-chip-open-${t.number}'),
+                            label: Text('$count'),
+                          ),
                         ],
                       ],
                     ),
@@ -92,7 +96,7 @@ class TableGroupTabs extends StatelessWidget {
               children: [
                 ChoiceChip(
                   key: const Key('table-group-all'),
-                  label: const Text('All'),
+                  label: Text(context.l10n.tablePickerAll),
                   selected: selected == null,
                   showCheckmark: false,
                   onSelected: (_) => onSelect(null),
@@ -105,7 +109,9 @@ class TableGroupTabs extends StatelessWidget {
                       child: ChoiceChip(
                         key: Key('table-group-${g.id}'),
                         label: Text(g.name),
-                        avatar: g.id == favoriteId ? const Icon(Icons.star, size: 18) : null,
+                        avatar: g.id == favoriteId
+                            ? const Icon(Icons.star, size: 18)
+                            : null,
                         selected: selected == g.id,
                         showCheckmark: false,
                         onSelected: (_) => onSelect(g.id),
@@ -118,9 +124,13 @@ class TableGroupTabs extends StatelessWidget {
         ),
         IconButton(
           key: const Key('table-group-favorite'),
-          tooltip: isFavorite ? 'Favorite group' : 'Make this group my favorite',
+          tooltip: isFavorite
+              ? context.l10n.tablePickerFavorite
+              : context.l10n.tablePickerMakeFavorite,
           icon: Icon(isFavorite ? Icons.star : Icons.star_border),
-          onPressed: selected == null || isFavorite ? null : () => onFavorite(selected),
+          onPressed: selected == null || isFavorite
+              ? null
+              : () => onFavorite(selected),
         ),
       ],
     );

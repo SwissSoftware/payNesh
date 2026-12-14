@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../l10n/language.dart';
+
 /// Refreshes a screen every [pollInterval] while it is visible: its route is
 /// on top and the app is in the foreground (design D4: 3 s polling instead of
 /// push, which keeps other devices in sync within 5 s).
@@ -33,7 +35,8 @@ mixin Polling<T extends StatefulWidget> on State<T> {
   bool get _visible {
     final route = ModalRoute.of(context);
     final app = SchedulerBinding.instance.lifecycleState;
-    return (route == null || route.isCurrent || pollWhileCovered) && (app == null || app == AppLifecycleState.resumed);
+    return (route == null || route.isCurrent || pollWhileCovered) &&
+        (app == null || app == AppLifecycleState.resumed);
   }
 
   Future<void> _tick() async {
@@ -73,7 +76,7 @@ class NoConnectionBanner extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'No connection to the server. Orders cannot be sent until it is back.',
+                context.l10n.orderNoConnection,
                 style: TextStyle(color: colors.onErrorContainer),
               ),
             ),

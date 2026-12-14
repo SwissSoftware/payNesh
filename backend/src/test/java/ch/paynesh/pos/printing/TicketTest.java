@@ -38,7 +38,7 @@ class TicketTest {
 		Ticket numbered = content.numbered("Bar", 142);
 		assertThat(numbered.encode()).isEqualTo("# BAR 0142\n@ " + LOGO + "\n# Table 1");
 		assertThat(numbered.relabeled("Kitchen", 7).encode()).isEqualTo("# KITCHEN 0007\n@ " + LOGO + "\n# Table 1");
-		assertThat(Ticket.decode(numbered.encode()).asReprint().encode())
+		assertThat(Ticket.decode(numbered.encode()).asReprint("*** REPRINT ***").encode())
 			.isEqualTo("# *** REPRINT ***\n# BAR 0142\n@ " + LOGO + "\n# Table 1");
 	}
 

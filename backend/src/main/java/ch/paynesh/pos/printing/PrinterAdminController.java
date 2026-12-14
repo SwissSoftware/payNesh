@@ -108,7 +108,7 @@ public class PrinterAdminController {
 	 */
 	public record PrinterRequest(@NotBlank @Size(max = 60) String name,
 			@Size(max = 255) @Pattern(regexp = "\\s*((https?://)?[A-Za-z0-9.\\-\\[\\]:]+/?)?\\s*",
-					message = "Enter an IP address or host name, optionally with port") String address,
+					message = "{validation.printer.addressFormat}") String address,
 			@Size(max = 60) String deviceId, Boolean printsTickets, Boolean printsReceipts, List<Long> categoryIds,
 			Boolean active, String connection, Integer port, Integer paperWidth, @Valid UsbRequest usb,
 			PrinterService.OpenTicketsChoice openTickets) {

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../admin/menu_admin_api.dart';
-import '../bridge/bridge_screen.dart';
 import '../admin/menu_admin_screen.dart';
 import '../admin/printers_api.dart';
 import '../admin/printers_screen.dart';
@@ -11,12 +10,15 @@ import '../admin/tables_api.dart';
 import '../admin/tables_screen.dart';
 import '../auth/session.dart';
 import '../branding/paynesh_logo.dart';
+import '../bridge/bridge_screen.dart';
 import '../customers/customer_api.dart';
 import '../customers/customers_screen.dart';
 import '../export/export_api.dart';
 import '../invoices/invoice_api.dart';
 import '../invoices/invoice_screen.dart';
 import '../invoices/invoices_screen.dart';
+import '../l10n/language.dart';
+import '../l10n/language_controller.dart';
 import '../menu/menu_api.dart';
 import '../menu/menu_screen.dart';
 import '../orders/draft_store.dart';
@@ -26,9 +28,9 @@ import '../orders/order_screen.dart';
 import '../orders/table_group_prefs.dart';
 import '../report/report_api.dart';
 import '../report/report_screen.dart';
+import '../settings/currency_scope.dart';
 import '../settings/settings_api.dart';
 import '../settings/settings_controller.dart';
-import '../settings/currency_scope.dart';
 import '../settings/settings_models.dart';
 import '../settings/settings_screen.dart';
 import '../station/station_api.dart';
@@ -45,9 +47,14 @@ class HomeShell extends StatefulWidget {
     required this.session,
     required this.stationDevices,
     this.bridge,
+    this.language,
   });
 
   final SessionController session;
+
+  /// Receives the business language whenever the settings are loaded or
+  /// saved (change add-multilanguage-support, design D8).
+  final LanguageController? language;
   final StationDevices stationDevices;
 
   /// USB printers and bridge tokens of this device (change add-escpos-printers).
@@ -58,7 +65,10 @@ class HomeShell extends StatefulWidget {
 }
 
 class _Section {
-  const _Section(this.label, this.icon, this.build);
+  const _Section(this.id, this.label, this.icon, this.build);
+
+  /// Stays the same when the language or a term changes.
+  final String id;
   final String label;
   final IconData icon;
   final Widget Function() build;
@@ -67,13 +77,13 @@ class _Section {
 class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _index = 0;
 
-  /// The label of the open section. Sections come and go with the features, so
-  /// the open section is found again by its label rather than its position.
-  String? _selectedLabel;
+  /// The id of the open section. Sections come and go with the features, so
+  /// the open section is found again by its id rather than its position.
+  String? _selectedId;
   late final _menuApi = MenuApi(widget.session.api);
   late final _orderApi = OrderApi(widget.session.api);
   late final _tablesApi = TablesApi(widget.session.api);
-  late final _settings = SettingsController(SettingsApi(widget.session.api));
+  late final _settings = SettingsController(SettingsApi(widget.session.api), language: widget.language);
   late final _customerApi = CustomerApi(widget.session.api);
   late final _invoiceApi = InvoiceApi(widget.session.api);
 
@@ -112,9 +122,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final customers = settings.has(Feature.customers);
     final invoices = settings.has(Feature.invoices);
     final services = terms.items.toLowerCase().startsWith('service');
+    final l10n = context.l10n;
     return [
       _Section(
-        'Order',
+        'order',
+        l10n.homeSectionOrder,
         Icons.add_shopping_cart,
         () => OrderScreen(
           orderApi: _orderApi,
@@ -129,7 +141,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         ),
       ),
       _Section(
-        'History',
+        'history',
+        l10n.homeSectionHistory,
         Icons.receipt_long,
         () => OrderHistoryScreen(
           orderApi: _orderApi,
@@ -144,7 +157,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       ),
       if (customers)
         _Section(
-          'Customer',
+          'customer',
+          l10n.homeSectionCustomer,
           Icons.people,
           () => CustomersScreen(
             api: _customerApi,
@@ -155,24 +169,28 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         ),
       if (invoices)
         _Section(
-          'Invoices',
+          'invoices',
+          l10n.homeSectionInvoices,
           Icons.request_quote,
           () => InvoicesScreen(api: _invoiceApi, isAdmin: me.isAdmin),
         ),
       _Section(
+        'items',
         terms.items,
         services ? Icons.spa : Icons.restaurant_menu,
         () => MenuScreen(menuApi: _menuApi),
       ),
       if (me.isAdmin && settings.has(Feature.salesReport))
         _Section(
-          'Report',
+          'report',
+          l10n.homeSectionReport,
           Icons.insights,
           () => ReportScreen(api: ReportApi(widget.session.api)),
         ),
       if (me.isAdmin)
         _Section(
-          '${terms.items} setup',
+          'items-setup',
+          l10n.homeSectionItemsSetup(terms.items),
           Icons.edit_note,
           () => MenuAdminScreen(
             api: MenuAdminApi(widget.session.api),
@@ -182,13 +200,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         ),
       if (me.isAdmin && settings.has(Feature.tables))
         _Section(
-          'Tables',
+          'tables',
+          l10n.homeSectionTables,
           Icons.table_restaurant,
           () => TablesScreen(api: _tablesApi),
         ),
       if (me.isAdmin)
         _Section(
-          'Printers',
+          'printers',
+          l10n.homeSectionPrinters,
           Icons.print,
           () => PrintersScreen(
             api: PrintersApi(widget.session.api),
@@ -201,7 +221,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         ),
       if (me.isAdmin)
         _Section(
-          'Staff',
+          'staff',
+          l10n.homeSectionStaff,
           Icons.badge,
           () => StaffScreen(
             api: StaffApi(widget.session.api),
@@ -212,7 +233,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         ),
       if (me.isAdmin)
         _Section(
-          'Settings',
+          'settings',
+          l10n.homeSectionSettings,
           Icons.settings,
           () => SettingsScreen(api: _settings.api, controller: _settings),
         ),
@@ -222,7 +244,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   /// A station sees only the station view (spec staff-access, station permissions).
   List<_Section> _stationSections() => [
     _Section(
-      'Station',
+      'station',
+      context.l10n.homeSectionStation,
       Icons.print,
       () => StationScreen(
         api: StationApi(widget.session.api),
@@ -242,12 +265,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final settings = _settings.settings;
     if (settings == null) return _loading(me);
     final sections = _sections(me, settings);
-    final byLabel = _selectedLabel == null
+    final byLabel = _selectedId == null
         ? -1
-        : sections.indexWhere((s) => s.label == _selectedLabel);
+        : sections.indexWhere((s) => s.id == _selectedId);
     final index = byLabel >= 0 ? byLabel : _index.clamp(0, sections.length - 1);
     _index = index;
-    _selectedLabel = sections[index].label;
+    _selectedId = sections[index].id;
     final wide = MediaQuery.sizeOf(context).width >= 720;
 
     return CurrencyScope(
@@ -259,7 +282,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             Center(child: Text(me.displayName, key: const Key('current-user'))),
             IconButton(
               key: const Key('logout'),
-              tooltip: 'Log out',
+              tooltip: context.l10n.homeLogOut,
               icon: const Icon(Icons.logout),
               onPressed: widget.session.logout,
             ),
@@ -273,7 +296,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 labelType: NavigationRailLabelType.all,
                 onDestinationSelected: (i) => setState(() {
                   _index = i;
-                  _selectedLabel = null;
+                  _selectedId = null;
                 }),
                 destinations: [
                   for (final s in sections)
@@ -311,7 +334,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       actions: [
         IconButton(
           key: const Key('logout'),
-          tooltip: 'Log out',
+          tooltip: context.l10n.homeLogOut,
           icon: const Icon(Icons.logout),
           onPressed: widget.session.logout,
         ),
@@ -326,7 +349,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 Text(_settings.error!, key: const Key('settings-error')),
                 TextButton(
                   onPressed: _settings.load,
-                  child: const Text('Retry'),
+                  child: Text(context.l10n.commonRetry),
                 ),
               ],
             ),
@@ -350,7 +373,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         } else {
           setState(() {
             _index = i;
-            _selectedLabel = null;
+            _selectedId = null;
           });
         }
       },
@@ -358,10 +381,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         for (final s in inBar)
           NavigationDestination(icon: Icon(s.icon), label: s.label),
         if (overflow)
-          const NavigationDestination(
-            key: Key('nav-more'),
-            icon: Icon(Icons.more_horiz),
-            label: 'More',
+          NavigationDestination(
+            key: const Key('nav-more'),
+            icon: const Icon(Icons.more_horiz),
+            label: context.l10n.homeMore,
           ),
       ],
     );
@@ -404,7 +427,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (picked != null) {
       setState(() {
         _index = picked;
-        _selectedLabel = null;
+        _selectedId = null;
       });
     }
   }

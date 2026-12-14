@@ -65,6 +65,7 @@ class FakeSalon {
       {'code': 'USD', 'name': 'US dollar'},
       {'code': 'EUR', 'name': 'Euro'},
     ],
+    'language': 'en',
   };
 
   int settingsRequests = 0;
@@ -762,6 +763,7 @@ class FakeSalon {
       'currency': body['currency'] as String? ?? settings['currency'],
       'currencyChangeAllowed': settings['currencyChangeAllowed'],
       'currencyOptions': settings['currencyOptions'],
+      'language': body['language'] as String? ?? settings['language'],
     };
     return FakeBackend._json(200, settings);
   }

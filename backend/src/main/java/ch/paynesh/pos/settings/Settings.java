@@ -9,7 +9,7 @@ import java.util.Set;
 public record Settings(Set<Feature> features, Template template, Terms terms, String businessName, String street,
 		String postalCode, String city, String phone, String email, String website, String iban, String accountHolder,
 		boolean vatEnabled, String vatUid, String logoRef, boolean logoOnReceipts, boolean logoOnTickets,
-		String currency) {
+		String currency, Language language) {
 
 	/** Whether new production and STORNO tickets get the logo row (change add-business-logo, design D6). */
 	public boolean ticketLogo() {
@@ -35,6 +35,20 @@ public record Settings(Set<Feature> features, Template template, Terms terms, St
 			missing.add("business address");
 		}
 		return missing;
+	}
+
+	/**
+	 * The message key that tells staff which of {@link #missingInvoiceDetails()} to complete (change
+	 * add-multilanguage-support, design D3), or null if none is missing.
+	 */
+	public String missingInvoiceDetailsKey() {
+		var missing = missingInvoiceDetails();
+		if (missing.isEmpty()) {
+			return null;
+		}
+		return missing.size() == 2 ? "error.invoice.missing.businessNameAndAddress"
+				: missing.contains("business name") ? "error.invoice.missing.businessName"
+						: "error.invoice.missing.businessAddress";
 	}
 
 }

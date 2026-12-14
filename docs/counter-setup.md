@@ -17,8 +17,11 @@ certificate, mobile apps, first admin). A small mini PC behind the counter is en
    **Stations**, **Customers**, **Invoices**, and **Sales report**.
 3. All devices show the new functions after their next refresh (or when the app comes back to the foreground).
 
-The template names waiters **Staff**, menu items **Menu**, and sending an order **Sell**. Rename them under **Terms**
-if your shop uses other words; the stored roles stay the same.
+The template names waiters **Staff**, menu items **Menu**, and sending an order **Sell** (German: *Mitarbeiter*,
+*Menü*, *Verkaufen*). Rename them under **Terms** if your shop uses other words; the stored roles stay the same.
+
+The language of the app, tickets, and receipts is set under **Settings → Business details → Language** (German by
+default); see [operations.md](operations.md), *Language*.
 
 Need more later? Switch single features on under **Features**: **Invoices** for receipts (also without customers,
 see section 6), **Sales report** for the monthly report (needs Invoices), and **Customers** for regular customers.

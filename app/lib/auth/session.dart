@@ -79,7 +79,7 @@ class SessionController extends ChangeNotifier {
   void _expire() {
     if (status != SessionStatus.loggedIn) return;
     api.tokenStore.clear();
-    notice = 'Your session has ended. Please log in again.';
+    notice = api.texts().authSessionEnded;
     _set(SessionStatus.loggedOut, null);
   }
 

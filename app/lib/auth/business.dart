@@ -5,24 +5,21 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/api_client.dart';
+import '../l10n/language.dart';
 
 /// Why a business code could not be used (spec app-business-connection,
-/// "Confirm the business before connecting").
-class BusinessLookupError implements Exception {
-  const BusinessLookupError(this.message);
+/// "Confirm the business before connecting"). The screen shows [message] in
+/// the app language.
+enum BusinessLookupError implements Exception {
+  notFound,
+  notAvailable,
+  noConnection;
 
-  static const notFound = BusinessLookupError('Business code not found');
-  static const notAvailable = BusinessLookupError(
-    'This business is currently not available',
-  );
-  static const noConnection = BusinessLookupError(
-    'No connection. Check the internet connection and try again.',
-  );
-
-  final String message;
-
-  @override
-  String toString() => message;
+  String message(AppLocalizations texts) => switch (this) {
+    notFound => texts.authBusinessNotFound,
+    notAvailable => texts.authBusinessNotAvailable,
+    noConnection => texts.authBusinessNoConnection,
+  };
 }
 
 /// Lower-case code without surrounding spaces, or null if it cannot be a

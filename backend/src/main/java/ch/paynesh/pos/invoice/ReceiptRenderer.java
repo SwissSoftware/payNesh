@@ -7,13 +7,16 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import ch.paynesh.pos.common.Money;
+import ch.paynesh.pos.common.Texts;
 import ch.paynesh.pos.common.VatRates;
 import ch.paynesh.pos.printing.Printer;
 import ch.paynesh.pos.printing.Ticket;
+import ch.paynesh.pos.settings.Language;
 
 /**
- * The invoice as a receipt on 80 or 58 mm paper (change add-escpos-printers, design D2), in German (spec ticket-printing, "Receipt content"; add-salon-mode design
- * D8). Rendered only from the stored invoice, so a copy shows exactly the same content plus its marker.
+ * The invoice as a receipt on 80 or 58 mm paper (change add-escpos-printers, design D2), in the invoice language (spec
+ * ticket-printing, "Receipt content"; change add-multilanguage-support, design D2). Rendered only from the stored
+ * invoice, so a copy shows exactly the same content plus its marker.
  */
 @Component
 public class ReceiptRenderer {
@@ -25,22 +28,27 @@ public class ReceiptRenderer {
 
 	private final ZoneId zone;
 
-	public ReceiptRenderer(@Value("${pos.time-zone}") ZoneId zone) {
+	private final Texts texts;
+
+	public ReceiptRenderer(@Value("${pos.time-zone}") ZoneId zone, Texts texts) {
 		this.zone = zone;
+		this.texts = texts;
 	}
 
 	/**
-	 * {@code copy} adds "KOPIE"; a cancelled invoice is always marked "STORNIERT". No row is longer than the
-	 * {@code paper}'s columns (large rows: half of them); longer texts continue on the next row.
+	 * {@code copy} adds the copy mark ("KOPIE" in German); a cancelled invoice is always marked as cancelled
+	 * ("STORNIERT"). No row is longer than the {@code paper}'s columns (large rows: half of them); longer texts
+	 * continue on the next row.
 	 */
 	public Ticket render(Invoice invoice, boolean copy, Printer.PaperWidth paper, String currency) {
+		Language lang = invoice.language();
 		var t = new Rows(Ticket.builder(paper));
 		int width = paper.columns();
 		if (copy) {
-			t.large("*** KOPIE ***");
+			t.large(Ticket.banner(texts.get(lang, "invoice.copyMark"), width / 2));
 		}
 		if (invoice.status() == Invoice.Status.CANCELLED) {
-			t.large("*** STORNIERT ***");
+			t.large(Ticket.banner(texts.get(lang, "invoice.cancelledMark"), width / 2));
 		}
 		Invoice.Business b = invoice.business();
 		// The logo and the switch as they were at issue time (change add-business-logo, design D6).
@@ -51,7 +59,7 @@ public class ReceiptRenderer {
 		t.normal(b.street());
 		t.normal(b.postalCode() + " " + b.city());
 		if (b.phone() != null) {
-			t.normal("Tel. " + b.phone());
+			t.normal(texts.get(lang, "invoice.phone", b.phone()));
 		}
 		if (b.email() != null) {
 			t.normal(b.email());
@@ -60,12 +68,12 @@ public class ReceiptRenderer {
 			t.normal(b.website());
 		}
 		t.separator();
-		t.large("Rechnung " + invoice.number());
-		t.normal("Datum " + DATE.format(invoice.invoiceDate()));
+		t.large(texts.get(lang, "invoice.title", invoice.number()));
+		t.normal(texts.get(lang, "invoice.date", DATE.format(invoice.invoiceDate())));
 		// No recipient block for an invoice without customer (change invoices-without-customer, design D3).
 		Invoice.CustomerCopy c = invoice.customer();
 		if (c != null) {
-			t.normal("Kunde Nr. " + c.number());
+			t.normal(texts.get(lang, "invoice.customerNumber", String.valueOf(c.number())));
 			t.normal(c.name());
 			if (c.street() != null) {
 				t.normal(c.street());
@@ -79,18 +87,19 @@ public class ReceiptRenderer {
 		for (Invoice.Line l : invoice.lines()) {
 			t.normal(columns(l.qty() + " x " + l.name(), Money.format(l.amountRappen()), width));
 			if (l.qty() > 1) {
-				t.normal("    à " + Money.format(l.unitPriceRappen()));
+				t.normal("    " + texts.get(lang, "invoice.unitPrice", Money.format(l.unitPriceRappen())));
 			}
 			if (l.note() != null) {
 				t.normal("    > " + l.note());
 			}
 		}
 		t.separator();
-		t.large(columns("Total " + currency, Money.format(invoice.totalRappen()), width / 2));
+		t.large(columns(texts.get(lang, "invoice.total", currency), Money.format(invoice.totalRappen()), width / 2));
 		if (invoice.vatEnabled()) {
 			t.normal("");
-			t.normal("MWST-Nr. " + invoice.vatUid());
-			t.normal(table("Satz", "Netto", "MWST", "Brutto", width));
+			t.normal(texts.get(lang, "invoice.vatNumber", invoice.vatUid()));
+			t.normal(table(texts.get(lang, "invoice.vat.rate"), texts.get(lang, "invoice.vat.net"),
+					texts.get(lang, "invoice.vat.vat"), texts.get(lang, "invoice.vat.gross"), width));
 			for (Vat.Row v : invoice.vat()) {
 				t.normal(table(VatRates.format(v.ratePermille()) + "%", Money.format(v.netRappen()),
 						Money.format(v.vatRappen()), Money.format(v.grossRappen()), width));
@@ -98,8 +107,8 @@ public class ReceiptRenderer {
 		}
 		if (invoice.status() == Invoice.Status.CANCELLED) {
 			t.separator();
-			t.normal("Storniert am " + DATE.format(invoice.cancelledAt().atZone(zone)));
-			t.normal("Grund: " + invoice.cancelReason());
+			t.normal(texts.get(lang, "invoice.cancelledOn", DATE.format(invoice.cancelledAt().atZone(zone))));
+			t.normal(texts.get(lang, "invoice.reason", invoice.cancelReason()));
 		}
 		if (b.iban() != null) {
 			t.separator();
@@ -109,7 +118,7 @@ public class ReceiptRenderer {
 			}
 		}
 		t.normal("");
-		t.normal("Vielen Dank!");
+		t.normal(texts.get(lang, "invoice.thanksReceipt"));
 		return t.build();
 	}
 
@@ -133,21 +142,7 @@ public class ReceiptRenderer {
 
 	/** Splits {@code text} into rows of at most {@code width} characters, at spaces where possible. */
 	static java.util.List<String> wrap(String text, int width) {
-		java.util.List<String> rows = new java.util.ArrayList<>();
-		String rest = text;
-		while (rest.length() > width) {
-			int cut = rest.lastIndexOf(' ', width);
-			if (cut <= 0) {
-				rows.add(rest.substring(0, width));
-				rest = rest.substring(width);
-			}
-			else {
-				rows.add(rest.substring(0, cut));
-				rest = rest.substring(cut + 1);
-			}
-		}
-		rows.add(rest);
-		return rows;
+		return Ticket.wrap(text, width);
 	}
 
 	/** Adds text rows wrapped to the paper: normal rows to its columns, large rows to half of them. */

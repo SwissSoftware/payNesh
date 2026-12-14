@@ -58,7 +58,7 @@ public class InvoiceService {
 	}
 
 	public Invoice get(long id) {
-		return invoices.find(id).orElseThrow(() -> ApiException.notFound("Invoice"));
+		return invoices.find(id).orElseThrow(() -> ApiException.notFound("invoice"));
 	}
 
 	public List<InvoiceRepository.Summary> list(LocalDate from, LocalDate to, Invoice.Status status, String query) {
@@ -66,7 +66,7 @@ public class InvoiceService {
 		LocalDate start = from != null ? from : today.withDayOfMonth(1);
 		LocalDate end = to != null ? to : start.withDayOfMonth(start.lengthOfMonth());
 		if (end.isBefore(start)) {
-			throw ApiException.validation("to", "The end date must not be before the start date");
+			throw ApiException.validation("to", "validation.period.endBeforeStart");
 		}
 		return invoices.list(start, end, status, query);
 	}
@@ -81,17 +81,17 @@ public class InvoiceService {
 		Settings s = settings.get();
 		List<String> missing = s.missingInvoiceDetails();
 		if (!missing.isEmpty()) {
-			throw ApiException.conflict(String.join(" and ", missing) + " missing, ask an admin to complete the settings")
+			throw ApiException.conflict(s.missingInvoiceDetailsKey())
 				.with("missingDetails", missing);
 		}
-		Order order = orders.findForUpdate(orderId).orElseThrow(() -> ApiException.notFound("Order"));
+		Order order = orders.findForUpdate(orderId).orElseThrow(() -> ApiException.notFound("order"));
 		if (order.status() != OrderStatus.SENT) {
-			throw ApiException.conflict("The order is " + order.status().dbValue() + " and cannot be invoiced");
+			throw ApiException.conflict("error.invoice.orderNotInvoiceable." + order.status().dbValue());
 		}
 		var existing = invoices.findActiveIdByOrder(orderId);
 		if (existing.isPresent()) {
 			Invoice inv = get(existing.get());
-			throw ApiException.conflict("The order already has invoice " + inv.number())
+			throw ApiException.conflict("error.invoice.orderHasInvoice", inv.number())
 				.with("invoiceId", inv.id())
 				.with("invoiceNumber", inv.number());
 		}
@@ -100,7 +100,7 @@ public class InvoiceService {
 			.filter(l -> l.status() != LineStatus.CANCELLED)
 			.toList();
 		if (lines.isEmpty()) {
-			throw ApiException.conflict("The order has no lines to invoice");
+			throw ApiException.conflict("error.invoice.noLines");
 		}
 		Customer c = order.customerId() == null ? null : customers.findById(order.customerId()).orElseThrow();
 
@@ -117,7 +117,7 @@ public class InvoiceService {
 		}
 		// Before the number is drawn, so a rejected invoice uses no number (change invoices-without-customer, D2).
 		if (c == null && total > SMALL_AMOUNT_LIMIT_RAPPEN) {
-			throw ApiException.conflict("Invoices above CHF 400.00 need a customer").with("code", "customer_required");
+			throw ApiException.conflict("error.invoice.customerRequired").with("code", "customer_required");
 		}
 		List<Vat.Row> vat = s.vatEnabled() ? Vat.breakdown(amounts) : List.of();
 
@@ -131,7 +131,7 @@ public class InvoiceService {
 		long id = invoices.insert(new InvoiceRepository.NewInvoice(number, date.getYear(), seq, orderId,
 				c == null ? null : c.id(), date,
 				clock.instant(), staff.id(), business, customer, s.vatEnabled(), s.vatEnabled() ? s.vatUid() : null,
-				total), newLines, vat);
+				total, s.language()), newLines, vat);
 		Invoice invoice = get(id);
 		receipts.issued(invoice);
 		return invoice;
@@ -143,12 +143,12 @@ public class InvoiceService {
 	 */
 	@Transactional
 	public Invoice cancel(long id, String reason, long staffId) {
-		Invoice invoice = invoices.findForUpdate(id).orElseThrow(() -> ApiException.notFound("Invoice"));
+		Invoice invoice = invoices.findForUpdate(id).orElseThrow(() -> ApiException.notFound("invoice"));
 		if (invoice.status() == Invoice.Status.CANCELLED) {
-			throw ApiException.conflict("The invoice is already cancelled");
+			throw ApiException.conflict("error.invoice.alreadyCancelled");
 		}
 		if (invoice.status() == Invoice.Status.PAID) {
-			throw ApiException.conflict("The invoice is paid, set the invoice back to open first");
+			throw ApiException.conflict("error.invoice.paidCannotCancel");
 		}
 		invoices.cancel(id, staffId, reason.trim(), clock.instant());
 		return get(id);
@@ -164,22 +164,22 @@ public class InvoiceService {
 	@Transactional
 	public Invoice pay(long id, String method, LocalDate paidOn, long staffId) {
 		if (method == null || !METHODS.contains(method)) {
-			throw ApiException.validation("method", "Method must be cash, card, twint, or bank_transfer");
+			throw ApiException.validation("method", "validation.payment.method");
 		}
-		Invoice invoice = invoices.findForUpdate(id).orElseThrow(() -> ApiException.notFound("Invoice"));
+		Invoice invoice = invoices.findForUpdate(id).orElseThrow(() -> ApiException.notFound("invoice"));
 		if (invoice.status() == Invoice.Status.CANCELLED) {
-			throw ApiException.conflict("A cancelled invoice cannot be paid");
+			throw ApiException.conflict("error.invoice.cancelledCannotBePaid");
 		}
 		if (invoice.status() == Invoice.Status.PAID) {
-			throw ApiException.conflict("The invoice is already paid");
+			throw ApiException.conflict("error.invoice.alreadyPaid");
 		}
 		LocalDate today = today();
 		LocalDate date = paidOn != null ? paidOn : today;
 		if (date.isAfter(today)) {
-			throw ApiException.validation("paidOn", "The payment date must not be in the future");
+			throw ApiException.validation("paidOn", "validation.payment.dateFuture");
 		}
 		if (date.isBefore(invoice.invoiceDate())) {
-			throw ApiException.validation("paidOn", "The payment date must not be before the invoice date");
+			throw ApiException.validation("paidOn", "validation.payment.dateBeforeInvoice");
 		}
 		invoices.insertPayment(id, method, date, staffId, clock.instant());
 		return get(id);
@@ -188,9 +188,9 @@ public class InvoiceService {
 	/** Sets a paid invoice back to open; the removed payment stays in the history with the reason. */
 	@Transactional
 	public Invoice undoPayment(long id, String reason, long staffId) {
-		Invoice invoice = invoices.findForUpdate(id).orElseThrow(() -> ApiException.notFound("Invoice"));
+		Invoice invoice = invoices.findForUpdate(id).orElseThrow(() -> ApiException.notFound("invoice"));
 		if (invoice.status() != Invoice.Status.PAID) {
-			throw ApiException.conflict("The invoice is not paid");
+			throw ApiException.conflict("error.invoice.notPaid");
 		}
 		invoices.removePayment(id, staffId, reason.trim(), clock.instant());
 		return get(id);

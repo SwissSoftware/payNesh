@@ -36,9 +36,6 @@ class FakeUsbPort implements UsbPrinterPort {
   bool get supported => isSupported;
 
   @override
-  String get unsupportedHint => 'USB printers need Chrome or Edge on a computer, or the Android app.';
-
-  @override
   Future<List<UsbPrinterDevice>> list() async => devices;
 
   @override

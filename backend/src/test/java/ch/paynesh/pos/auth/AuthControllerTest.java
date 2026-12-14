@@ -13,6 +13,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
+import ch.paynesh.pos.settings.Language;
 import ch.paynesh.pos.staff.Role;
 import ch.paynesh.pos.support.IntegrationTest;
 
@@ -42,6 +43,18 @@ class AuthControllerTest extends IntegrationTest {
 			.andExpect(jsonPath("$.detail").value("Invalid credentials"));
 		attemptLogin("nobody", "4711").andExpect(status().isUnauthorized())
 			.andExpect(jsonPath("$.detail").value("Invalid credentials"));
+	}
+
+	/** Spec localization, "Wrong PIN in German" (change add-multilanguage-support, task 2.4). */
+	@Test
+	void wrongPinMessageIsInTheBusinessLanguage() throws Exception {
+		createStaff("anna", Role.WAITER, "4711");
+		attemptLogin("anna", "9999").andExpect(jsonPath("$.detail").value("Invalid credentials"));
+
+		setLanguage(Language.DE);
+
+		attemptLogin("anna", "9999").andExpect(status().isUnauthorized())
+			.andExpect(jsonPath("$.detail").value("Benutzername oder PIN falsch"));
 	}
 
 	@Test

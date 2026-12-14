@@ -18,10 +18,10 @@ public final class TableLabels {
 	 * Trims and upper-cases {@code label}.
 	 * @throws ApiException a validation error on {@code field} if the result is not 1 to 10 letters or digits
 	 */
-	public static String normalize(String label, String field, String what) {
+	public static String normalize(String label, String field, String messageKey) {
 		String normalized = label == null ? "" : label.trim().toUpperCase(Locale.ROOT);
 		if (!PATTERN.matcher(normalized).matches()) {
-			throw ApiException.validation(field, what + " must be 1 to 10 letters or digits");
+			throw ApiException.validation(field, messageKey);
 		}
 		return normalized;
 	}

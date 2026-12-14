@@ -4,6 +4,7 @@ import '../api/api_client.dart';
 import '../customers/customer_models.dart';
 import '../invoices/invoice_models.dart';
 import '../invoices/invoices_screen.dart';
+import '../l10n/language.dart';
 import '../settings/currency_scope.dart';
 import '../ui/phone_theme.dart';
 import 'report_api.dart';
@@ -89,7 +90,7 @@ class _ReportScreenState extends State<ReportScreen> {
       final name = await widget.api.downloadExcel(_from, _to);
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Saved $name')));
+            .showSnackBar(SnackBar(content: Text(context.l10n.reportSaved(name))));
       }
     } on ApiError catch (e) {
       if (mounted) {
@@ -102,7 +103,7 @@ class _ReportScreenState extends State<ReportScreen> {
   }
 
   String get _periodLabel => _monthMode
-      ? monthLabel(_from)
+      ? monthLabel(_from, context.l10n)
       : '${swissDate(_iso(_from))} – ${swissDate(_iso(_to))}';
 
   static String _iso(DateTime d) =>
@@ -110,6 +111,7 @@ class _ReportScreenState extends State<ReportScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final report = _report;
     final currency = CurrencyScope.of(context);
     return DefaultTabController(
@@ -125,14 +127,14 @@ class _ReportScreenState extends State<ReportScreen> {
               children: [
                 IconButton(
                   key: const Key('report-prev'),
-                  tooltip: 'Previous month',
+                  tooltip: l10n.reportPrevMonth,
                   icon: const Icon(Icons.chevron_left),
                   onPressed: () => _shift(-1),
                 ),
                 Text(_periodLabel, key: const Key('report-period')),
                 IconButton(
                   key: const Key('report-next'),
-                  tooltip: 'Next month',
+                  tooltip: l10n.reportNextMonth,
                   icon: const Icon(Icons.chevron_right),
                   onPressed: () => _shift(1),
                 ),
@@ -140,13 +142,13 @@ class _ReportScreenState extends State<ReportScreen> {
                   key: const Key('report-range'),
                   onPressed: _pickRange,
                   icon: const Icon(Icons.date_range),
-                  label: const Text('Date range'),
+                  label: Text(l10n.reportDateRange),
                 ),
                 FilledButton.tonalIcon(
                   key: const Key('report-excel'),
                   onPressed: _downloading || report == null ? null : _excel,
                   icon: const Icon(Icons.table_view),
-                  label: const Text('Excel'),
+                  label: Text(l10n.reportExcel),
                 ),
               ],
             ),
@@ -157,11 +159,11 @@ class _ReportScreenState extends State<ReportScreen> {
             const Expanded(child: Center(child: CircularProgressIndicator()))
           else ...[
             _SummaryCard(summary: report.summary, currency: currency),
-            const TabBar(
+            TabBar(
               tabs: [
-                Tab(key: Key('report-tab-days'), text: 'Days'),
-                Tab(key: Key('report-tab-services'), text: 'Services'),
-                Tab(key: Key('report-tab-customers'), text: 'Customers'),
+                Tab(key: const Key('report-tab-days'), text: l10n.reportTabDays),
+                Tab(key: const Key('report-tab-services'), text: l10n.reportTabServices),
+                Tab(key: const Key('report-tab-customers'), text: l10n.reportTabCustomers),
               ],
             ),
             Expanded(
@@ -174,7 +176,7 @@ class _ReportScreenState extends State<ReportScreen> {
                         ListTile(
                           dense: !isPhone(context),
                           title: Text(swissDate(d.date)),
-                          subtitle: Text('${d.invoiceCount} invoices'),
+                          subtitle: Text(l10n.reportInvoiceCount(d.invoiceCount)),
                           trailing: Text('$currency ${d.revenue}'),
                         ),
                     ],
@@ -200,8 +202,11 @@ class _ReportScreenState extends State<ReportScreen> {
                           title: Text(c.name),
                           subtitle: Text(
                             c.number == null
-                                ? '${c.invoiceCount} invoices'
-                                : 'No. ${c.number} · ${c.invoiceCount} invoices',
+                                ? l10n.reportInvoiceCount(c.invoiceCount)
+                                : l10n.reportCustomerNumber(
+                                    '${c.number}',
+                                    l10n.reportInvoiceCount(c.invoiceCount),
+                                  ),
                           ),
                           trailing: Text('$currency ${c.revenue}'),
                         ),
@@ -225,6 +230,7 @@ class _SummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final text = Theme.of(context).textTheme;
     Widget figure(String label, String value, String key) => Padding(
       padding: const EdgeInsets.only(right: 24, bottom: 8),
@@ -240,7 +246,7 @@ class _SummaryCard extends StatelessWidget {
         .where((m) => m.amount != '0.00')
         .map(
           (m) =>
-              '${PaymentMethodJson.parse(m.method).label} $currency ${m.amount}',
+              '${_methodLabel(l10n, m.method)} $currency ${m.amount}',
         );
     return Card(
       key: const Key('report-summary'),
@@ -252,20 +258,20 @@ class _SummaryCard extends StatelessWidget {
           children: [
             Wrap(
               children: [
-                figure('Revenue $currency', summary.revenue, 'report-revenue'),
-                figure('Invoices', '${summary.invoiceCount}', 'report-count'),
-                figure('Paid $currency', summary.paid, 'report-paid'),
-                figure('Open $currency', summary.open, 'report-open'),
+                figure(l10n.reportRevenue(currency), summary.revenue, 'report-revenue'),
+                figure(l10n.reportInvoices, '${summary.invoiceCount}', 'report-count'),
+                figure(l10n.reportPaid(currency), summary.paid, 'report-paid'),
+                figure(l10n.reportOpen(currency), summary.open, 'report-open'),
               ],
             ),
             if (paidBy.isNotEmpty)
               Text(
-                'Paid by: ${paidBy.join(' · ')}',
+                l10n.reportPaidBy(paidBy.join(' · ')),
                 key: const Key('report-methods'),
               ),
             for (final v in summary.vat)
               Text(
-                'VAT ${v.rate} %: $currency ${v.vat} (net $currency ${v.net}, gross $currency ${v.gross})',
+                l10n.reportVat(v.rate, currency, v.vat, v.net, v.gross),
                 style: text.bodySmall,
               ),
           ],
@@ -274,3 +280,13 @@ class _SummaryCard extends StatelessWidget {
     );
   }
 }
+
+/// The name of a payment method as sent by the server (`cash`, `card`,
+/// `twint`, `bank_transfer`), in the app language.
+String _methodLabel(AppLocalizations l10n, String method) =>
+    switch (PaymentMethodJson.parse(method)) {
+      PaymentMethod.cash => l10n.reportMethodCash,
+      PaymentMethod.card => l10n.reportMethodCard,
+      PaymentMethod.twint => l10n.reportMethodTwint,
+      PaymentMethod.bankTransfer => l10n.reportMethodBankTransfer,
+    };

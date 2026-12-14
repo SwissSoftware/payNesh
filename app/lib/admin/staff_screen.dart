@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../api/api_client.dart';
 import '../auth/session.dart';
+import '../l10n/language.dart';
 import '../settings/settings_models.dart';
 import 'staff_api.dart';
 
@@ -73,19 +74,20 @@ class _StaffScreenState extends State<StaffScreen> {
     );
     if (done == true && mounted) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('PIN for ${member.displayName} was reset')));
+          .showSnackBar(SnackBar(content: Text(context.l10n.staffPinWasReset(member.displayName))));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final staff = _staff;
+    final l10n = context.l10n;
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('staff-add'),
         onPressed: () => _openForm(),
         icon: const Icon(Icons.person_add),
-        label: const Text('Add staff'),
+        label: Text(l10n.staffAdd),
       ),
       body: _error != null
           ? Center(child: Text(_error!))
@@ -109,12 +111,18 @@ class _StaffScreenState extends State<StaffScreen> {
                           : const TextStyle(decoration: TextDecoration.lineThrough),
                     ),
                     subtitle: Text(
-                      '${m.username} · ${_roleLabel(m.role, widget.terms).toLowerCase()}'
-                      '${m.active ? '' : ' · inactive'}',
+                      [
+                        m.username,
+                        l10n.staffRoleInText(
+                          _roleLabel(l10n, m.role, widget.terms).toLowerCase(),
+                          _roleLabel(l10n, m.role, widget.terms),
+                        ),
+                        if (!m.active) l10n.staffInactive,
+                      ].join(' · '),
                     ),
                     onTap: () => _openForm(m),
                     trailing: IconButton(
-                      tooltip: 'Reset PIN',
+                      tooltip: l10n.staffResetPin,
                       icon: const Icon(Icons.password),
                       onPressed: () => _resetPin(m),
                     ),
@@ -213,8 +221,11 @@ class _StaffFormDialogState extends State<_StaffFormDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return AlertDialog(
-      title: Text(_isNew ? 'Add staff' : 'Edit ${widget.member!.displayName}'),
+      title: Text(
+        _isNew ? l10n.staffAdd : l10n.staffEdit(widget.member!.displayName),
+      ),
       content: SizedBox(
         width: 360,
         child: Column(
@@ -225,7 +236,7 @@ class _StaffFormDialogState extends State<_StaffFormDialog> {
               controller: _username,
               enabled: _isNew,
               decoration: InputDecoration(
-                labelText: 'Username',
+                labelText: l10n.staffUsername,
                 errorText: _fieldErrors['username'],
               ),
             ),
@@ -233,7 +244,7 @@ class _StaffFormDialogState extends State<_StaffFormDialog> {
               key: const Key('staff-display-name'),
               controller: _displayName,
               decoration: InputDecoration(
-                labelText: 'Display name',
+                labelText: l10n.staffDisplayName,
                 errorText: _fieldErrors['displayName'],
               ),
             ),
@@ -245,7 +256,7 @@ class _StaffFormDialogState extends State<_StaffFormDialog> {
                 autofillHints: const [],
                 inputFormatters: _pinFormatters,
                 decoration: InputDecoration(
-                  labelText: 'PIN (4–8 digits)',
+                  labelText: l10n.staffPin,
                   errorText: _fieldErrors['pin'],
                 ),
               ),
@@ -255,14 +266,17 @@ class _StaffFormDialogState extends State<_StaffFormDialog> {
                 for (final role in [Role.waiter, Role.admin, Role.station])
                   // No station view while stations are off (spec staff-access).
                   if (role != Role.station || widget.stations || _role == Role.station)
-                    ButtonSegment(value: role, label: Text(_roleLabel(role, widget.terms))),
+                    ButtonSegment(
+                      value: role,
+                      label: Text(_roleLabel(l10n, role, widget.terms)),
+                    ),
               ],
               selected: {_role},
               onSelectionChanged: (s) => setState(() => _role = s.first),
             ),
             if (_role == Role.station) ...[
               const SizedBox(height: 12),
-              const Text('Printers this station shows'),
+              Text(l10n.staffStationPrinters),
               Wrap(
                 spacing: 8,
                 children: [
@@ -286,8 +300,8 @@ class _StaffFormDialogState extends State<_StaffFormDialog> {
             if (!_isNew)
               SwitchListTile(
                 key: const Key('staff-active'),
-                title: const Text('Active'),
-                subtitle: const Text('Inactive staff cannot log in'),
+                title: Text(l10n.staffActive),
+                subtitle: Text(l10n.staffInactiveHint),
                 value: _active,
                 onChanged: (v) => setState(() => _active = v),
               ),
@@ -299,11 +313,14 @@ class _StaffFormDialogState extends State<_StaffFormDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(l10n.commonCancel),
+        ),
         FilledButton(
           key: const Key('staff-save'),
           onPressed: _busy ? null : _save,
-          child: const Text('Save'),
+          child: Text(l10n.commonSave),
         ),
       ],
     );
@@ -335,8 +352,9 @@ class _ResetPinDialogState extends State<_ResetPinDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return AlertDialog(
-      title: Text('Reset PIN for ${widget.member.displayName}'),
+      title: Text(l10n.staffResetPinFor(widget.member.displayName)),
       content: TextField(
         key: const Key('reset-pin'),
         controller: _pin,
@@ -344,19 +362,27 @@ class _ResetPinDialogState extends State<_ResetPinDialog> {
         autofillHints: const [],
         autofocus: true,
         inputFormatters: _pinFormatters,
-        decoration: InputDecoration(labelText: 'New PIN (4–8 digits)', errorText: _error),
+        decoration: InputDecoration(labelText: l10n.staffNewPin, errorText: _error),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-        FilledButton(key: const Key('reset-pin-save'), onPressed: _save, child: const Text('Save')),
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(l10n.commonCancel),
+        ),
+        FilledButton(
+          key: const Key('reset-pin-save'),
+          onPressed: _save,
+          child: Text(l10n.commonSave),
+        ),
       ],
     );
   }
 }
 
 /// The `waiter` role is shown with its configured name (spec business-features).
-String _roleLabel(Role role, Terms terms) => switch (role) {
-  Role.waiter => terms.waiter,
-  Role.admin => 'Admin',
-  Role.station => 'Station',
-};
+String _roleLabel(AppLocalizations l10n, Role role, Terms terms) =>
+    switch (role) {
+      Role.waiter => terms.waiter,
+      Role.admin => l10n.roleAdmin,
+      Role.station => l10n.roleStation,
+    };

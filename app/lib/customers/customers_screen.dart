@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
+import '../l10n/language.dart';
 import '../settings/currency_scope.dart';
 import 'customer_api.dart';
 import 'customer_form.dart';
@@ -99,12 +100,13 @@ class _CustomersScreenState extends State<CustomersScreen> {
   @override
   Widget build(BuildContext context) {
     final customers = _customers;
+    final l10n = context.l10n;
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('customer-add'),
         onPressed: _create,
         icon: const Icon(Icons.person_add),
-        label: const Text('New customer'),
+        label: Text(l10n.customerNew),
       ),
       body: Column(
         children: [
@@ -114,17 +116,17 @@ class _CustomersScreenState extends State<CustomersScreen> {
               key: const Key('customer-search'),
               controller: _query,
               onChanged: _search,
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Name, number, phone, or email',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: l10n.customerSearchHint,
+                border: const OutlineInputBorder(),
               ),
             ),
           ),
           if (widget.isAdmin)
             SwitchListTile(
               key: const Key('customer-show-inactive'),
-              title: const Text('Show inactive customers'),
+              title: Text(l10n.customerShowInactive),
               value: _inactive,
               onChanged: (v) {
                 setState(() => _inactive = v);
@@ -137,7 +139,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                 : customers == null
                 ? const Center(child: CircularProgressIndicator())
                 : customers.isEmpty
-                ? const Center(child: Text('No customers found.'))
+                ? Center(child: Text(l10n.customerNoneFound))
                 : ListView(
                     padding: const EdgeInsets.only(bottom: 88),
                     children: [
@@ -156,7 +158,9 @@ class _CustomersScreenState extends State<CustomersScreen> {
                                   ),
                           ),
                           subtitle: Text(
-                            c.active ? (c.contact ?? '') : 'inactive',
+                            c.active
+                                ? (c.contact ?? '')
+                                : l10n.customerInactive,
                           ),
                           onTap: () => _open(c),
                         ),
@@ -237,20 +241,17 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Delete ${c.name}?'),
-        content: const Text(
-          'A customer without orders is removed. A customer with orders is anonymized: name and '
-          'contact details are removed, issued invoices keep their copy for the retention period.',
-        ),
+        title: Text(context.l10n.customerDeleteTitle(c.name)),
+        content: Text(context.l10n.customerDeleteText),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.commonCancel),
           ),
           FilledButton(
             key: const Key('customer-delete-confirm'),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
+            child: Text(context.l10n.commonDelete),
           ),
         ],
       ),
@@ -263,7 +264,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
         Navigator.pop(context);
         return;
       }
-      _message('Customer anonymized');
+      _message(context.l10n.customerAnonymized);
     } on ApiError catch (e) {
       if (mounted) _message(e.message);
     }
@@ -276,14 +277,15 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
     final currency = CurrencyScope.of(context);
     final text = Theme.of(context).textTheme;
     final c = d?.customer;
+    final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(
-        title: Text(c?.name ?? 'Customer'),
+        title: Text(c?.name ?? l10n.customerTitle),
         actions: [
           if (c != null && !c.anonymized)
             IconButton(
               key: const Key('customer-edit'),
-              tooltip: 'Edit',
+              tooltip: l10n.commonEdit,
               icon: const Icon(Icons.edit),
               onPressed: () => _edit(c),
             ),
@@ -294,7 +296,8 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                 'toggle' => _run(() => widget.api.setActive(c.id, !c.active)),
                 'delete' => _delete(c),
                 _ => _run(
-                  () async => _message('Saved ${await widget.api.export(c)}'),
+                  () async =>
+                      _message(l10n.customerSaved(await widget.api.export(c))),
                 ),
               },
               itemBuilder: (_) => [
@@ -302,17 +305,21 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                   PopupMenuItem(
                     key: const Key('customer-toggle-active'),
                     value: 'toggle',
-                    child: Text(c.active ? 'Deactivate' : 'Reactivate'),
+                    child: Text(
+                      c.active
+                          ? l10n.customerDeactivate
+                          : l10n.customerReactivate,
+                    ),
                   ),
-                const PopupMenuItem(
-                  key: Key('customer-export'),
+                PopupMenuItem(
+                  key: const Key('customer-export'),
                   value: 'export',
-                  child: Text('Export data'),
+                  child: Text(l10n.customerExport),
                 ),
-                const PopupMenuItem(
-                  key: Key('customer-delete'),
+                PopupMenuItem(
+                  key: const Key('customer-delete'),
                   value: 'delete',
-                  child: Text('Delete'),
+                  child: Text(l10n.commonDelete),
                 ),
               ],
             ),
@@ -326,7 +333,8 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
               padding: const EdgeInsets.all(16),
               children: [
                 Text(
-                  'Customer no. ${c!.number}${c.active ? '' : ' · inactive'}',
+                  '${l10n.customerNumberLine('${c!.number}')}'
+                  '${c.active ? '' : ' · ${l10n.customerInactive}'}',
                   style: text.labelLarge,
                 ),
                 for (final line in [
@@ -341,18 +349,18 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    Text('Invoices', style: text.titleMedium),
+                    Text(l10n.customerInvoices, style: text.titleMedium),
                     const Spacer(),
                     Text(
-                      'Revenue $currency ${d.revenue}',
+                      l10n.customerRevenue(currency, d.revenue),
                       key: const Key('customer-revenue'),
                     ),
                   ],
                 ),
                 if (d.invoices.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 8),
-                    child: Text('No invoices yet.'),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(l10n.customerNoInvoices),
                   ),
                 for (final i in d.invoices)
                   ListTile(
@@ -361,7 +369,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                     title: Text(i.number),
                     subtitle: Text(swissDate(i.date)),
                     trailing: Text(
-                      '$currency ${i.total} · ${invoiceStatusLabel(i.status)}',
+                      '$currency ${i.total} · ${invoiceStatusLabel(i.status, l10n)}',
                     ),
                     onTap: widget.openInvoice == null
                         ? null
@@ -374,8 +382,9 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
 }
 
 /// "open", "paid", "cancelled" as shown to staff.
-String invoiceStatusLabel(String status) => switch (status) {
-  'paid' => 'paid',
-  'cancelled' => 'cancelled',
-  _ => 'open',
-};
+String invoiceStatusLabel(String status, AppLocalizations l10n) =>
+    switch (status) {
+      'paid' => l10n.invoiceStatusPaid,
+      'cancelled' => l10n.invoiceStatusCancelled,
+      _ => l10n.invoiceStatusOpen,
+    };

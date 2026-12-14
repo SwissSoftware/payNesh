@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:paynesh_pos/bridge/bridge_controller.dart';
 import 'package:paynesh_pos/bridge/bridge_screen.dart';
 import 'package:paynesh_pos/bridge/bridge_store.dart';
+import 'package:paynesh_pos/l10n/app_localizations.dart';
 
 import 'support/app_harness.dart';
 import 'support/fake_usb_port.dart';
@@ -62,6 +63,8 @@ void main() {
     await settle(tester);
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: BridgeScreen(
           controller: controller,
           keepAwake: devices,

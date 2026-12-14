@@ -1,0 +1,1819 @@
+{
+  "@@locale": "en",
+  "languageName": "English",
+  "@languageName": {
+    "description": "Name of this language in itself, shown in the language picker"
+  },
+  "commonCancel": "Cancel",
+  "commonSave": "Save",
+  "commonDelete": "Delete",
+  "commonClose": "Close",
+  "commonOk": "OK",
+  "commonRetry": "Retry",
+  "commonEdit": "Edit",
+  "commonAdd": "Add",
+  "commonBack": "Back",
+  "commonYes": "Yes",
+  "commonNo": "No",
+  "commonConfirm": "Confirm",
+  "authBusinessCodeRequired": "Enter the business code",
+  "authConnectBusinessTitle": "Connect to this business?",
+  "authConnect": "Connect",
+  "authBusinessCodeIntro": "Enter the code of your business. Your admin knows it.",
+  "authBusinessCodeLabel": "Business code",
+  "authContinue": "Continue",
+  "authBusinessNotFound": "Business code not found",
+  "authBusinessNotAvailable": "This business is currently not available",
+  "authBusinessNoConnection": "No connection. Check the internet connection and try again.",
+  "authLoginRequired": "Enter username and PIN",
+  "authUsername": "Username",
+  "authPin": "PIN",
+  "authLogIn": "Log in",
+  "authChangeBusiness": "Change business",
+  "authSessionEnded": "Your session has ended. Please log in again.",
+  "homeSectionOrder": "Order",
+  "homeSectionHistory": "History",
+  "homeSectionCustomer": "Customer",
+  "homeSectionInvoices": "Invoices",
+  "homeSectionReport": "Report",
+  "homeSectionItemsSetup": "{items} setup",
+  "@homeSectionItemsSetup": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSectionTables": "Tables",
+  "homeSectionPrinters": "Printers",
+  "homeSectionStaff": "Staff",
+  "homeSectionSettings": "Settings",
+  "homeSectionStation": "Station",
+  "homeMore": "More",
+  "homeLogOut": "Log out",
+  "stationAlertStatus": "{printer}: {status}",
+  "@stationAlertStatus": {
+    "placeholders": {
+      "printer": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "stationAlertStatusWaiting": "{printer}: {status}, {count, plural, =1{1 ticket} other{{count} tickets}} waiting",
+  "@stationAlertStatusWaiting": {
+    "placeholders": {
+      "printer": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stationAlertWaitingLong": "{printer}: {count, plural, =1{1 ticket} other{{count} tickets}} waiting for {seconds} s",
+  "@stationAlertWaitingLong": {
+    "placeholders": {
+      "printer": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "stationAlertUnclear": "{printer}: {count, plural, =1{1 unclear ticket} other{{count} unclear tickets}}, check the pile",
+  "@stationAlertUnclear": {
+    "placeholders": {
+      "printer": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stationNoPrinter": "No printer is assigned to this station.",
+  "stationNoTickets": "No tickets yet today.",
+  "stationArmSound": "Tap to enable sound alerts",
+  "stationLastPrinted": "last {label}",
+  "@stationLastPrinted": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "stationKindStorno": "STORNO",
+  "stationKindReprint": "reprint",
+  "stationStatusWaitingReason": "Waiting: {reason}",
+  "@stationStatusWaitingReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "stationStatusWaiting": "Waiting",
+  "stationStatusPrinting": "Printing…",
+  "stationStatusPrinted": "Printed",
+  "stationStatusUnclearOpen": "UNCLEAR: {error}",
+  "@stationStatusUnclearOpen": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "stationStatusUnclearResolved": "Unclear, resolved",
+  "stationStatusFailed": "Failed: {error}",
+  "@stationStatusFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "stationTicketTable": "Table {table}",
+  "@stationTicketTable": {
+    "placeholders": {
+      "table": {
+        "type": "String"
+      }
+    }
+  },
+  "stationTicketSubtitle": "{waiter} · {count, plural, =1{1 line} other{{count} lines}} · {status}",
+  "@stationTicketSubtitle": {
+    "placeholders": {
+      "waiter": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "stationWasPrinted": "Was printed",
+  "stationReprint": "Reprint",
+  "stationOrderTitle": "Order",
+  "stationOrderTitleTable": "Table {table} · #{id}",
+  "@stationOrderTitleTable": {
+    "placeholders": {
+      "table": {
+        "type": "String"
+      },
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "stationVoidTitle": "Void the order for table {table}?",
+  "@stationVoidTitle": {
+    "placeholders": {
+      "table": {
+        "type": "String"
+      }
+    }
+  },
+  "stationVoidOrder": "Void order",
+  "stationDone": "{action}: done",
+  "@stationDone": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "stationVoided": "Voided",
+  "stationVoidedBy": "Voided by {who}",
+  "@stationVoidedBy": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "stationVoidedAt": "Voided at {station}",
+  "@stationVoidedAt": {
+    "placeholders": {
+      "station": {
+        "type": "String"
+      }
+    }
+  },
+  "stationVoidedByAt": "Voided by {who} at {station}",
+  "@stationVoidedByAt": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "station": {
+        "type": "String"
+      }
+    }
+  },
+  "stationCancelled": "Cancelled",
+  "stationCancelledBy": "Cancelled by {who}",
+  "@stationCancelledBy": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "stationCancelledAt": "Cancelled at {station}",
+  "@stationCancelledAt": {
+    "placeholders": {
+      "station": {
+        "type": "String"
+      }
+    }
+  },
+  "stationCancelledByAt": "Cancelled by {who} at {station}",
+  "@stationCancelledByAt": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "station": {
+        "type": "String"
+      }
+    }
+  },
+  "stationCancelTitle": "Cancel {qty} × {name}?",
+  "@stationCancelTitle": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stationCancelLine": "Cancel line",
+  "stationCancelButton": "Cancel",
+  "stationConfirmRequired": "Reason, username, and PIN are required",
+  "stationReason": "Reason",
+  "stationYourUsername": "Your username",
+  "stationYourPin": "Your PIN",
+  "bridgeTitle": "Print bridge",
+  "bridgeEmpty": "No USB printer is paired with this device. An admin pairs one on the Printers page.",
+  "bridgeRunsTitle": "USB printing runs while the app is running",
+  "bridgeRunsHint": "You do not need to keep this screen open. Keep the app in the foreground; browsers may delay printing from hidden tabs.",
+  "bridgeHiddenTitle": "This screen was in the background",
+  "bridgeHiddenHint": "Browsers may slow down hidden tabs, so tickets can print late. Keep the app open and the tab visible when possible.",
+  "bridgeDismiss": "Dismiss",
+  "bridgeRemoved": "This printer was deleted or paired with another device. This device no longer prints it.",
+  "bridgeForget": "Remove from this device",
+  "bridgeStatus": "Status: {status}",
+  "@bridgeStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "bridgeWaiting": "Waiting: {count}",
+  "@bridgeWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "bridgeServerUnreachable": "Server not reachable ({error}); trying again.",
+  "@bridgeServerUnreachable": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "bridgeServerErrorStatus": "Server error {status}",
+  "@bridgeServerErrorStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "bridgeTicketPrinted": "Ticket printed at {time}",
+  "@bridgeTicketPrinted": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "bridgeTicketWaits": "Ticket waits: {reason} ({time})",
+  "@bridgeTicketWaits": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "bridgeTicketUnclear": "Ticket unclear: {reason} ({time})",
+  "@bridgeTicketUnclear": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "bridgeTestPrinted": "Test print printed at {time}",
+  "@bridgeTestPrinted": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "bridgeTestWaits": "Test print waits: {reason} ({time})",
+  "@bridgeTestWaits": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "bridgeTestUnclear": "Test print unclear: {reason} ({time})",
+  "@bridgeTestUnclear": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "bridgeStateReady": "ready",
+  "bridgeStateOffline": "offline",
+  "bridgeStatePaperEnd": "paper end",
+  "bridgeStateCoverOpen": "cover open",
+  "bridgeStatePaperNearEnd": "paper near end",
+  "bridgeStateUnknown": "unknown",
+  "bridgeDetailNotConnected": "USB printer not connected",
+  "bridgeReasonOffline": "printer offline",
+  "bridgeReasonConnectionLost": "USB connection lost while printing",
+  "bridgeReasonPaperEndPrinting": "paper end while printing",
+  "apiNoConnection": "No connection to the server",
+  "apiErrorStatus": "Error {status}",
+  "@apiErrorStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "orderTableLabel": "Table {table}",
+  "@orderTableLabel": {
+    "placeholders": {
+      "table": {
+        "type": "String"
+      }
+    }
+  },
+  "orderNumberTitle": "Order {id}",
+  "@orderNumberTitle": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "orderInvoiceStatusOpen": "open",
+  "orderInvoiceStatusPaid": "paid",
+  "orderInvoiceStatusCancelled": "cancelled",
+  "orderByWho": "by {who}",
+  "@orderByWho": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "orderAtStation": "at {station}",
+  "@orderAtStation": {
+    "placeholders": {
+      "station": {
+        "type": "String"
+      }
+    }
+  },
+  "orderVoided": "Voided",
+  "orderCancelled": "Cancelled",
+  "orderFieldRequired": "{label} is required",
+  "@orderFieldRequired": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "orderNoConnection": "No connection to the server. Orders cannot be sent until it is back.",
+  "orderSendMaybeFailed": "Connection lost: the order may or may not have arrived. Sending again is safe and cannot create a second order.",
+  "orderTableInvalid": "1 to 10 letters or digits",
+  "orderNoteTitle": "Note for {item}",
+  "@orderNoteTitle": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "orderNote": "Note",
+  "orderChooseATable": "Choose a table",
+  "orderChooseACustomer": "Choose a customer",
+  "orderForTable": "Order for table {table}",
+  "@orderForTable": {
+    "placeholders": {
+      "table": {
+        "type": "String"
+      }
+    }
+  },
+  "orderForCustomer": "Order for {name}",
+  "@orderForCustomer": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "orderPlain": "Order",
+  "orderSentMessage": "{what} {send, select, send{sent} confirm{confirmed} sell{sold} other{done}}",
+  "@orderSentMessage": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "send": {
+        "type": "String"
+      }
+    }
+  },
+  "orderSentInvoiceFailed": "{what} {send, select, send{sent} confirm{confirmed} sell{sold} other{done}}, but the invoice was not issued: {error}. Issue it from the history.",
+  "@orderSentInvoiceFailed": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "send": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "orderInvoiceIssued": "Invoice {number} issued",
+  "@orderInvoiceIssued": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "orderInvoiceIssuedNoReceiptPrinter": "Invoice {number} issued, but no receipt was printed: no printer has receipts switched on",
+  "@orderInvoiceIssuedNoReceiptPrinter": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "orderInvoiceIssuedNoReceipt": "Invoice {number} issued, but no receipt was printed: {error}",
+  "@orderInvoiceIssuedNoReceipt": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "orderItemCount": "{count, plural, =1{1 item} other{{count} items}}",
+  "@orderItemCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "orderHideLines": "Hide lines",
+  "orderShowLines": "Show lines",
+  "orderTapToAdd": "Tap items to add them.",
+  "orderTotal": "Total",
+  "orderSending": "{send}…",
+  "@orderSending": {
+    "placeholders": {
+      "send": {
+        "type": "String"
+      }
+    }
+  },
+  "orderNothingToSend": "Nothing to {send}",
+  "@orderNothingToSend": {
+    "placeholders": {
+      "send": {
+        "type": "String"
+      }
+    }
+  },
+  "orderSendAndInvoiceCount": "{send} and invoice ({count})",
+  "@orderSendAndInvoiceCount": {
+    "placeholders": {
+      "send": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "orderSendCount": "{send} ({count})",
+  "@orderSendCount": {
+    "placeholders": {
+      "send": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "orderSendOnly": "{send} only, invoice later",
+  "@orderSendOnly": {
+    "placeholders": {
+      "send": {
+        "type": "String"
+      }
+    }
+  },
+  "orderSendAndInvoice": "{send} and invoice",
+  "@orderSendAndInvoice": {
+    "placeholders": {
+      "send": {
+        "type": "String"
+      }
+    }
+  },
+  "orderChooseTable": "Choose table",
+  "orderChange": "Change",
+  "orderTableUnknown": "Table?",
+  "orderCustomerTooltip": "Customer: {name}",
+  "@orderCustomerTooltip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "orderTable": "Table",
+  "orderSwitchTitle": "Table {from} has {count, plural, =1{1 item} other{{count} items}}",
+  "@orderSwitchTitle": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "orderSwitchQuestion": "Take them along to table {to}, or leave them at table {from}?",
+  "@orderSwitchQuestion": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "orderSwitchLeave": "Leave at table {from}",
+  "@orderSwitchLeave": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "orderSwitchTake": "Take along to table {to}",
+  "@orderSwitchTake": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "orderOneLess": "One less",
+  "orderOneMore": "One more",
+  "orderRemove": "Remove",
+  "orderCustomer": "Customer",
+  "orderCustomerOptional": "Customer (optional)",
+  "orderNoCustomer": "No customer",
+  "orderCustomerWithNumber": "{name} (No. {number})",
+  "@orderCustomerWithNumber": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "orderReason": "Reason",
+  "orderCancelLineTitle": "Cancel {qty} × {name}?",
+  "@orderCancelLineTitle": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "orderCancelLine": "Cancel line",
+  "orderVoidTableTitle": "Void the order for table {table}?",
+  "@orderVoidTableTitle": {
+    "placeholders": {
+      "table": {
+        "type": "String"
+      }
+    }
+  },
+  "orderVoidCustomerTitle": "Void the order of {name}?",
+  "@orderVoidCustomerTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "orderVoidThisTitle": "Void this order?",
+  "orderVoidOrder": "Void order",
+  "orderSentInfo": "Sent {date} {time} by {waiter}",
+  "@orderSentInfo": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "waiter": {
+        "type": "String"
+      }
+    }
+  },
+  "orderTicketUnclear": "{ticket} unclear: {error}",
+  "@orderTicketUnclear": {
+    "placeholders": {
+      "ticket": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "orderTicketFailed": "{ticket} failed: {error}",
+  "@orderTicketFailed": {
+    "placeholders": {
+      "ticket": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "orderCheckTickets": "Check the tickets at the printer. Reprint only if it is missing.",
+  "orderFixPrinter": "Fix the printer, then reprint the ticket.",
+  "orderReprint": "Reprint",
+  "orderNotInvoiced": "Not invoiced",
+  "orderInvoiceLabel": "Invoice {invoice}",
+  "@orderInvoiceLabel": {
+    "placeholders": {
+      "invoice": {
+        "type": "String"
+      }
+    }
+  },
+  "orderIssueInvoice": "Issue invoice",
+  "orderOpenInvoice": "Open invoice",
+  "orderTickets": "Tickets",
+  "orderTicketName": "Ticket",
+  "orderPrinterTicket": "{printer} ticket",
+  "@orderPrinterTicket": {
+    "placeholders": {
+      "printer": {
+        "type": "String"
+      }
+    }
+  },
+  "orderStorno": "STORNO",
+  "orderPrinterStorno": "{printer} STORNO",
+  "@orderPrinterStorno": {
+    "placeholders": {
+      "printer": {
+        "type": "String"
+      }
+    }
+  },
+  "orderReprintName": "Reprint",
+  "orderPrinterReprint": "{printer} reprint",
+  "@orderPrinterReprint": {
+    "placeholders": {
+      "printer": {
+        "type": "String"
+      }
+    }
+  },
+  "orderTicketReprinted": "reprinted",
+  "orderTicketFoundPrinted": "found printed",
+  "orderTicketWaiting": "Waiting: {reason}",
+  "@orderTicketWaiting": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "orderTicketPrinting": "Printing…",
+  "orderTicketPrinted": "Printed",
+  "orderTicketUnclearStatus": "Unclear: {error}",
+  "@orderTicketUnclearStatus": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "orderTicketFailedStatus": "Failed: {error}",
+  "@orderTicketFailedStatus": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "historySelectTime": "Select time",
+  "historyUseSelectedTime": "Use selected time",
+  "historyDownloaded": "Downloaded {file}",
+  "@historyDownloaded": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "historyPreviousDay": "Previous day",
+  "historyNextDay": "Next day",
+  "historyToday": "Today",
+  "historyExportCsv": "Export as CSV",
+  "historySelectTable": "Select table",
+  "historyTime": "Time",
+  "historyAmount": "Amount ({currency})",
+  "@historyAmount": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "historyClearFilters": "Clear filters",
+  "historyEmpty": "No orders sent on this day.",
+  "historyNoMatch": "No orders match the filters.",
+  "historyNoTables": "No active tables.",
+  "historyTicketFailed": "Ticket failed: {error}",
+  "@historyTicketFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "historyTicketUnclear": "Ticket unclear: {error}",
+  "@historyTicketUnclear": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "historyTicketWaiting": "Ticket waiting: {error}",
+  "@historyTicketWaiting": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "historyNotInvoiced": "not invoiced",
+  "historyTicketFailedShort": "Ticket failed",
+  "historyTicketUnclearShort": "Ticket unclear",
+  "historyPrinting": "Printing",
+  "tablePickerAll": "All",
+  "tablePickerFavorite": "Favorite group",
+  "tablePickerMakeFavorite": "Make this group my favorite",
+  "menuEmpty": "The menu is empty.",
+  "menuAll": "All",
+  "menuProductsPerRow": "Products per row",
+  "menuAuto": "Auto",
+  "menuDuration": "{minutes} min",
+  "@menuDuration": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "customerTitle": "Customer",
+  "customerSearchHint": "Name, number, phone, or email",
+  "customerNoneFound": "No customers found.",
+  "customerNumberShort": "No. {number}",
+  "@customerNumberShort": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "customerNew": "New customer",
+  "customerFirstName": "First name",
+  "customerLastName": "Last name",
+  "customerPhone": "Phone",
+  "customerEmail": "Email",
+  "customerStreet": "Street",
+  "customerPostalCode": "Postal code",
+  "customerCity": "City",
+  "customerNote": "Note",
+  "customerNameRequired": "First name or last name is required",
+  "customerEditTitle": "Edit {name}",
+  "@customerEditTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "customerDuplicateTitle": "This customer may already exist",
+  "customerDuplicateHint": "Tap a customer to use it, or create a new one anyway.",
+  "customerCreateAnyway": "Create new anyway",
+  "customerShowInactive": "Show inactive customers",
+  "customerInactive": "inactive",
+  "customerDeleteTitle": "Delete {name}?",
+  "@customerDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "customerDeleteText": "A customer without orders is removed. A customer with orders is anonymized: name and contact details are removed, issued invoices keep their copy for the retention period.",
+  "customerAnonymized": "Customer anonymized",
+  "customerSaved": "Saved {name}",
+  "@customerSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "customerDeactivate": "Deactivate",
+  "customerReactivate": "Reactivate",
+  "customerExport": "Export data",
+  "customerNumberLine": "Customer no. {number}",
+  "@customerNumberLine": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "customerInvoices": "Invoices",
+  "customerRevenue": "Revenue {currency} {amount}",
+  "@customerRevenue": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "customerNoInvoices": "No invoices yet.",
+  "invoiceStatusOpen": "open",
+  "invoiceStatusPaid": "paid",
+  "invoiceStatusCancelled": "cancelled",
+  "invoicesFilterAll": "all",
+  "invoicesPrevMonth": "Previous month",
+  "invoicesNextMonth": "Next month",
+  "invoicesSearchHint": "Number or customer",
+  "invoicesEmpty": "No invoices.",
+  "invoiceMonthJanuary": "January",
+  "invoiceMonthFebruary": "February",
+  "invoiceMonthMarch": "March",
+  "invoiceMonthApril": "April",
+  "invoiceMonthMay": "May",
+  "invoiceMonthJune": "June",
+  "invoiceMonthJuly": "July",
+  "invoiceMonthAugust": "August",
+  "invoiceMonthSeptember": "September",
+  "invoiceMonthOctober": "October",
+  "invoiceMonthNovember": "November",
+  "invoiceMonthDecember": "December",
+  "invoiceReason": "Reason",
+  "invoiceMarkedPaid": "Marked as paid",
+  "invoiceCancelTitle": "Cancel invoice {number}?",
+  "@invoiceCancelTitle": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "invoiceCancelAction": "Cancel invoice",
+  "invoiceCancelled": "Invoice cancelled",
+  "invoiceUndoTitle": "Set {number} back to open?",
+  "@invoiceUndoTitle": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "invoiceUndoPayment": "Undo payment",
+  "invoicePaymentRemoved": "Payment removed",
+  "invoiceTitle": "Invoice",
+  "invoiceTitleNumber": "Invoice {number}",
+  "@invoiceTitleNumber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "invoiceCancelledBy": "Cancelled by {name}: {reason}",
+  "@invoiceCancelledBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "invoiceCancelledReason": "Cancelled: {reason}",
+  "@invoiceCancelledReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "invoiceTotal": "Total {currency}",
+  "@invoiceTotal": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "invoiceVatNumber": "VAT no. {uid}",
+  "@invoiceVatNumber": {
+    "placeholders": {
+      "uid": {
+        "type": "String"
+      }
+    }
+  },
+  "invoiceVatRow": "VAT {rate} %: {vat} (net {net})",
+  "@invoiceVatRow": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      },
+      "vat": {
+        "type": "String"
+      },
+      "net": {
+        "type": "String"
+      }
+    }
+  },
+  "invoicePaidOn": "Paid on {date} by {method} (recorded by {user})",
+  "@invoicePaidOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      },
+      "user": {
+        "type": "String"
+      }
+    }
+  },
+  "invoiceRemovedPayment": "Removed payment: {method}, {date} – {reason} ({user})",
+  "@invoiceRemovedPayment": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      },
+      "user": {
+        "type": "String"
+      }
+    }
+  },
+  "invoiceNoReceipt": "No receipt printed: no printer has receipts switched on",
+  "invoiceCopySent": "Copy sent to the receipt printer",
+  "invoiceSaved": "Saved {name}",
+  "@invoiceSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "invoicePrintCopy": "Print copy",
+  "invoiceDownloadPdf": "Download PDF",
+  "invoiceMarkPaid": "Mark as paid",
+  "paymentCash": "Cash",
+  "paymentCard": "Card",
+  "paymentTwint": "TWINT",
+  "paymentBankTransfer": "Bank transfer",
+  "invoiceWithoutCustomer": "Ohne Kunde",
+  "invoiceReceiptPrinted": "Receipt printed",
+  "invoiceReceiptWaiting": "Receipt waiting",
+  "invoiceReceiptWaitingReason": "Receipt waiting: {reason}",
+  "@invoiceReceiptWaitingReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "invoiceReceiptPrinting": "Receipt printing",
+  "invoiceReceiptUnclear": "Receipt unclear: check the receipt and print a copy if needed",
+  "invoiceReceiptFailed": "Receipt failed: {error}",
+  "@invoiceReceiptFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "invoiceReceiptUnknownError": "unknown error",
+  "invoiceReceiptOnPrinter": "{printer}: {status}",
+  "@invoiceReceiptOnPrinter": {
+    "placeholders": {
+      "printer": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "adminMenuAddCategory": "Add category",
+  "adminMenuRenameCategory": "Rename category",
+  "adminMenuDeleteItemTitle": "Delete {name}?",
+  "@adminMenuDeleteItemTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminMenuDeleteItemText": "{items, select, other{The {item} is removed for good. This is only possible if it was never ordered.}}",
+  "@adminMenuDeleteItemText": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      },
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "adminMenuAddItem": "{items, select, other{Add {item}}}",
+  "@adminMenuAddItem": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      },
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "adminMenuInactiveHint": "{items, select, other{Inactive {itemsLower} are not offered when taking orders}}",
+  "@adminMenuInactiveHint": {
+    "placeholders": {
+      "itemsLower": {
+        "type": "String"
+      },
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "adminMenuCategories": "Categories",
+  "adminMenuRename": "Rename",
+  "adminMenuStart": "Add a category to start.",
+  "adminMenuCategoryEmpty": "No items in this category yet.",
+  "adminMenuInactive": "inactive",
+  "adminMenuCannotDelete": "Cannot delete {name}",
+  "@adminMenuCannotDelete": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminMenuDeactivateInstead": "Deactivate instead",
+  "adminMenuName": "Name",
+  "adminMenuReplaceImage": "Replace image",
+  "adminMenuChooseImage": "Choose image",
+  "adminMenuRemoveImage": "Remove image",
+  "adminMenuImageFormats": "JPEG, PNG or WebP, max. 5 MB",
+  "adminMenuTileColour": "Tile colour without image",
+  "adminMenuEditItem": "Edit {name}",
+  "@adminMenuEditItem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminMenuPrice": "Price",
+  "adminMenuDuration": "Duration (optional)",
+  "adminMenuMinutes": "min",
+  "adminMenuVatRate": "VAT rate",
+  "adminMenuCategory": "Category",
+  "adminMenuDescription": "Short description (optional)",
+  "adminMenuActive": "Active",
+  "adminMenuColourAutomatic": "Automatic",
+  "adminMenuColourNumber": "Colour {number}",
+  "@adminMenuColourNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "staffPinWasReset": "PIN for {name} was reset",
+  "@staffPinWasReset": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "staffAdd": "Add staff",
+  "staffRoleInText": "{role, select, other{{roleLower}}}",
+  "@staffRoleInText": {
+    "placeholders": {
+      "roleLower": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "staffInactive": "inactive",
+  "staffResetPin": "Reset PIN",
+  "staffEdit": "Edit {name}",
+  "@staffEdit": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "staffUsername": "Username",
+  "staffDisplayName": "Display name",
+  "staffPin": "PIN (4–8 digits)",
+  "staffStationPrinters": "Printers this station shows",
+  "staffActive": "Active",
+  "staffInactiveHint": "Inactive staff cannot log in",
+  "staffResetPinFor": "Reset PIN for {name}",
+  "@staffResetPinFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "staffNewPin": "New PIN (4–8 digits)",
+  "roleAdmin": "Admin",
+  "roleStation": "Station",
+  "adminTablesDeleteGroupTitle": "Delete group {name}?",
+  "@adminTablesDeleteGroupTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminTablesDeleteGroupText": "Its tables are kept without a group.",
+  "adminTablesDeleteTitle": "Delete table {number}?",
+  "@adminTablesDeleteTitle": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "adminTablesDeleteText": "Orders already sent keep their table number.",
+  "adminTablesDeleteCount": "Delete {count, plural, =1{1 table} other{{count} tables}}?",
+  "@adminTablesDeleteCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminTablesNoGroup": "No group",
+  "adminTablesCount": "{count, plural, =0{No tables} =1{1 table} other{{count} tables}}",
+  "@adminTablesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminTablesMoveUp": "Move up",
+  "adminTablesMoveDown": "Move down",
+  "adminTablesDeleteGroup": "Delete group",
+  "adminTablesTable": "Table {number}",
+  "@adminTablesTable": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "adminTablesInactive": "inactive",
+  "adminTablesSelectHint": "Tap tables or a group to select them",
+  "adminTablesSelect": "Select",
+  "adminTablesAddGroup": "Add group",
+  "adminTablesSelected": "{count} selected",
+  "@adminTablesSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminTablesDeleteSelected": "Delete {count}",
+  "@adminTablesDeleteSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminTablesAdd": "Add table",
+  "adminTablesEmpty": "No tables yet. Waiters type the table by hand until you add some.",
+  "adminTablesEdit": "Edit table {number}",
+  "@adminTablesEdit": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "adminTablesNumber": "Number",
+  "adminTablesNumberHelper": "Shown on orders and tickets",
+  "adminTablesNameOptional": "Name (optional)",
+  "adminTablesNameHint": "e.g. Terrace window",
+  "adminTablesGroup": "Group",
+  "adminTablesActive": "Active",
+  "adminTablesInactiveHint": "Inactive tables are hidden from waiters",
+  "adminTablesRenameGroup": "Rename group {name}",
+  "@adminTablesRenameGroup": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminTablesName": "Name",
+  "adminTablesGroupNameHint": "e.g. Row 1 or Terrace",
+  "printerNoUsbConnected": "No USB printer is connected to this device",
+  "printerWhichUsb": "Which USB printer?",
+  "printerPairedWithDevice": "{name} is paired with this device",
+  "@printerPairedWithDevice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "printerUsbPrinters": "USB printers",
+  "printerUsbOnThisDevice": "USB printer on this device",
+  "printerUsbPrintersOnThisDevice": "USB printers on this device",
+  "printerUsbNone": "No USB printer connected or allowed yet",
+  "printerPairedName": "Paired: {name}",
+  "@printerPairedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "printerUsbKeepRunning": "Paired USB printers print automatically while this app is running. Keep the app in the foreground; hidden browser tabs may delay printing.",
+  "printerOpenBridge": "Open print bridge",
+  "printerTestSent": "Test print sent to {name}",
+  "@printerTestSent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "printerTestFailed": "Test print on {name} failed: {error}",
+  "@printerTestFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "printerAdd": "Add printer",
+  "printerFindInNetwork": "Find printers in the network",
+  "printerNeedsDevice": "Printing needs a device in the restaurant",
+  "printerCloudHint": "This installation runs in the cloud and cannot search for network printers. USB printers paired to a running device remain available to this business and can be test-printed here.",
+  "printerNotPrinted": "Not printed: {categories}",
+  "@printerNotPrinted": {
+    "placeholders": {
+      "categories": {
+        "type": "String"
+      }
+    }
+  },
+  "printerNotPrintedHint": "No active printer prints these categories. Assign them to a printer if their tickets are needed.",
+  "printerInactive": "inactive",
+  "printerPairedHere": "Paired with this device",
+  "printerPairedElsewhere": "Paired with another device",
+  "printerStationNeverConnected": "never connected",
+  "printerStationLastSeen": "last seen {time}",
+  "@printerStationLastSeen": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "printerStatusLine": "Status: {status}",
+  "@printerStatusLine": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "printerStateReady": "ready",
+  "printerStateOffline": "offline",
+  "printerStatePaperEnd": "paper end",
+  "printerStateCoverOpen": "cover open",
+  "printerStatePaperNearEnd": "paper near end",
+  "printerStateUnknown": "unknown",
+  "printerTest": "Test",
+  "printerPrintsTickets": "Tickets: {categories}",
+  "@printerPrintsTickets": {
+    "placeholders": {
+      "categories": {
+        "type": "String"
+      }
+    }
+  },
+  "printerNoCategories": "no categories",
+  "printerReceipts": "Receipts",
+  "printerPrintsNothing": "Prints nothing",
+  "printerEdit": "Edit {name}",
+  "@printerEdit": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "printerName": "Name",
+  "printerNameHint": "e.g. Kitchen",
+  "printerTickets": "Tickets",
+  "printerTicketsHint": "Prints the lines of the selected categories",
+  "printerReceiptsHint": "Prints invoice receipts",
+  "printerActive": "Active",
+  "printerConnectionValue": "Connection: {connection}",
+  "@printerConnectionValue": {
+    "placeholders": {
+      "connection": {
+        "type": "String"
+      }
+    }
+  },
+  "printerConnectionFromNewerApp": "Set up with a newer app; it stays as it is.",
+  "printerConnection": "Connection",
+  "printerConnectionEscpos": "ESC/POS in the network",
+  "printerConnectionUsb": "USB on a device",
+  "printerAddress": "Address",
+  "printerAddressHint": "e.g. 192.168.1.50",
+  "printerDeviceId": "ePOS device ID",
+  "printerPort": "Port",
+  "printerUsbOnADevice": "USB printer on a device",
+  "printerUsbBridgeHint": "Prints while the Print bridge screen is open on that device.",
+  "printerPairAgain": "Pair again",
+  "printerPaperWidth": "Paper width",
+  "printerPaper80": "80 mm (48 characters)",
+  "printerPaper58": "58 mm (32 characters)",
+  "printerAddressPublic": "This address is not in a local network. Check for a typo, e.g. 192.1.168.x instead of 192.168.1.x.",
+  "printerAddressInUse": "{names} already {count, plural, =1{uses} other{use}} this address.",
+  "@printerAddressInUse": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "printerNoCategoriesYet": "No categories yet. Create them in the menu first.",
+  "printerDeleteTitle": "Delete {name}?",
+  "@printerDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "printerDeleteText": "Tickets it already printed keep its name. Its categories are no longer printed unless another printer has them.",
+  "printerAddedAs": "Added as {name}",
+  "@printerAddedAs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "printerEposReady": "ePOS-Print ready",
+  "printerEscposReady": "ESC/POS ready (port 9100)",
+  "printerEposOff": "Epson printer, ePOS-Print off: enable it in its web configuration, then search again",
+  "printerOpenSetup": "Open setup",
+  "printerNotAnswering": "Not answering",
+  "printerNotEpson": "Not an Epson printer",
+  "printerReasonNoConnection": "no connection",
+  "printerReasonNoAnswerInTime": "no answer in time",
+  "printerReasonNotEpson": "not an Epson printer",
+  "printerNetwork": "Network",
+  "printerNetworkHint": "This device's network, e.g. 192.168.1, or one printer address",
+  "printerSearch": "Search",
+  "printerSearchSlow": "{count} answered slowly",
+  "@printerSearchSlow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "printerSearchChecked": "Checked {address} in {seconds} s",
+  "@printerSearchChecked": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "printerSearchSearched": "Searched {network}.x in {seconds} s",
+  "@printerSearchSearched": {
+    "placeholders": {
+      "network": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "printerFindPrinters": "Find printers",
+  "printerSearching": "Searching… nothing is printed",
+  "printerSearchEmpty": "No printers found in {network}.x.",
+  "@printerSearchEmpty": {
+    "placeholders": {
+      "network": {
+        "type": "String"
+      }
+    }
+  },
+  "printerFixedIpHint": "Reserve a fixed IP for each printer in the router, so its address does not change.",
+  "printerOpenTicketsDeleteTitle": "Delete {name}",
+  "@printerOpenTicketsDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "printerOpenTicketsDeactivateTitle": "Deactivate {name}",
+  "@printerOpenTicketsDeactivateTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "printerOpenTicketsCount": "{name} has {count, plural, =1{1 open ticket} other{{count} open tickets}}{unclear, plural, =0{} other{ ({unclear} unclear)}}.",
+  "@printerOpenTicketsCount": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "unclear": {
+        "type": "int"
+      }
+    }
+  },
+  "printerOpenTicketsBeforeDelete": "Before it is deleted, choose what happens to them.",
+  "printerOpenTicketsBeforeDeactivate": "An inactive printer prints nothing, so choose what happens to them.",
+  "printerRedirectTo": "Redirect to",
+  "printerRedirectHint": "Redirect: waiting tickets print there with its name and next numbers. Unclear tickets move there without printing; its stations ask whether they were printed.",
+  "printerOnlyDiscard": "No other printer is active, so the tickets can only be discarded.",
+  "printerDiscardHintDelete": "Discard: waiting tickets are marked failed with \"printer was deleted\".",
+  "printerDiscardHintDeactivate": "Discard: waiting tickets are marked failed with \"no active printer\". Unclear tickets stay with {name}.",
+  "@printerDiscardHintDeactivate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "printerUnclearCannotDiscard": "Unclear tickets cannot be discarded: choose a target printer, or resolve them at the station first.",
+  "printerDiscard": "Discard",
+  "printerRedirect": "Redirect",
+  "featureTables": "Tables",
+  "featureStations": "Stations",
+  "featureCustomers": "Customers",
+  "featureInvoices": "Invoices",
+  "featureSalesReport": "Sales report",
+  "featureHelpTables": "Orders belong to a table; table administration",
+  "featureHelpStations": "Station accounts with their ticket view",
+  "featureHelpCustomers": "Customer records; orders can have a customer",
+  "featureHelpInvoices": "Invoices, receipts, and PDFs, with or without customer",
+  "featureHelpSalesReport": "Monthly sales report and Excel export",
+  "featureNeeds": "Needs {feature}",
+  "@featureNeeds": {
+    "placeholders": {
+      "feature": {
+        "type": "String"
+      }
+    }
+  },
+  "featureSwitchOffFirst": "Switch off {feature} first",
+  "@featureSwitchOffFirst": {
+    "placeholders": {
+      "feature": {
+        "type": "String"
+      }
+    }
+  },
+  "featureSwitchOffTitle": "Switch off {feature}?",
+  "@featureSwitchOffTitle": {
+    "placeholders": {
+      "feature": {
+        "type": "String"
+      }
+    }
+  },
+  "featureSwitchOffMessage": "Its functions are hidden on all devices, but all data is kept. You can switch it on again at any time.",
+  "featureSwitchOffAction": "Switch off",
+  "templateEvent": "Event",
+  "templateRestaurant": "Restaurant",
+  "templateSalon": "Salon",
+  "templateCounter": "Counter sales",
+  "templateCustom": "Custom",
+  "templateApplyTitle": "Apply the template {template}?",
+  "@templateApplyTitle": {
+    "placeholders": {
+      "template": {
+        "type": "String"
+      }
+    }
+  },
+  "templateApplyMessage": "Sets the features and terms of this template. Data such as orders, invoices, and customers stays unchanged. All devices show the new functions after their next refresh.",
+  "templateApplyAction": "Apply",
+  "languageTitle": "Language",
+  "languageHelp": "The language of the apps, receipts, and invoices of this business. Applies after saving.",
+  "languageReadOnlyHelp": "Only an admin can change the language.",
+  "settingsFieldBusinessName": "Business name",
+  "settingsFieldStreet": "Street",
+  "settingsFieldPostalCode": "Postal code",
+  "settingsFieldCity": "City",
+  "settingsFieldPhone": "Phone",
+  "settingsFieldEmail": "Email",
+  "settingsFieldWebsite": "Website",
+  "settingsFieldIban": "IBAN",
+  "settingsFieldAccountHolder": "Account holder",
+  "settingsFieldVatUid": "VAT number (UID)",
+  "settingsSaved": "Settings saved",
+  "settingsLogoTitle": "Logo",
+  "settingsLogoHelp": "PNG, JPEG, or WebP, at most 5 MB. Shown on the A4 invoice PDF for invoices issued from now on. On paper it prints in black and white; a black-and-white version prints best.",
+  "settingsLogoUpload": "Upload logo",
+  "settingsLogoReplace": "Replace",
+  "settingsLogoRemove": "Remove",
+  "settingsLogoOnTickets": "Logo on tickets",
+  "settingsLogoOnTicketsHelp": "Kitchen, bar, and STORNO tickets print the logo below the ticket number. Check it with a test print.",
+  "settingsLogoOnReceipts": "Logo on receipts",
+  "settingsLogoOnReceiptsHelp": "Invoice receipts print the logo above the business name.",
+  "settingsTermsSaved": "Terms saved",
+  "settingsTemplateTitle": "Business template",
+  "settingsTemplateCurrent": "Current: {template}. A template sets features and terms; you can adjust both afterwards.",
+  "@settingsTemplateCurrent": {
+    "placeholders": {
+      "template": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsFeaturesTitle": "Features",
+  "settingsTermsTitle": "Terms",
+  "settingsTermsHelp": "How the apps name these things. Stored roles do not change.",
+  "settingsTermWaiter": "Waiter role",
+  "settingsTermItems": "Menu items",
+  "settingsTermSend": "Sending an order",
+  "settingsTermsSave": "Save terms",
+  "settingsCurrencyTitle": "Currency",
+  "settingsCurrencyHelp": "Used throughout the app, invoices, receipts, and reports. Amounts use two decimal places; no currency conversion is performed.",
+  "settingsCurrencyLocked": "Locked after the first order is sent to protect existing orders and invoices.",
+  "settingsCurrencyChoose": "Choose currency",
+  "settingsCurrencySearch": "Search currencies",
+  "settingsCurrencyNone": "No currencies found",
+  "settingsDetailsTitle": "Business details",
+  "settingsDetailsHelp": "Shown on every invoice. Name, street, postal code, and city are required.",
+  "settingsDetailsHelpNoInvoices": "Only needed while invoices are on.",
+  "settingsVat": "Show VAT on invoices",
+  "settingsVatHelp": "Applies to invoices issued from now on.",
+  "reportPrevMonth": "Previous month",
+  "reportNextMonth": "Next month",
+  "reportDateRange": "Date range",
+  "reportExcel": "Excel",
+  "reportSaved": "Saved {name}",
+  "@reportSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reportTabDays": "Days",
+  "reportTabServices": "Services",
+  "reportTabCustomers": "Customers",
+  "reportInvoiceCount": "{count, plural, other{{count} invoices}}",
+  "@reportInvoiceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportCustomerNumber": "No. {number} · {invoices}",
+  "@reportCustomerNumber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "invoices": {
+        "type": "String"
+      }
+    }
+  },
+  "reportRevenue": "Revenue {currency}",
+  "@reportRevenue": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "reportInvoices": "Invoices",
+  "reportPaid": "Paid {currency}",
+  "@reportPaid": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "reportOpen": "Open {currency}",
+  "@reportOpen": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "reportPaidBy": "Paid by: {methods}",
+  "@reportPaidBy": {
+    "placeholders": {
+      "methods": {
+        "type": "String"
+      }
+    }
+  },
+  "reportVat": "VAT {rate} %: {currency} {vat} (net {currency} {net}, gross {currency} {gross})",
+  "@reportVat": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      },
+      "currency": {
+        "type": "String"
+      },
+      "vat": {
+        "type": "String"
+      },
+      "net": {
+        "type": "String"
+      },
+      "gross": {
+        "type": "String"
+      }
+    }
+  },
+  "reportMethodCash": "Cash",
+  "reportMethodCard": "Card",
+  "reportMethodTwint": "TWINT",
+  "reportMethodBankTransfer": "Bank transfer",
+  "exportTitle": "Export orders as CSV",
+  "exportFrom": "From {date}",
+  "@exportFrom": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "exportTo": "To {date}",
+  "@exportTo": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "exportStatusSent": "Sent",
+  "exportStatusVoided": "Voided",
+  "exportStatusAll": "All",
+  "exportDownload": "Download",
+  "printerUsbUnsupported": "USB printers need Chrome or Edge on a computer, or the Android app."
+}

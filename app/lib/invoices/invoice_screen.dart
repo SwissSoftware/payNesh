@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
 import '../customers/customer_models.dart';
+import '../l10n/language.dart';
 import '../orders/text_dialog.dart';
 import '../settings/currency_scope.dart';
 import 'invoice_api.dart';
@@ -91,7 +92,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
     context: context,
     builder: (_) => TextDialog(
       title: title,
-      label: 'Reason',
+      label: context.l10n.invoiceReason,
       action: action,
       required: true,
     ),
@@ -109,31 +110,31 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
     if (result == null) return;
     await _run(() async {
       await widget.api.pay(invoice.id, result.$1, result.$2);
-      return 'Marked as paid';
+      return mounted ? context.l10n.invoiceMarkedPaid : null;
     });
   }
 
   Future<void> _cancel(InvoiceData invoice) async {
     final reason = await _reason(
-      'Cancel invoice ${invoice.number}?',
-      'Cancel invoice',
+      context.l10n.invoiceCancelTitle(invoice.number),
+      context.l10n.invoiceCancelAction,
     );
     if (reason == null) return;
     await _run(() async {
       await widget.api.cancel(invoice.id, reason);
-      return 'Invoice cancelled';
+      return mounted ? context.l10n.invoiceCancelled : null;
     });
   }
 
   Future<void> _undo(InvoiceData invoice) async {
     final reason = await _reason(
-      'Set ${invoice.number} back to open?',
-      'Undo payment',
+      context.l10n.invoiceUndoTitle(invoice.number),
+      context.l10n.invoiceUndoPayment,
     );
     if (reason == null) return;
     await _run(() async {
       await widget.api.undoPayment(invoice.id, reason);
-      return 'Payment removed';
+      return mounted ? context.l10n.invoicePaymentRemoved : null;
     });
   }
 
@@ -142,7 +143,11 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
     final i = _invoice;
     return Scaffold(
       appBar: AppBar(
-        title: Text(i == null ? 'Invoice' : 'Invoice ${i.number}'),
+        title: Text(
+          i == null
+              ? context.l10n.invoiceTitle
+              : context.l10n.invoiceTitleNumber(i.number),
+        ),
       ),
       body: _error != null && i == null
           ? Center(child: Text(_error!))
@@ -156,6 +161,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
     final text = Theme.of(context).textTheme;
     final error = Theme.of(context).colorScheme.error;
     final currency = CurrencyScope.of(context);
+    final l10n = context.l10n;
     final receipts = i.receipts;
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -173,17 +179,22 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
         ),
         if (i.status == InvoiceStatus.cancelled)
           Text(
-            'Cancelled${i.cancelledBy == null ? '' : ' by ${i.cancelledBy}'}: ${i.cancelReason}',
+            i.cancelledBy == null
+                ? l10n.invoiceCancelledReason('${i.cancelReason}')
+                : l10n.invoiceCancelledBy(i.cancelledBy!, '${i.cancelReason}'),
             style: TextStyle(color: error),
           ),
         const SizedBox(height: 8),
         if (i.hasCustomer) ...[
-          Text('Customer no. ${i.customerNumber}', style: text.labelLarge),
-          Text(i.customerLabel),
+          Text(
+            l10n.customerNumberLine('${i.customerNumber}'),
+            style: text.labelLarge,
+          ),
+          Text(i.customerLabel(l10n)),
           for (final line in i.customerAddress) Text(line),
         ] else
           Text(
-            i.customerLabel,
+            i.customerLabel(l10n),
             key: const Key('invoice-without-customer'),
             style: text.labelLarge,
           ),
@@ -199,7 +210,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
         const Divider(),
         Row(
           children: [
-            Text('Total $currency', style: text.titleMedium),
+            Text(l10n.invoiceTotal(currency), style: text.titleMedium),
             const Spacer(),
             Text(
               i.total,
@@ -210,39 +221,46 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
         ),
         if (i.vatEnabled) ...[
           const SizedBox(height: 8),
-          Text('VAT no. ${i.vatUid}', style: text.bodySmall),
+          Text(l10n.invoiceVatNumber('${i.vatUid}'), style: text.bodySmall),
           for (final v in i.vat)
             Text(
-              'VAT ${v.rate} %: ${v.vat} (net ${v.net})',
+              l10n.invoiceVatRow(v.rate, v.vat, v.net),
               style: text.bodySmall,
             ),
         ],
         const SizedBox(height: 16),
         if (i.payment != null)
           Text(
-            'Paid on ${swissDate(i.payment!.paidOn)} by ${i.payment!.method.label} '
-            '(recorded by ${i.payment!.recordedBy})',
+            l10n.invoicePaidOn(
+              swissDate(i.payment!.paidOn),
+              i.payment!.method.labelIn(l10n),
+              i.payment!.recordedBy,
+            ),
             key: const Key('invoice-payment'),
           ),
         for (final p in i.paymentHistory.where((p) => p.removed))
           Text(
-            'Removed payment: ${p.method.label}, ${swissDate(p.paidOn)} – ${p.removeReason} '
-            '(${p.removedBy})',
+            l10n.invoiceRemovedPayment(
+              p.method.labelIn(l10n),
+              swissDate(p.paidOn),
+              '${p.removeReason}',
+              '${p.removedBy}',
+            ),
             style: text.bodySmall,
           ),
         if (receipts.isEmpty)
-          const Padding(
-            padding: EdgeInsets.only(top: 8),
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
             child: Text(
-              'No receipt printed: no printer has receipts switched on',
-              key: Key('invoice-receipt-none'),
+              l10n.invoiceNoReceipt,
+              key: const Key('invoice-receipt-none'),
             ),
           ),
         for (final (n, receipt) in receipts.indexed)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              receipt.textOn(withPrinter: receipts.length > 1),
+              receipt.textOn(l10n, withPrinter: receipts.length > 1),
               key: Key(
                 n == 0 ? 'invoice-receipt-status' : 'invoice-receipt-status-$n',
               ),
@@ -260,40 +278,41 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                   ? null
                   : () => _run(() async {
                       await widget.api.printCopy(i.id);
-                      return 'Copy sent to the receipt printer';
+                      return l10n.invoiceCopySent;
                     }),
               icon: const Icon(Icons.print),
-              label: const Text('Print copy'),
+              label: Text(l10n.invoicePrintCopy),
             ),
             OutlinedButton.icon(
               key: const Key('invoice-pdf'),
               onPressed: _busy
                   ? null
                   : () => _run(
-                      () async => 'Saved ${await widget.api.downloadPdf(i)}',
+                      () async =>
+                          l10n.invoiceSaved(await widget.api.downloadPdf(i)),
                     ),
               icon: const Icon(Icons.picture_as_pdf),
-              label: const Text('Download PDF'),
+              label: Text(l10n.invoiceDownloadPdf),
             ),
             if (i.status == InvoiceStatus.open)
               FilledButton.icon(
                 key: const Key('invoice-pay'),
                 onPressed: _busy ? null : () => _pay(i),
                 icon: const Icon(Icons.payments),
-                label: const Text('Mark as paid'),
+                label: Text(l10n.invoiceMarkPaid),
               ),
             if (widget.isAdmin && i.status == InvoiceStatus.paid)
               TextButton(
                 key: const Key('invoice-undo-payment'),
                 onPressed: _busy ? null : () => _undo(i),
-                child: const Text('Undo payment'),
+                child: Text(l10n.invoiceUndoPayment),
               ),
             if (widget.isAdmin && i.status == InvoiceStatus.open)
               TextButton(
                 key: const Key('invoice-cancel'),
                 onPressed: _busy ? null : () => _cancel(i),
                 style: TextButton.styleFrom(foregroundColor: error),
-                child: const Text('Cancel invoice'),
+                child: Text(l10n.invoiceCancelAction),
               ),
           ],
         ),
@@ -330,7 +349,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Mark as paid'),
+      title: Text(context.l10n.invoiceMarkPaid),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -342,7 +361,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
               for (final m in PaymentMethod.values)
                 ChoiceChip(
                   key: Key('payment-${m.json}'),
-                  label: Text(m.label),
+                  label: Text(m.labelIn(context.l10n)),
                   selected: _method == m,
                   onSelected: (_) => setState(() => _method = m),
                 ),
@@ -360,14 +379,14 @@ class _PaymentDialogState extends State<_PaymentDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.commonCancel),
         ),
         FilledButton(
           key: const Key('payment-save'),
           onPressed: _method == null
               ? null
               : () => Navigator.pop(context, (_method!, _date)),
-          child: const Text('Save'),
+          child: Text(context.l10n.commonSave),
         ),
       ],
     );

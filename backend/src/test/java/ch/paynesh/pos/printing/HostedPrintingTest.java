@@ -58,7 +58,7 @@ class HostedPrintingTest extends PrintingTestSupport {
 		long id = printer("Kitchen", kitchen.address(), Station.KITCHEN);
 
 		as(admin, post("/admin/printers/" + id + "/test")).andExpect(status().isConflict())
-			.andExpect(jsonPath("$.detail").value(DirectPrinting.TEST_PRINT_OFF));
+			.andExpect(jsonPath("$.detail").value("Printing needs a device in the restaurant"));
 
 		assertThat(kitchen.requests).isEmpty();
 	}
@@ -69,7 +69,7 @@ class HostedPrintingTest extends PrintingTestSupport {
 
 		as(admin, post("/admin/printers/discover").contentType(MediaType.APPLICATION_JSON)
 			.content(json("network", "192.168.1"))).andExpect(status().isConflict())
-			.andExpect(jsonPath("$.detail").value(DirectPrinting.SEARCH_OFF));
+			.andExpect(jsonPath("$.detail").value("Searching for printers is only available on a device in the restaurant"));
 
 		assertThat(discoveryTargets.searched).isEmpty();
 	}
@@ -91,7 +91,7 @@ class HostedPrintingTest extends PrintingTestSupport {
 			long order = sendOrder(waiterToken(), "12", line(cola, 1));
 			Thread.sleep(600);
 			as(admin, post("/admin/printers/" + id + "/test")).andExpect(status().isConflict())
-				.andExpect(jsonPath("$.detail").value(DirectPrinting.TEST_PRINT_OFF));
+				.andExpect(jsonPath("$.detail").value("Printing needs a device in the restaurant"));
 
 			assertThat(jobs(order)).singleElement()
 				.satisfies(j -> assertThat(j.status()).isEqualTo(PrintJob.Status.PENDING));

@@ -51,9 +51,9 @@ public class InvoiceReceipts {
 	 */
 	@Transactional
 	public List<PrintJob> copy(long invoiceId) {
-		Invoice invoice = invoices.findForUpdate(invoiceId).orElseThrow(() -> ApiException.notFound("Invoice"));
+		Invoice invoice = invoices.findForUpdate(invoiceId).orElseThrow(() -> ApiException.notFound("invoice"));
 		if (printJobs.receipts(invoiceId).stream().anyMatch(PrintJob::inProgress)) {
-			throw ApiException.conflict("The receipt is still being printed");
+			throw ApiException.conflict("error.receipt.stillPrinting");
 		}
 		printJobs.resolveUnclearReceipts(invoiceId);
 		String currency = settings.get().currency();

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../api/api_client.dart';
+import '../l10n/language.dart';
 import '../settings/currency_scope.dart';
 import '../menu/menu_browser.dart'
     show fillIndexes, itemFillColors, itemTextColor;
@@ -89,7 +90,9 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
     final name = await showDialog<String>(
       context: context,
       builder: (_) => _NameDialog(
-        title: category == null ? 'Add category' : 'Rename category',
+        title: category == null
+            ? context.l10n.adminMenuAddCategory
+            : context.l10n.adminMenuRenameCategory,
         initial: category?.name,
       ),
     );
@@ -144,20 +147,22 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Delete ${item.name}?'),
+        title: Text(context.l10n.adminMenuDeleteItemTitle(item.name)),
         content: Text(
-          'The ${widget.terms.item.toLowerCase()} is removed for good. '
-          'This is only possible if it was never ordered.',
+          context.l10n.adminMenuDeleteItemText(
+            widget.terms.item.toLowerCase(),
+            widget.terms.items,
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.commonCancel),
           ),
           FilledButton(
             key: const Key('item-delete-confirm'),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
+            child: Text(context.l10n.commonDelete),
           ),
         ],
       ),
@@ -180,24 +185,24 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
     final deactivate = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Cannot delete ${item.name}'),
+        title: Text(context.l10n.adminMenuCannotDelete(item.name)),
         content: Text(message),
         actions: item.active
             ? [
                 TextButton(
                   onPressed: () => Navigator.pop(context, false),
-                  child: const Text('Cancel'),
+                  child: Text(context.l10n.commonCancel),
                 ),
                 FilledButton(
                   key: const Key('item-deactivate-instead'),
                   onPressed: () => Navigator.pop(context, true),
-                  child: const Text('Deactivate instead'),
+                  child: Text(context.l10n.adminMenuDeactivateInstead),
                 ),
               ]
             : [
                 FilledButton(
                   onPressed: () => Navigator.pop(context, false),
-                  child: const Text('OK'),
+                  child: Text(context.l10n.commonOk),
                 ),
               ],
       ),
@@ -258,7 +263,7 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
               ListTile(
                 leading: IconButton(
                   key: const Key('menu-admin-back'),
-                  tooltip: 'Categories',
+                  tooltip: context.l10n.adminMenuCategories,
                   icon: const Icon(Icons.arrow_back),
                   onPressed: () => setState(() => _showItems = false),
                 ),
@@ -282,12 +287,12 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
       children: [
         ListTile(
           title: Text(
-            'Categories',
+            context.l10n.adminMenuCategories,
             style: Theme.of(context).textTheme.titleMedium,
           ),
           trailing: IconButton(
             key: const Key('category-add'),
-            tooltip: 'Add category',
+            tooltip: context.l10n.adminMenuAddCategory,
             icon: const Icon(Icons.add),
             onPressed: () => _editCategory(),
           ),
@@ -319,9 +324,15 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
                     onSelected: (action) => action == 'rename'
                         ? _editCategory(c)
                         : _run(() => widget.api.deleteCategory(c.id)),
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(value: 'rename', child: Text('Rename')),
-                      PopupMenuItem(value: 'delete', child: Text('Delete')),
+                    itemBuilder: (_) => [
+                      PopupMenuItem(
+                        value: 'rename',
+                        child: Text(context.l10n.adminMenuRename),
+                      ),
+                      PopupMenuItem(
+                        value: 'delete',
+                        child: Text(context.l10n.commonDelete),
+                      ),
                     ],
                   ),
                 ),
@@ -334,7 +345,7 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
 
   Widget _itemList() {
     if (_selectedId == null) {
-      return const Center(child: Text('Add a category to start.'));
+      return Center(child: Text(context.l10n.adminMenuStart));
     }
     final items = _items.where((i) => i.categoryId == _selectedId).toList();
     final fills = _fillIndexes();
@@ -343,10 +354,15 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
         key: const Key('item-add'),
         onPressed: () => _editItem(),
         icon: const Icon(Icons.add),
-        label: Text('Add ${widget.terms.item.toLowerCase()}'),
+        label: Text(
+          context.l10n.adminMenuAddItem(
+            widget.terms.item.toLowerCase(),
+            widget.terms.items,
+          ),
+        ),
       ),
       body: items.isEmpty
-          ? const Center(child: Text('No items in this category yet.'))
+          ? Center(child: Text(context.l10n.adminMenuCategoryEmpty))
           : ReorderableListView(
               buildDefaultDragHandles: false,
               padding: const EdgeInsets.only(bottom: 88),
@@ -384,7 +400,7 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
                             ),
                     ),
                     subtitle: Text(
-                      '${CurrencyScope.of(context)} ${item.price}${item.active ? '' : ' · inactive'}',
+                      '${CurrencyScope.of(context)} ${item.price}${item.active ? '' : ' · ${context.l10n.adminMenuInactive}'}',
                     ),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -392,10 +408,10 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
                         PopupMenuButton<String>(
                           key: Key('item-menu-${item.id}'),
                           onSelected: (_) => _deleteItem(item),
-                          itemBuilder: (_) => const [
+                          itemBuilder: (_) => [
                             PopupMenuItem(
                               value: 'delete',
-                              child: Text('Delete'),
+                              child: Text(context.l10n.commonDelete),
                             ),
                           ],
                         ),
@@ -469,18 +485,18 @@ class _NameDialogState extends State<_NameDialog> {
         key: const Key('category-name'),
         controller: _name,
         autofocus: true,
-        decoration: const InputDecoration(labelText: 'Name'),
+        decoration: InputDecoration(labelText: context.l10n.adminMenuName),
         onSubmitted: (v) => Navigator.pop(context, v),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.commonCancel),
         ),
         FilledButton(
           key: const Key('category-save'),
           onPressed: () => Navigator.pop(context, _name.text),
-          child: const Text('Save'),
+          child: Text(context.l10n.commonSave),
         ),
       ],
     );
@@ -604,6 +620,7 @@ class _ItemDialogState extends State<ItemDialog> {
   }
 
   Widget _preview() {
+    final l10n = context.l10n;
     final Widget image;
     if (_newImage != null) {
       image = Image.memory(
@@ -650,7 +667,9 @@ class _ItemDialogState extends State<ItemDialog> {
                 key: const Key('image-choose'),
                 onPressed: _busy ? null : _chooseImage,
                 icon: const Icon(Icons.upload),
-                label: Text(hasImage ? 'Replace image' : 'Choose image'),
+                label: Text(
+                  hasImage ? l10n.adminMenuReplaceImage : l10n.adminMenuChooseImage,
+                ),
               ),
               if (hasImage)
                 TextButton(
@@ -661,10 +680,10 @@ class _ItemDialogState extends State<ItemDialog> {
                           _newImage = null;
                           _removeImage = true;
                         }),
-                  child: const Text('Remove image'),
+                  child: Text(l10n.adminMenuRemoveImage),
                 ),
               Text(
-                'JPEG, PNG or WebP, max. 5 MB',
+                l10n.adminMenuImageFormats,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               if (_fieldErrors['file'] != null)
@@ -674,7 +693,7 @@ class _ItemDialogState extends State<ItemDialog> {
                 ),
               const SizedBox(height: 8),
               Text(
-                'Tile colour without image',
+                l10n.adminMenuTileColour,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               const SizedBox(height: 4),
@@ -698,6 +717,7 @@ class _ItemDialogState extends State<ItemDialog> {
   @override
   Widget build(BuildContext context) {
     final error = Theme.of(context).colorScheme.error;
+    final l10n = context.l10n;
     // Phones: use nearly the full width (change mobile-menu-admin-tile-colors, design D2).
     final narrow = MediaQuery.sizeOf(context).width < menuAdminWideBreakpoint;
     return AlertDialog(
@@ -706,8 +726,11 @@ class _ItemDialogState extends State<ItemDialog> {
           : const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
       title: Text(
         widget.item == null
-            ? 'Add ${widget.terms.item.toLowerCase()}'
-            : 'Edit ${widget.item!.name}',
+            ? l10n.adminMenuAddItem(
+                widget.terms.item.toLowerCase(),
+                widget.terms.items,
+              )
+            : l10n.adminMenuEditItem(widget.item!.name),
       ),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
@@ -723,7 +746,7 @@ class _ItemDialogState extends State<ItemDialog> {
                 controller: _name,
                 maxLength: 80,
                 decoration: InputDecoration(
-                  labelText: 'Name',
+                  labelText: l10n.adminMenuName,
                   errorText: _fieldErrors['name'],
                 ),
               ),
@@ -739,7 +762,7 @@ class _ItemDialogState extends State<ItemDialog> {
                   ),
                 ],
                 decoration: InputDecoration(
-                  labelText: 'Price',
+                  labelText: l10n.adminMenuPrice,
                   prefixText: '${CurrencyScope.of(context)} ',
                   errorText: _fieldErrors['price'],
                 ),
@@ -750,8 +773,8 @@ class _ItemDialogState extends State<ItemDialog> {
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: InputDecoration(
-                  labelText: 'Duration (optional)',
-                  suffixText: 'min',
+                  labelText: l10n.adminMenuDuration,
+                  suffixText: l10n.adminMenuMinutes,
                   errorText: _fieldErrors['durationMin'],
                 ),
               ),
@@ -760,7 +783,7 @@ class _ItemDialogState extends State<ItemDialog> {
                   key: const Key('item-vat-rate'),
                   initialValue: vatRates.contains(_vatRate) ? _vatRate : '8.1',
                   decoration: InputDecoration(
-                    labelText: 'VAT rate',
+                    labelText: l10n.adminMenuVatRate,
                     errorText: _fieldErrors['vatRate'],
                   ),
                   items: [
@@ -773,7 +796,7 @@ class _ItemDialogState extends State<ItemDialog> {
                 key: const Key('item-category'),
                 initialValue: _categoryId,
                 decoration: InputDecoration(
-                  labelText: 'Category',
+                  labelText: l10n.adminMenuCategory,
                   errorText: _fieldErrors['categoryId'],
                 ),
                 items: [
@@ -788,16 +811,19 @@ class _ItemDialogState extends State<ItemDialog> {
                 controller: _description,
                 maxLength: 200,
                 decoration: InputDecoration(
-                  labelText: 'Short description (optional)',
+                  labelText: l10n.adminMenuDescription,
                   errorText: _fieldErrors['description'],
                 ),
               ),
               SwitchListTile(
                 key: const Key('item-active'),
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Active'),
+                title: Text(l10n.adminMenuActive),
                 subtitle: Text(
-                  'Inactive ${widget.terms.items.toLowerCase()} are not offered when taking orders',
+                  l10n.adminMenuInactiveHint(
+                    widget.terms.items.toLowerCase(),
+                    widget.terms.items,
+                  ),
                 ),
                 value: _active,
                 onChanged: (v) => setState(() => _active = v),
@@ -810,12 +836,12 @@ class _ItemDialogState extends State<ItemDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, _saved != widget.item),
-          child: const Text('Cancel'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           key: const Key('item-save'),
           onPressed: _busy ? null : _save,
-          child: const Text('Save'),
+          child: Text(l10n.commonSave),
         ),
       ],
     );
@@ -882,7 +908,7 @@ class _FillColorPicker extends StatelessWidget {
       children: [
         circle(
           key: const Key('item-color-auto'),
-          label: 'Automatic',
+          label: context.l10n.adminMenuColourAutomatic,
           value: null,
           fill: automatic == null ? colors.surface : itemFillColors[automatic!],
           child: Icon(
@@ -898,7 +924,7 @@ class _FillColorPicker extends StatelessWidget {
         for (final (i, fill) in itemFillColors.indexed)
           circle(
             key: Key('item-color-$i'),
-            label: 'Colour ${i + 1}',
+            label: context.l10n.adminMenuColourNumber(i + 1),
             value: i,
             fill: fill,
             child: selected == i

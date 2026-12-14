@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../api/api_client.dart';
+import '../l10n/language.dart';
 import 'tables_api.dart';
 
 /// Admin: the restaurant's tables, which waiters pick when taking an order,
@@ -82,16 +83,16 @@ class _TablesScreenState extends State<TablesScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Delete group ${group.name}?'),
-        content: const Text('Its tables are kept without a group.'),
+        title: Text(context.l10n.adminTablesDeleteGroupTitle(group.name)),
+        content: Text(context.l10n.adminTablesDeleteGroupText),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel')),
+              child: Text(context.l10n.commonCancel)),
           FilledButton(
               key: const Key('group-delete-confirm'),
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Delete')),
+              child: Text(context.l10n.commonDelete)),
         ],
       ),
     );
@@ -116,16 +117,16 @@ class _TablesScreenState extends State<TablesScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Delete table ${table.number}?'),
-        content: const Text('Orders already sent keep their table number.'),
+        title: Text(context.l10n.adminTablesDeleteTitle(table.number)),
+        content: Text(context.l10n.adminTablesDeleteText),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel')),
+              child: Text(context.l10n.commonCancel)),
           FilledButton(
               key: const Key('table-delete-confirm'),
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Delete')),
+              child: Text(context.l10n.commonDelete)),
         ],
       ),
     );
@@ -152,20 +153,19 @@ class _TablesScreenState extends State<TablesScreen> {
   Future<void> _deleteSelected() async {
     final ids = _selected?.toList() ?? const <int>[];
     if (ids.isEmpty) return;
-    final count = ids.length == 1 ? '1 table' : '${ids.length} tables';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Delete $count?'),
-        content: const Text('Orders already sent keep their table number.'),
+        title: Text(context.l10n.adminTablesDeleteCount(ids.length)),
+        content: Text(context.l10n.adminTablesDeleteText),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel')),
+              child: Text(context.l10n.commonCancel)),
           FilledButton(
               key: const Key('tables-delete-confirm'),
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Delete')),
+              child: Text(context.l10n.commonDelete)),
         ],
       ),
     );
@@ -186,6 +186,7 @@ class _TablesScreenState extends State<TablesScreen> {
   Widget _sectionHeader(BuildContext context, TableGroupData? group, int index,
       List<TableData> tables) {
     final selecting = _selected != null;
+    final l10n = context.l10n;
     final id = group == null ? 'none' : '${group.id}';
     return ListTile(
       key: Key('group-$id'),
@@ -197,13 +198,9 @@ class _TablesScreenState extends State<TablesScreen> {
               onChanged: tables.isEmpty ? null : (_) => _toggleAll(tables),
             )
           : Icon(group == null ? Icons.folder_off_outlined : Icons.folder_outlined),
-      title: Text(group?.name ?? 'No group',
+      title: Text(group?.name ?? l10n.adminTablesNoGroup,
           style: Theme.of(context).textTheme.titleMedium),
-      subtitle: Text(switch (tables.length) {
-        0 => 'No tables',
-        1 => '1 table',
-        final n => '$n tables',
-      }),
+      subtitle: Text(l10n.adminTablesCount(tables.length)),
       onTap: selecting
           ? (tables.isEmpty ? null : () => _toggleAll(tables))
           : group == null
@@ -216,19 +213,19 @@ class _TablesScreenState extends State<TablesScreen> {
               children: [
                 IconButton(
                   key: Key('group-up-${group.id}'),
-                  tooltip: 'Move up',
+                  tooltip: l10n.adminTablesMoveUp,
                   icon: const Icon(Icons.arrow_upward),
                   onPressed: index == 0 ? null : () => _moveGroup(group, -1),
                 ),
                 IconButton(
                   key: Key('group-down-${group.id}'),
-                  tooltip: 'Move down',
+                  tooltip: l10n.adminTablesMoveDown,
                   icon: const Icon(Icons.arrow_downward),
                   onPressed: index == _groups.length - 1 ? null : () => _moveGroup(group, 1),
                 ),
                 IconButton(
                   key: Key('group-delete-${group.id}'),
-                  tooltip: 'Delete group',
+                  tooltip: l10n.adminTablesDeleteGroup,
                   icon: const Icon(Icons.delete_outline),
                   onPressed: () => _deleteGroup(group),
                 ),
@@ -249,16 +246,16 @@ class _TablesScreenState extends State<TablesScreen> {
               onChanged: (_) => _toggle(t),
             )
           : CircleAvatar(child: Text(t.number, maxLines: 1)),
-      title: Text(t.name ?? 'Table ${t.number}',
+      title: Text(t.name ?? context.l10n.adminTablesTable(t.number),
           style: t.active ? null : const TextStyle(decoration: TextDecoration.lineThrough)),
-      subtitle: t.active ? null : Text('inactive', key: Key('table-subtitle-${t.number}')),
+      subtitle: t.active ? null : Text(context.l10n.adminTablesInactive, key: Key('table-subtitle-${t.number}')),
       onTap: selecting ? () => _toggle(t) : () => _openForm(t),
       onLongPress: selecting ? null : () => _toggle(t),
       trailing: selecting
           ? null
           : IconButton(
               key: Key('table-delete-${t.number}'),
-              tooltip: 'Delete',
+              tooltip: context.l10n.commonDelete,
               icon: const Icon(Icons.delete_outline),
               onPressed: () => _delete(t),
             ),
@@ -300,7 +297,7 @@ class _TablesScreenState extends State<TablesScreen> {
           if (selecting)
             Padding(
               padding: const EdgeInsets.only(left: 8),
-              child: Text('Tap tables or a group to select them',
+              child: Text(context.l10n.adminTablesSelectHint,
                   style: Theme.of(context).textTheme.bodyMedium),
             )
           else ...[
@@ -309,7 +306,7 @@ class _TablesScreenState extends State<TablesScreen> {
                 key: const Key('table-select'),
                 onPressed: _tables?.isEmpty ?? true ? null : () => setState(() => _selected = {}),
                 icon: const Icon(Icons.checklist),
-                label: const Text('Select'),
+                label: Text(context.l10n.adminTablesSelect),
               ),
             ),
             Flexible(
@@ -317,7 +314,7 @@ class _TablesScreenState extends State<TablesScreen> {
                 key: const Key('group-add'),
                 onPressed: () => _openGroupForm(),
                 icon: const Icon(Icons.add),
-                label: const Text('Add group'),
+                label: Text(context.l10n.adminTablesAddGroup),
               ),
             ),
           ],
@@ -336,18 +333,18 @@ class _TablesScreenState extends State<TablesScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(
             children: [
-              Expanded(child: Text('${selected.length} selected', key: const Key('tables-selected-count'))),
+              Expanded(child: Text(context.l10n.adminTablesSelected(selected.length), key: const Key('tables-selected-count'))),
               TextButton(
                 key: const Key('table-select-cancel'),
                 onPressed: () => setState(() => _selected = null),
-                child: const Text('Cancel'),
+                child: Text(context.l10n.commonCancel),
               ),
               const SizedBox(width: 8),
               FilledButton.icon(
                 key: const Key('table-delete-selected'),
                 onPressed: selected.isEmpty ? null : _deleteSelected,
                 icon: const Icon(Icons.delete_outline),
-                label: Text('Delete ${selected.length}'),
+                label: Text(context.l10n.adminTablesDeleteSelected(selected.length)),
               ),
             ],
           ),
@@ -366,7 +363,7 @@ class _TablesScreenState extends State<TablesScreen> {
               key: const Key('table-add'),
               onPressed: () => _openForm(),
               icon: const Icon(Icons.add),
-              label: const Text('Add table'),
+              label: Text(context.l10n.adminTablesAdd),
             ),
       bottomNavigationBar: _selectionBar(),
       body: _error != null
@@ -378,11 +375,9 @@ class _TablesScreenState extends State<TablesScreen> {
                   children: [
                     _toolbar(),
                     if (tables.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Center(
-                            child: Text(
-                                'No tables yet. Waiters type the table by hand until you add some.')),
+                      Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Center(child: Text(context.l10n.adminTablesEmpty)),
                       ),
                     ..._sections(context, tables),
                   ],
@@ -443,9 +438,10 @@ class _TableFormDialogState extends State<_TableFormDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return AlertDialog(
       scrollable: true,
-      title: Text(_isNew ? 'Add table' : 'Edit table ${widget.table!.number}'),
+      title: Text(_isNew ? l10n.adminTablesAdd : l10n.adminTablesEdit(widget.table!.number)),
       content: SizedBox(
         width: 360,
         child: Column(
@@ -458,8 +454,8 @@ class _TableFormDialogState extends State<_TableFormDialog> {
               textCapitalization: TextCapitalization.characters,
               inputFormatters: [LengthLimitingTextInputFormatter(10)],
               decoration: InputDecoration(
-                  labelText: 'Number',
-                  helperText: 'Shown on orders and tickets',
+                  labelText: l10n.adminTablesNumber,
+                  helperText: l10n.adminTablesNumberHelper,
                   errorText: _fieldErrors['number']),
             ),
             TextField(
@@ -467,8 +463,8 @@ class _TableFormDialogState extends State<_TableFormDialog> {
               controller: _name,
               inputFormatters: [LengthLimitingTextInputFormatter(60)],
               decoration: InputDecoration(
-                  labelText: 'Name (optional)',
-                  hintText: 'e.g. Terrace window',
+                  labelText: l10n.adminTablesNameOptional,
+                  hintText: l10n.adminTablesNameHint,
                   errorText: _fieldErrors['name']),
             ),
             if (widget.groups.isNotEmpty)
@@ -476,9 +472,9 @@ class _TableFormDialogState extends State<_TableFormDialog> {
                 key: const Key('table-group'),
                 initialValue: _groupId,
                 decoration: InputDecoration(
-                    labelText: 'Group', errorText: _fieldErrors['groupId']),
+                    labelText: l10n.adminTablesGroup, errorText: _fieldErrors['groupId']),
                 items: [
-                  const DropdownMenuItem(value: null, child: Text('No group')),
+                  DropdownMenuItem(value: null, child: Text(l10n.adminTablesNoGroup)),
                   for (final g in widget.groups)
                     DropdownMenuItem(value: g.id, child: Text(g.name)),
                 ],
@@ -487,8 +483,8 @@ class _TableFormDialogState extends State<_TableFormDialog> {
             if (!_isNew)
               SwitchListTile(
                 key: const Key('table-active'),
-                title: const Text('Active'),
-                subtitle: const Text('Inactive tables are hidden from waiters'),
+                title: Text(l10n.adminTablesActive),
+                subtitle: Text(l10n.adminTablesInactiveHint),
                 value: _active,
                 onChanged: (v) => setState(() => _active = v),
               ),
@@ -503,11 +499,11 @@ class _TableFormDialogState extends State<_TableFormDialog> {
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel')),
+            child: Text(l10n.commonCancel)),
         FilledButton(
             key: const Key('table-save'),
             onPressed: _busy ? null : _save,
-            child: const Text('Save')),
+            child: Text(l10n.commonSave)),
       ],
     );
   }
@@ -559,8 +555,9 @@ class _GroupFormDialogState extends State<_GroupFormDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return AlertDialog(
-      title: Text(_isNew ? 'Add group' : 'Rename group ${widget.group!.name}'),
+      title: Text(_isNew ? l10n.adminTablesAddGroup : l10n.adminTablesRenameGroup(widget.group!.name)),
       content: SizedBox(
         width: 360,
         child: Column(
@@ -572,8 +569,8 @@ class _GroupFormDialogState extends State<_GroupFormDialog> {
               autofocus: true,
               inputFormatters: [LengthLimitingTextInputFormatter(60)],
               decoration: InputDecoration(
-                  labelText: 'Name',
-                  hintText: 'e.g. Row 1 or Terrace',
+                  labelText: l10n.adminTablesName,
+                  hintText: l10n.adminTablesGroupNameHint,
                   errorText: _fieldErrors['name']),
               onSubmitted: (_) => _busy ? null : _save(),
             ),
@@ -588,11 +585,11 @@ class _GroupFormDialogState extends State<_GroupFormDialog> {
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel')),
+            child: Text(l10n.commonCancel)),
         FilledButton(
             key: const Key('group-save'),
             onPressed: _busy ? null : _save,
-            child: const Text('Save')),
+            child: Text(l10n.commonSave)),
       ],
     );
   }

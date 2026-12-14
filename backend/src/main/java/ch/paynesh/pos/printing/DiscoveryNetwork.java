@@ -33,9 +33,9 @@ final class DiscoveryNetwork {
 
 	static final String FIELD = "network";
 
-	static final String INVALID = "Enter a private network (e.g. 192.168.1) or a printer address (e.g. 192.168.1.107)";
+	static final String INVALID = "validation.discovery.network.invalid";
 
-	static final String UNKNOWN = "Enter the network to search, e.g. 192.168.1";
+	static final String UNKNOWN = "validation.discovery.network.unknown";
 
 	/** The member of the 400 problem response that lists this server's networks to choose from. */
 	static final String NETWORKS = "networks";
@@ -91,7 +91,7 @@ final class DiscoveryNetwork {
 		if (networks.isEmpty()) {
 			throw ApiException.validation(FIELD, UNKNOWN);
 		}
-		throw ApiException.validation(FIELD, "Enter the network to search, e.g. " + String.join(" or ", networks))
+		throw ApiException.validation(FIELD, "validation.discovery.network.choose", String.join(" / ", networks))
 			.with(NETWORKS, networks);
 	}
 

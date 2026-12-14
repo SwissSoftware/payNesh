@@ -25,14 +25,14 @@ class FeatureSwitchTest extends InvoiceTestSupport {
 		as(boss, get("/admin/reports/sales")).andExpect(status().isConflict())
 			.andExpect(jsonPath("$.code").value("feature_disabled"))
 			.andExpect(jsonPath("$.feature").value("sales-report"))
-			.andExpect(jsonPath("$.detail").value("The sales report is switched off"));
+			.andExpect(jsonPath("$.detail").value("Der Umsatzrapport ist ausgeschaltet"));
 	}
 
 	@Test
 	void customersAreRejectedWhileSwitchedOff() throws Exception {
 		settingsService.applyTemplate(Template.EVENT);
 		as(staff, get("/customers")).andExpect(status().isConflict())
-			.andExpect(jsonPath("$.detail").value("Customers are switched off"));
+			.andExpect(jsonPath("$.detail").value("Kunden sind ausgeschaltet"));
 	}
 
 	/** Spec invoicing, "Issue an invoice", scenario "Order without customer" (change invoices-without-customer). */

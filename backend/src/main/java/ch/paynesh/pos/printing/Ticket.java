@@ -60,10 +60,13 @@ public record Ticket(List<Row> rows) {
 		return sb.toString();
 	}
 
-	/** The same ticket with a REPRINT banner on top, so it is not mistaken for a new order. */
-	public Ticket asReprint() {
+	/**
+	 * The same ticket with a REPRINT {@code banner} on top, so it is not mistaken for a new order. The stored rows stay
+	 * unchanged, so they keep the language they were created in (spec localization, "Reprint after a language change").
+	 */
+	public Ticket asReprint(String banner) {
 		List<Row> marked = new ArrayList<>();
-		marked.add(new Row(true, "*** REPRINT ***"));
+		marked.add(new Row(true, banner));
 		marked.addAll(rows);
 		return new Ticket(marked);
 	}
@@ -85,6 +88,39 @@ public record Ticket(List<Row> rows) {
 
 	public static String label(String printerName, int ticketNo) {
 		return printerName.toUpperCase() + " " + String.format("%04d", ticketNo);
+	}
+
+	/**
+	 * A mark such as "*** STORNO ***" that fits in {@code width} characters: with fewer stars, or none, when the word
+	 * is long (change add-multilanguage-support).
+	 */
+	public static String banner(String mark, int width) {
+		for (String stars : new String[] { "***", "**", "*" }) {
+			String banner = stars + " " + mark + " " + stars;
+			if (banner.length() <= width) {
+				return banner;
+			}
+		}
+		return mark;
+	}
+
+	/** Splits {@code text} into rows of at most {@code width} characters, at spaces where possible. */
+	public static List<String> wrap(String text, int width) {
+		List<String> rows = new ArrayList<>();
+		String rest = text;
+		while (rest.length() > width) {
+			int cut = rest.lastIndexOf(' ', width);
+			if (cut <= 0) {
+				rows.add(rest.substring(0, width));
+				rest = rest.substring(width);
+			}
+			else {
+				rows.add(rest.substring(0, cut));
+				rest = rest.substring(cut + 1);
+			}
+		}
+		rows.add(rest);
+		return rows;
 	}
 
 	/** A ticket for 80 mm paper. */

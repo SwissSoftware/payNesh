@@ -13,21 +13,25 @@ import org.springframework.test.context.TestPropertySource;
 import ch.paynesh.pos.support.IntegrationTest;
 
 /**
- * Spec hosted-installations, "Business name for the app" and "API description not public on hosted installations",
+ * Spec hosted-installations, "Business name for the app" (with the business language, change
+ * add-multilanguage-support) and "API description not public on hosted installations",
  * with the settings a hosted backend runs with.
  */
 @TestPropertySource(properties = { "pos.business-code=baeren", "springdoc.api-docs.enabled=false" })
 class HostedInstallationTest extends IntegrationTest {
 
 	@Test
-	void theBusinessNameIsAvailableWithoutLoginAndNothingElse() throws Exception {
-		jdbc.sql("UPDATE installation_settings SET business_name = 'Restaurant Bären', street = 'Gasse 1'").update();
+	void theBusinessNameAndLanguageAreAvailableWithoutLoginAndNothingElse() throws Exception {
+		jdbc.sql("""
+				UPDATE installation_settings SET business_name = 'Restaurant Bären', street = 'Gasse 1',
+				    language = 'de'""").update();
 		settingsService.clearCache();
 
 		mvc.perform(get("/installation"))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$", aMapWithSize(1)))
-			.andExpect(jsonPath("$.businessName").value("Restaurant Bären"));
+			.andExpect(jsonPath("$", aMapWithSize(2)))
+			.andExpect(jsonPath("$.businessName").value("Restaurant Bären"))
+			.andExpect(jsonPath("$.language").value("de"));
 	}
 
 	@Test

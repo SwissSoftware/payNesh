@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
+import '../l10n/language.dart';
 import 'customer_api.dart';
 import 'customer_form.dart';
 import 'customer_models.dart';
@@ -54,7 +55,8 @@ class _CustomerPickerDialogState extends State<CustomerPickerDialog> {
   Future<void> _create() async {
     final created = await showDialog<CustomerData>(
       context: context,
-      builder: (_) => CustomerFormDialog(api: widget.api, initialName: _query.text.trim()),
+      builder: (_) =>
+          CustomerFormDialog(api: widget.api, initialName: _query.text.trim()),
     );
     if (created != null && mounted) Navigator.pop(context, created);
   }
@@ -62,8 +64,9 @@ class _CustomerPickerDialogState extends State<CustomerPickerDialog> {
   @override
   Widget build(BuildContext context) {
     final results = _results;
+    final l10n = context.l10n;
     return AlertDialog(
-      title: const Text('Customer'),
+      title: Text(l10n.customerTitle),
       content: SizedBox(
         width: 420,
         height: 420,
@@ -77,9 +80,9 @@ class _CustomerPickerDialogState extends State<CustomerPickerDialog> {
                 _debounce?.cancel();
                 _debounce = Timer(const Duration(milliseconds: 300), _load);
               },
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Name, number, phone, or email',
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: l10n.customerSearchHint,
               ),
             ),
             Expanded(
@@ -88,14 +91,19 @@ class _CustomerPickerDialogState extends State<CustomerPickerDialog> {
                   : results == null
                   ? const Center(child: CircularProgressIndicator())
                   : results.isEmpty
-                  ? const Center(child: Text('No customers found.'))
+                  ? Center(child: Text(l10n.customerNoneFound))
                   : ListView(
                       children: [
                         for (final c in results)
                           ListTile(
                             key: Key('picker-customer-${c.id}'),
                             title: Text(c.name),
-                            subtitle: Text(['No. ${c.number}', ?c.contact].join(' · ')),
+                            subtitle: Text(
+                              [
+                                l10n.customerNumberShort('${c.number}'),
+                                ?c.contact,
+                              ].join(' · '),
+                            ),
                             onTap: () => Navigator.pop(context, c),
                           ),
                       ],
@@ -105,12 +113,15 @@ class _CustomerPickerDialogState extends State<CustomerPickerDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.commonCancel),
+        ),
         FilledButton.icon(
           key: const Key('picker-new-customer'),
           onPressed: _create,
           icon: const Icon(Icons.person_add),
-          label: const Text('New customer'),
+          label: Text(l10n.customerNew),
         ),
       ],
     );

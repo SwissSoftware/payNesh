@@ -127,6 +127,20 @@ docker compose logs backend | grep "One-time PIN"
 Log in at `https://<hostname>/` as `admin` with that PIN, then immediately set a new PIN under **Staff**, using the
 **Reset PIN** button of `admin`. Create a personal admin account and the waiter accounts there as well.
 
+### Language
+
+The business language is set under **Settings → Business details → Language** (admins only): English, Deutsch,
+Français, Italiano, or Español. It applies to the apps of all staff (each device switches when it next loads the
+settings, without logging out or losing an order being built), to error messages from the server, and to everything
+printed or exported from then on: kitchen, bar, and STORNO tickets, test prints, invoices and receipts, and the Excel
+sales report. Documents keep the language they were created in: a reprinted ticket, a receipt copy, or the PDF of an
+earlier invoice stays in its original language. Dates (`dd.MM.yyyy`), amounts, and the CSV order export look the same
+in every language; menu items, notes, customer data, and renamed terms are never translated.
+
+New installations start in **German**. Before login the app uses the language of the business, otherwise the
+language last seen on the device, otherwise the device language. When the language changes, the terms that still
+have the template's default words move to the new language (e.g. *Kellner* → *Serveur*); terms you renamed stay.
+
 ## 3. Printer setup
 
 Set up the printers and enter them in the app as described in [printing.md](printing.md). For Epson ePOS-Print and
@@ -149,6 +163,12 @@ docker compose ps
 ```
 
 Update outside service hours: the backend restarts and devices show "no connection" for about a minute.
+
+**Update to the multilingual version:** existing installations switch to **German** (app, tickets, invoices, and
+reports), so issued invoices keep their German PDFs. Terms that still had the English defaults become the German
+ones (*Waiter/Menu/Send* → *Kellner/Menü/Senden*; for salons *Mitarbeiter/Leistungen/Bestätigen*). To switch back
+to English, an admin sets **Settings → Business details → Language** to **English** and saves (see *Language* in
+section 2).
 
 **Rollback:** check out the previous version (`git checkout <previous tag or commit>`), run
 `docker compose up -d --build`, and restore the backup taken before the update (next section).

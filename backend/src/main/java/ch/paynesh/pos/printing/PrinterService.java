@@ -3,11 +3,9 @@ package ch.paynesh.pos.printing;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -90,7 +88,7 @@ public class PrinterService {
 						return a;
 					}
 				}
-				throw ApiException.validation(OPEN_TICKETS, "Choose redirect or discard");
+				throw ApiException.validation(OPEN_TICKETS, "validation.openTickets.action");
 			}
 
 		}
@@ -164,7 +162,7 @@ public class PrinterService {
 	public Saved pair(long id, Printer.UsbIdentity usb) {
 		Printer printer = lock(id);
 		if (printer.connection() != Printer.Connection.USB) {
-			throw ApiException.conflict("Only USB printers are paired with a device");
+			throw ApiException.conflict("error.printer.onlyUsbPaired");
 		}
 		String token = newToken(id, usb == null ? null
 				: new Printer.UsbIdentity(usb.vendorId(), usb.productId(),
@@ -185,7 +183,8 @@ public class PrinterService {
 	public PrintResult testPrint(long id) {
 		Printer printer = get(id);
 		Settings s = settings.get();
-		Ticket ticket = renderer.testTicket(printer, printers.categories(id), s.testPrintLogo() ? s.logoRef() : null);
+		Ticket ticket = renderer.testTicket(printer, printers.categories(id), s.testPrintLogo() ? s.logoRef() : null,
+				s.language());
 		if (printer.connection() == Printer.Connection.USB) {
 			// Printed by the printer's print bridge (change add-escpos-printers, design D8).
 			return bridgeTests.print(id, escpos.encode(ticket, printer.paperWidth()));
@@ -230,10 +229,10 @@ public class PrinterService {
 		if (choice == null || choice.action() == null) {
 			int pending = open.pending() + open.printing();
 			int total = pending + open.unclear();
-			String message = "The printer has " + total + " open ticket" + (total == 1 ? "" : "s")
-					+ (open.unclear() > 0 ? " (" + open.unclear() + " unclear)" : "")
-					+ ": redirect them to another printer or discard them";
-			throw ApiException.conflict(message)
+			ApiException ex = open.unclear() > 0
+					? ApiException.conflict("error.printer.openTicketsWithUnclear", total, open.unclear())
+					: ApiException.conflict("error.printer.openTickets", total);
+			throw ex
 				.with("code", "open-tickets")
 				.with("pending", pending)
 				.with("unclear", open.unclear())
@@ -241,13 +240,11 @@ public class PrinterService {
 						printers.suggestedTarget(printer).map(p -> new TargetRef(p.id(), p.name())).orElse(null));
 		}
 		if (open.printing() > 0) {
-			throw ApiException.conflict("A ticket is being printed right now; try again in a few seconds");
+			throw ApiException.conflict("error.printer.ticketPrinting");
 		}
 		if (choice.action() == OpenTicketsChoice.Action.DISCARD) {
 			if (deleting && open.unclear() > 0) {
-				throw invalid(OPEN_TICKETS, open.unclear() == 1
-						? "The unclear ticket needs a target printer or a resolution at the station"
-						: "The " + open.unclear() + " unclear tickets need a target printer or a resolution at the station");
+				throw invalid(OPEN_TICKETS, "validation.openTickets.unclearNeedTarget", open.unclear());
 			}
 			jobs.failAllPending(printer.id(), deleting ? PrintJobs.PRINTER_DELETED : PrintJobs.NO_ACTIVE_PRINTER);
 			return;
@@ -258,15 +255,15 @@ public class PrinterService {
 	/** The target of a redirect: another printer that exists and is active, locked until the transaction ends. */
 	private Printer target(Printer printer, Long targetId) {
 		if (targetId == null) {
-			throw invalid(TARGET, "Choose the printer to redirect the open tickets to");
+			throw invalid(TARGET, "validation.openTickets.targetMissing");
 		}
 		if (targetId == printer.id()) {
-			throw invalid(TARGET, "Choose another printer as target");
+			throw invalid(TARGET, "validation.openTickets.targetSame");
 		}
 		Printer target = printers.findByIdForUpdate(targetId)
-			.orElseThrow(() -> invalid(TARGET, "The target printer does not exist any more"));
+			.orElseThrow(() -> invalid(TARGET, "validation.openTickets.targetGone"));
 		if (!target.active()) {
-			throw invalid(TARGET, "The target printer \"" + target.name() + "\" is not active");
+			throw invalid(TARGET, "validation.openTickets.targetInactive", target.name());
 		}
 		return target;
 	}
@@ -297,16 +294,16 @@ public class PrinterService {
 		printers.moveLineRouting(orders, from.id(), to.id());
 	}
 
-	private static ApiException invalid(String field, String message) {
-		return new ApiException(HttpStatus.CONFLICT, message, Map.of(field, message));
+	private static ApiException invalid(String field, String key, Object... args) {
+		return ApiException.conflict(key, args).field(field, key, args);
 	}
 
 	private Printer lock(long id) {
-		return printers.findByIdForUpdate(id).orElseThrow(() -> ApiException.notFound("Printer"));
+		return printers.findByIdForUpdate(id).orElseThrow(() -> ApiException.notFound("printer"));
 	}
 
 	public Printer get(long id) {
-		return printers.findById(id).orElseThrow(() -> ApiException.notFound("Printer"));
+		return printers.findById(id).orElseThrow(() -> ApiException.notFound("printer"));
 	}
 
 	/**
@@ -315,18 +312,18 @@ public class PrinterService {
 	 */
 	private void check(PrinterInput in, long id) {
 		if (printers.existsByName(in.name().trim(), id)) {
-			throw ApiException.validation("name", "A printer with this name already exists");
+			throw ApiException.validation("name", "validation.printer.nameTaken");
 		}
 		List<Long> missing = printers.missingCategories(in.categoryIds());
 		if (!missing.isEmpty()) {
-			throw ApiException.validation("categoryIds", "Unknown category: " + missing.get(0));
+			throw ApiException.validation("categoryIds", "validation.printer.unknownCategory", String.valueOf(missing.get(0)));
 		}
 	}
 
 	/** Lost a race with another admin; report it the same way as the checks above. */
 	private ApiException conflictOnSave(PrinterInput in, long id) {
 		check(in, id);
-		return ApiException.conflict("The printer configuration was changed meanwhile. Please try again.");
+		return ApiException.conflict("error.printer.changedMeanwhile");
 	}
 
 	private static String deviceId(PrinterInput in) {
@@ -356,7 +353,7 @@ public class PrinterService {
 					port = Printer.DEFAULT_ESCPOS_PORT;
 				}
 				if (port < 1 || port > 65535) {
-					throw ApiException.validation("port", "Enter a port from 1 to 65535");
+					throw ApiException.validation("port", "validation.printer.port");
 				}
 			}
 			case USB -> {
@@ -364,7 +361,7 @@ public class PrinterService {
 				usb = in.usb() != null ? in.usb()
 						: existing != null && existing.connection() == Printer.Connection.USB ? existing.usb() : null;
 				if (usb == null) {
-					throw ApiException.validation("usb", "Add a USB printer on the device it is connected to");
+					throw ApiException.validation("usb", "validation.printer.usbOnDevice");
 				}
 				usb = new Printer.UsbIdentity(usb.vendorId(), usb.productId(),
 						usb.serial() == null || usb.serial().isBlank() ? null : usb.serial().trim());
@@ -376,7 +373,7 @@ public class PrinterService {
 
 	private static void requireAddress(String address) {
 		if (address == null) {
-			throw ApiException.validation("address", "Enter the printer's IP address or host name");
+			throw ApiException.validation("address", "validation.printer.address");
 		}
 	}
 

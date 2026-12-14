@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../admin/menu_admin_api.dart' show ImagePicker, pickImageFromDevice;
 import '../api/api_client.dart';
+import '../l10n/language.dart';
 import 'settings_api.dart';
 import 'settings_controller.dart';
 import 'settings_models.dart';
@@ -9,18 +10,24 @@ import 'settings_models.dart';
 /// Admin: business template, features, and terms (spec business-features), and
 /// business details, VAT, and bank details (spec venue-mode). Invoices use the
 /// details valid when they are issued. The company logo and its two print
-/// switches (change add-business-logo) belong to the business details.
+/// switches (change add-business-logo) belong to the business details. The
+/// business language (change add-multilanguage-support) is saved with the
+/// details.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
     required this.api,
     required this.controller,
     this.pickImage = pickImageFromDevice,
+    this.isAdmin = true,
   });
 
   final SettingsApi api;
   final SettingsController controller;
   final ImagePicker pickImage;
+
+  /// Only admins change the business language; others see it read-only.
+  final bool isAdmin;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -28,20 +35,34 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   static const _fields = [
-    ('businessName', 'Business name'),
-    ('street', 'Street'),
-    ('postalCode', 'Postal code'),
-    ('city', 'City'),
-    ('phone', 'Phone'),
-    ('email', 'Email'),
-    ('website', 'Website'),
-    ('iban', 'IBAN'),
-    ('accountHolder', 'Account holder'),
-    ('vatUid', 'VAT number (UID)'),
+    'businessName',
+    'street',
+    'postalCode',
+    'city',
+    'phone',
+    'email',
+    'website',
+    'iban',
+    'accountHolder',
+    'vatUid',
   ];
 
+  static String _fieldLabel(AppLocalizations l10n, String name) =>
+      switch (name) {
+        'businessName' => l10n.settingsFieldBusinessName,
+        'street' => l10n.settingsFieldStreet,
+        'postalCode' => l10n.settingsFieldPostalCode,
+        'city' => l10n.settingsFieldCity,
+        'phone' => l10n.settingsFieldPhone,
+        'email' => l10n.settingsFieldEmail,
+        'website' => l10n.settingsFieldWebsite,
+        'iban' => l10n.settingsFieldIban,
+        'accountHolder' => l10n.settingsFieldAccountHolder,
+        _ => l10n.settingsFieldVatUid,
+      };
+
   late final Map<String, TextEditingController> _text = {
-    for (final (name, _) in _fields) name: TextEditingController(),
+    for (final name in _fields) name: TextEditingController(),
   };
   late final _waiterTerm = TextEditingController(text: _settings.terms.waiter);
   late final _itemsTerm = TextEditingController(text: _settings.terms.items);
@@ -50,6 +71,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _logoOnReceipts = false;
   bool _logoOnTickets = false;
   String _currency = 'CHF';
+  AppLanguage? _language;
   String? _logoError;
   bool _logoBusy = false;
   Map<String, String> _errors = const {};
@@ -94,6 +116,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _logoOnReceipts = s.logoOnReceipts;
     _logoOnTickets = s.logoOnTickets;
     _currency = s.currency;
+    _language = s.language;
   }
 
   Future<void> _save() async {
@@ -108,12 +131,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
         'logoOnReceipts': _logoOnReceipts,
         'logoOnTickets': _logoOnTickets,
         'currency': _currency,
+        // Without a language the server keeps the current one.
+        if (widget.isAdmin && _language != null) 'language': _language!.code,
       });
       widget.controller.update(saved);
       if (!mounted) return;
       setState(() => _fill(saved));
+      // In the saved language: the screen switches to it on the next frame.
+      final l10n = saved.language == null
+          ? context.l10n
+          : lookupAppLocalizations(saved.language!.locale);
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Settings saved')));
+          .showSnackBar(SnackBar(content: Text(l10n.settingsSaved)));
     } on ApiError catch (e) {
       if (!mounted) return;
       setState(
@@ -151,6 +180,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _logo(BuildContext context, bool invoices) {
+    final l10n = context.l10n;
     final colors = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final url = _settings.logoUrl;
@@ -158,12 +188,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 8),
-        Text('Logo', key: const Key('settings-logo'), style: text.titleSmall),
         Text(
-          'PNG, JPEG, or WebP, at most 5 MB. Shown on the A4 invoice PDF for invoices issued from now '
-          'on. On paper it prints in black and white; a black-and-white version prints best.',
-          style: text.bodySmall,
+          l10n.settingsLogoTitle,
+          key: const Key('settings-logo'),
+          style: text.titleSmall,
         ),
+        Text(l10n.settingsLogoHelp, style: text.bodySmall),
         const SizedBox(height: 8),
         // Wraps the buttons below the preview on narrow phones.
         Wrap(
@@ -196,7 +226,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
               key: const Key('logo-upload'),
               onPressed: _logoBusy ? null : _uploadLogo,
               icon: const Icon(Icons.upload),
-              label: Text(url == null ? 'Upload logo' : 'Replace'),
+              label: Text(
+                url == null
+                    ? l10n.settingsLogoUpload
+                    : l10n.settingsLogoReplace,
+              ),
             ),
             if (url != null)
               TextButton(
@@ -204,7 +238,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onPressed: _logoBusy
                     ? null
                     : () => _changeLogo(widget.api.removeLogo),
-                child: const Text('Remove'),
+                child: Text(l10n.settingsLogoRemove),
               ),
           ],
         ),
@@ -220,11 +254,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         SwitchListTile(
           key: const Key('settings-logoOnTickets'),
           contentPadding: EdgeInsets.zero,
-          title: const Text('Logo on tickets'),
-          subtitle: const Text(
-            'Kitchen, bar, and STORNO tickets print the logo below the ticket number. Check it '
-            'with a test print.',
-          ),
+          title: Text(l10n.settingsLogoOnTickets),
+          subtitle: Text(l10n.settingsLogoOnTicketsHelp),
           value: _logoOnTickets,
           onChanged: (v) => setState(() => _logoOnTickets = v),
         ),
@@ -232,10 +263,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SwitchListTile(
             key: const Key('settings-logoOnReceipts'),
             contentPadding: EdgeInsets.zero,
-            title: const Text('Logo on receipts'),
-            subtitle: const Text(
-              'Invoice receipts print the logo above the business name.',
-            ),
+            title: Text(l10n.settingsLogoOnReceipts),
+            subtitle: Text(l10n.settingsLogoOnReceiptsHelp),
             value: _logoOnReceipts,
             onChanged: (v) => setState(() => _logoOnReceipts = v),
           ),
@@ -252,7 +281,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: Text(context.l10n.commonCancel),
             ),
             FilledButton(
               key: const Key('settings-confirm'),
@@ -287,11 +316,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _applyTemplate(BusinessTemplate template) async {
+    final l10n = context.l10n;
     final ok = await _confirm(
-      'Apply the template ${template.label}?',
-      'Sets the features and terms of this template. Data such as orders, invoices, and customers '
-          'stays unchanged. All devices show the new functions after their next refresh.',
-      'Apply',
+      l10n.templateApplyTitle(template.label(l10n)),
+      l10n.templateApplyMessage,
+      l10n.templateApplyAction,
     );
     if (ok) await _apply(() => widget.api.applyTemplate(template));
   }
@@ -311,11 +340,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// business-features, "Switching features with existing data").
   Future<void> _toggle(Feature feature, bool on) async {
     if (!on) {
+      final l10n = context.l10n;
       final ok = await _confirm(
-        'Switch off ${feature.label.toLowerCase()}?',
-        'Its functions are hidden on all devices, but all data is kept. You can switch it on '
-            'again at any time.',
-        'Switch off',
+        l10n.featureSwitchOffTitle(_inSentence(l10n, feature)),
+        l10n.featureSwitchOffMessage,
+        l10n.featureSwitchOffAction,
       );
       if (!ok) return;
     }
@@ -336,47 +365,95 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
       widget.controller.update(saved);
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Terms saved')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.settingsTermsSaved)));
     } on ApiError catch (e) {
       if (mounted) setState(() => _termErrors = e.fieldErrors);
     }
   }
 
+  /// A feature name inside a sentence: lower case, except for German nouns.
+  static String _inSentence(AppLocalizations l10n, Feature feature) {
+    final label = feature.label(l10n);
+    return l10n.localeName == AppLanguage.de.code ? label : label.toLowerCase();
+  }
+
   /// Why a switch cannot be used right now, or null.
-  String? _blocked(Feature feature) {
+  String? _blocked(AppLocalizations l10n, Feature feature) {
     final needed = feature.requires;
     if (!_settings.has(feature) && needed != null && !_settings.has(needed)) {
-      return 'Needs ${needed.label.toLowerCase()}';
+      return l10n.featureNeeds(_inSentence(l10n, needed));
     }
     final dependent = Feature.values.where(
       (f) => f.requires == feature && _settings.has(f),
     );
     if (_settings.has(feature) && dependent.isNotEmpty) {
-      return 'Switch off ${dependent.first.label.toLowerCase()} first';
+      return l10n.featureSwitchOffFirst(_inSentence(l10n, dependent.first));
     }
     return null;
   }
 
-  static const _featureHelp = {
-    Feature.tables: 'Orders belong to a table; table administration',
-    Feature.stations: 'Station accounts with their ticket view',
-    Feature.customers: 'Customer records; orders can have a customer',
-    Feature.invoices: 'Invoices, receipts, and PDFs, with or without customer',
-    Feature.salesReport: 'Monthly sales report and Excel export',
-  };
+  static String _featureHelp(AppLocalizations l10n, Feature feature) =>
+      switch (feature) {
+        Feature.tables => l10n.featureHelpTables,
+        Feature.stations => l10n.featureHelpStations,
+        Feature.customers => l10n.featureHelpCustomers,
+        Feature.invoices => l10n.featureHelpInvoices,
+        Feature.salesReport => l10n.featureHelpSalesReport,
+      };
+
+  /// The business language: a picker for admins, saved with the details;
+  /// read-only text for everyone else. Language names are in their own
+  /// language.
+  Widget _languageSection(BuildContext context) {
+    final l10n = context.l10n;
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.languageTitle, style: text.titleMedium),
+        Text(
+          widget.isAdmin ? l10n.languageHelp : l10n.languageReadOnlyHelp,
+          style: text.bodySmall,
+        ),
+        const SizedBox(height: 8),
+        if (widget.isAdmin)
+          DropdownButton<AppLanguage>(
+            key: const Key('language-picker'),
+            value: _language,
+            isExpanded: true,
+            onChanged: (language) => setState(() => _language = language),
+            items: [
+              for (final language in AppLanguage.values)
+                DropdownMenuItem(
+                  key: Key('language-${language.code}'),
+                  value: language,
+                  child: Text(language.nativeName),
+                ),
+            ],
+          )
+        else
+          Text(
+            _settings.language?.nativeName ?? '',
+            key: const Key('language-current'),
+            style: text.bodyLarge,
+          ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final text = Theme.of(context).textTheme;
     final invoices = _settings.has(Feature.invoices);
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text('Business template', style: text.titleMedium),
+        Text(l10n.settingsTemplateTitle, style: text.titleMedium),
         Text(
-          'Current: ${_settings.template.label}. A template sets features and terms; you can '
-          'adjust both afterwards.',
+          l10n.settingsTemplateCurrent(_settings.template.label(l10n)),
           key: const Key('settings-template-current'),
           style: text.bodySmall,
         ),
@@ -391,22 +468,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 // selected chip, confirms and applies the template again (design D3).
                 ChoiceChip(
                   key: Key('template-${template.name}'),
-                  label: Text(template.label),
+                  label: Text(template.label(l10n)),
                   selected: _settings.template == template,
                   onSelected: _busy ? null : (_) => _applyTemplate(template),
                 ),
           ],
         ),
         const SizedBox(height: 24),
-        Text('Features', style: text.titleMedium),
+        Text(l10n.settingsFeaturesTitle, style: text.titleMedium),
         for (final feature in Feature.values)
           SwitchListTile(
             key: Key('feature-${feature.key}'),
             contentPadding: EdgeInsets.zero,
-            title: Text(feature.label),
-            subtitle: Text(_blocked(feature) ?? _featureHelp[feature]!),
+            title: Text(feature.label(l10n)),
+            subtitle: Text(
+              _blocked(l10n, feature) ?? _featureHelp(l10n, feature),
+            ),
             value: _settings.has(feature),
-            onChanged: _busy || _blocked(feature) != null
+            onChanged: _busy || _blocked(l10n, feature) != null
                 ? null
                 : (on) => _toggle(feature, on),
           ),
@@ -420,16 +499,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
         const SizedBox(height: 24),
-        Text('Terms', style: text.titleMedium),
-        Text(
-          'How the apps name these things. Stored roles do not change.',
-          style: text.bodySmall,
-        ),
+        Text(l10n.settingsTermsTitle, style: text.titleMedium),
+        Text(l10n.settingsTermsHelp, style: text.bodySmall),
         const SizedBox(height: 8),
         for (final (key, label, controller) in [
-          ('waiter', 'Waiter role', _waiterTerm),
-          ('items', 'Menu items', _itemsTerm),
-          ('send', 'Sending an order', _sendTerm),
+          ('waiter', l10n.settingsTermWaiter, _waiterTerm),
+          ('items', l10n.settingsTermItems, _itemsTerm),
+          ('send', l10n.settingsTermSend, _sendTerm),
         ])
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -449,15 +525,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: OutlinedButton(
             key: const Key('terms-save'),
             onPressed: _saveTerms,
-            child: const Text('Save terms'),
+            child: Text(l10n.settingsTermsSave),
           ),
         ),
         const SizedBox(height: 24),
-        Text('Currency', style: text.titleMedium),
+        Text(l10n.settingsCurrencyTitle, style: text.titleMedium),
         Text(
           _settings.currencyChangeAllowed
-              ? 'Used throughout the app, invoices, receipts, and reports. Amounts use two decimal places; no currency conversion is performed.'
-              : 'Locked after the first order is sent to protect existing orders and invoices.',
+              ? l10n.settingsCurrencyHelp
+              : l10n.settingsCurrencyLocked,
           key: const Key('settings-currency-help'),
           style: text.bodySmall,
         ),
@@ -473,15 +549,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         const SizedBox(height: 24),
-        Text('Business details', style: text.titleMedium),
+        Text(l10n.settingsDetailsTitle, style: text.titleMedium),
         Text(
           invoices
-              ? 'Shown on every invoice. Name, street, postal code, and city are required.'
-              : 'Only needed while invoices are on.',
+              ? l10n.settingsDetailsHelp
+              : l10n.settingsDetailsHelpNoInvoices,
           style: text.bodySmall,
         ),
         const SizedBox(height: 8),
-        for (final (name, label) in _fields)
+        for (final name in _fields)
           if (name != 'vatUid')
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
@@ -489,7 +565,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 key: Key('settings-$name'),
                 controller: _text[name],
                 decoration: InputDecoration(
-                  labelText: label,
+                  labelText: _fieldLabel(l10n, name),
                   errorText: _errors[name],
                   border: const OutlineInputBorder(),
                 ),
@@ -499,8 +575,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         SwitchListTile(
           key: const Key('settings-vat'),
           contentPadding: EdgeInsets.zero,
-          title: const Text('Show VAT on invoices'),
-          subtitle: const Text('Applies to invoices issued from now on.'),
+          title: Text(l10n.settingsVat),
+          subtitle: Text(l10n.settingsVatHelp),
           value: _vat,
           onChanged: (v) => setState(() => _vat = v),
         ),
@@ -509,19 +585,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
             key: const Key('settings-vatUid'),
             controller: _text['vatUid'],
             decoration: InputDecoration(
-              labelText: 'VAT number (UID)',
+              labelText: l10n.settingsFieldVatUid,
               hintText: 'CHE-123.456.789 MWST',
               errorText: _errors['vatUid'],
               border: const OutlineInputBorder(),
             ),
           ),
+        const SizedBox(height: 24),
+        _languageSection(context),
         const SizedBox(height: 16),
         Align(
           alignment: Alignment.centerRight,
           child: FilledButton(
             key: const Key('settings-save'),
             onPressed: _saving ? null : _save,
-            child: const Text('Save'),
+            child: Text(l10n.commonSave),
           ),
         ),
       ],
@@ -554,7 +632,7 @@ class _CurrencyPickerDialogState extends State<_CurrencyPickerDialog> {
         )
         .toList();
     return AlertDialog(
-      title: const Text('Choose currency'),
+      title: Text(context.l10n.settingsCurrencyChoose),
       content: SizedBox(
         width: 420,
         height: 480,
@@ -563,17 +641,17 @@ class _CurrencyPickerDialogState extends State<_CurrencyPickerDialog> {
             TextField(
               key: const Key('currency-search'),
               autofocus: true,
-              decoration: const InputDecoration(
-                labelText: 'Search currencies',
-                prefixIcon: Icon(Icons.search),
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.l10n.settingsCurrencySearch,
+                prefixIcon: const Icon(Icons.search),
+                border: const OutlineInputBorder(),
               ),
               onChanged: (value) => setState(() => _query = value),
             ),
             const SizedBox(height: 8),
             Expanded(
               child: options.isEmpty
-                  ? const Center(child: Text('No currencies found'))
+                  ? Center(child: Text(context.l10n.settingsCurrencyNone))
                   : ListView.builder(
                       itemCount: options.length,
                       itemBuilder: (context, index) {

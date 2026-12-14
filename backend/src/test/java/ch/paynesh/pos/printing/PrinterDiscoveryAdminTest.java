@@ -148,7 +148,7 @@ class PrinterDiscoveryAdminTest extends PrintingTestSupport {
 
 		localNetworks.set(List.of("192.168.1", "10.0.5"));
 		discover(admin, "{}", null).andExpect(status().isBadRequest())
-			.andExpect(jsonPath("$.errors.network").value("Enter the network to search, e.g. 192.168.1 or 10.0.5"))
+			.andExpect(jsonPath("$.errors.network").value("Enter the network to search, e.g. 192.168.1 / 10.0.5"))
 			.andExpect(jsonPath("$.networks").value(contains("192.168.1", "10.0.5")));
 
 		assertThat(discoveryTargets.searched).containsExactly("192.168.1");

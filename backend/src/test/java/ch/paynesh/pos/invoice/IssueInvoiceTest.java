@@ -110,7 +110,7 @@ class IssueInvoiceTest extends InvoiceTestSupport {
 		long order = confirm(laura, line(facial, 1));
 		long first = issued(order);
 		issue(staff, order).andExpect(status().isConflict())
-			.andExpect(jsonPath("$.detail").value("The order already has invoice 2026-0001"))
+			.andExpect(jsonPath("$.detail").value("Die Bestellung hat bereits die Rechnung 2026-0001"))
 			.andExpect(jsonPath("$.invoiceId").value(first));
 	}
 
@@ -119,7 +119,7 @@ class IssueInvoiceTest extends InvoiceTestSupport {
 		long order = confirm(laura, line(facial, 1));
 		postJson(boss, "/admin/orders/" + order + "/void", json("reason", "wrong customer")).andExpect(status().isOk());
 		issue(staff, order).andExpect(status().isConflict())
-			.andExpect(jsonPath("$.detail").value("The order is voided and cannot be invoiced"));
+			.andExpect(jsonPath("$.detail").value("Die Bestellung ist storniert und kann nicht verrechnet werden"));
 	}
 
 	@Test
@@ -127,7 +127,7 @@ class IssueInvoiceTest extends InvoiceTestSupport {
 		jdbc.sql("UPDATE installation_settings SET street = NULL").update();
 		long order = confirm(laura, line(facial, 1));
 		issue(staff, order).andExpect(status().isConflict())
-			.andExpect(jsonPath("$.detail").value("business address missing, ask an admin to complete the settings"))
+			.andExpect(jsonPath("$.detail").value("Firmenadresse fehlt, bitten Sie einen Admin, die Einstellungen zu ergänzen"))
 			.andExpect(jsonPath("$.missingDetails[0]").value("business address"));
 		assertThat(invoiceCount()).isZero();
 	}
@@ -149,7 +149,7 @@ class IssueInvoiceTest extends InvoiceTestSupport {
 		settingsService.clearCache();
 		issue(staff, 1).andExpect(status().isConflict())
 			.andExpect(jsonPath("$.code").value("feature_disabled"))
-			.andExpect(jsonPath("$.detail").value("Invoices are switched off"));
+			.andExpect(jsonPath("$.detail").value("Rechnungen sind ausgeschaltet"));
 	}
 
 	// --- block corrections while invoiced (6.3)
@@ -161,7 +161,7 @@ class IssueInvoiceTest extends InvoiceTestSupport {
 		long lineId = jdbc.sql("SELECT id FROM order_line WHERE order_id = ?").param(order).query(Long.class).single();
 		postJson(boss, "/admin/orders/" + order + "/lines/" + lineId + "/cancel", json("reason", "wrong"))
 			.andExpect(status().isConflict())
-			.andExpect(jsonPath("$.detail").value("The order has invoice 2026-0001, cancel the invoice first"));
+			.andExpect(jsonPath("$.detail").value("Die Bestellung hat die Rechnung 2026-0001, stornieren Sie zuerst die Rechnung"));
 		postJson(boss, "/admin/orders/" + order + "/void", json("reason", "wrong")).andExpect(status().isConflict())
 			.andExpect(jsonPath("$.invoiceId").value(invoice));
 

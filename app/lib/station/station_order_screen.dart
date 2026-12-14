@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
+import '../l10n/language.dart';
 import '../orders/order_models.dart';
 import 'station_api.dart';
 
@@ -47,7 +48,7 @@ class _StationOrderScreenState extends State<StationOrderScreen> {
     );
     if (order != null && mounted) {
       setState(() => _order = order);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$action: done')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.stationDone(action))));
     }
   }
 
@@ -55,20 +56,21 @@ class _StationOrderScreenState extends State<StationOrderScreen> {
   Widget build(BuildContext context) {
     final order = _order;
     final open = order != null && order.status == OrderStatus.sent;
+    final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(
-        title: Text(order == null ? 'Order' : 'Table ${order.tableLabel} · #${order.id}'),
+        title: Text(order == null ? l10n.stationOrderTitle : l10n.stationOrderTitleTable('${order.tableLabel}', '${order.id}')),
         actions: [
           if (open)
             TextButton.icon(
               key: const Key('station-void'),
               onPressed: () => _confirm(
-                'Void the order for table ${order.tableLabel}?',
-                'Void order',
+                l10n.stationVoidTitle('${order.tableLabel}'),
+                l10n.stationVoidOrder,
                 (u, p, r) => widget.api.voidOrder(order, username: u, pin: p, reason: r),
               ),
               icon: const Icon(Icons.block),
-              label: const Text('Void order'),
+              label: Text(l10n.stationVoidOrder),
             ),
         ],
       ),
@@ -80,7 +82,7 @@ class _StationOrderScreenState extends State<StationOrderScreen> {
                   ListTile(
                     key: const Key('station-order-voided'),
                     title: Text(
-                      '${withWhom('Voided', order.voidedBy, order.voidedAtStation)}: '
+                      '${_voided(l10n, order.voidedBy, order.voidedAtStation)}: '
                       '${order.voidReason}',
                     ),
                   ),
@@ -95,7 +97,7 @@ class _StationOrderScreenState extends State<StationOrderScreen> {
                     ),
                     subtitle: line.status == LineStatus.cancelled
                         ? Text(
-                            '${withWhom('Cancelled', line.cancelledBy, line.cancelledAtStation)}: '
+                            '${_cancelled(l10n, line.cancelledBy, line.cancelledAtStation)}: '
                             '${line.cancelReason}',
                           )
                         : line.note == null
@@ -105,8 +107,8 @@ class _StationOrderScreenState extends State<StationOrderScreen> {
                         ? OutlinedButton.icon(
                             key: Key('station-cancel-${line.id}'),
                             onPressed: () => _confirm(
-                              'Cancel ${line.qty} × ${line.name}?',
-                              'Cancel line',
+                              l10n.stationCancelTitle('${line.qty}', line.name),
+                              l10n.stationCancelLine,
                               (u, p, r) => widget.api.cancelLine(
                                 order.id,
                                 line.id,
@@ -116,7 +118,7 @@ class _StationOrderScreenState extends State<StationOrderScreen> {
                               ),
                             ),
                             icon: const Icon(Icons.block),
-                            label: const Text('Cancel'),
+                            label: Text(l10n.stationCancelButton),
                           )
                         : null,
                   ),
@@ -125,6 +127,22 @@ class _StationOrderScreenState extends State<StationOrderScreen> {
     );
   }
 }
+
+/// "Voided by Anna at Station Bar" in the app language.
+String _voided(AppLocalizations l10n, String? who, String? station) => switch ((who, station)) {
+  (null, null) => l10n.stationVoided,
+  (final w?, null) => l10n.stationVoidedBy(w),
+  (null, final s?) => l10n.stationVoidedAt(s),
+  (final w?, final s?) => l10n.stationVoidedByAt(w, s),
+};
+
+/// "Cancelled by Anna at Station Bar" in the app language.
+String _cancelled(AppLocalizations l10n, String? who, String? station) => switch ((who, station)) {
+  (null, null) => l10n.stationCancelled,
+  (final w?, null) => l10n.stationCancelledBy(w),
+  (null, final s?) => l10n.stationCancelledAt(s),
+  (final w?, final s?) => l10n.stationCancelledByAt(w, s),
+};
 
 /// Asks for the reason, the username, and the PIN, then runs [onConfirm]. A
 /// wrong PIN is shown in the dialog; the PIN field is emptied after every
@@ -162,7 +180,7 @@ class _ConfirmWithPinDialogState extends State<ConfirmWithPinDialog> {
 
   Future<void> _submit() async {
     if (_reason.text.trim().isEmpty || _username.text.trim().isEmpty || _pin.text.isEmpty) {
-      setState(() => _error = 'Reason, username, and PIN are required');
+      setState(() => _error = context.l10n.stationConfirmRequired);
       return;
     }
     final pin = _pin.text;
@@ -194,20 +212,20 @@ class _ConfirmWithPinDialogState extends State<ConfirmWithPinDialog> {
               key: const Key('confirm-reason'),
               controller: _reason,
               maxLength: 140,
-              decoration: const InputDecoration(labelText: 'Reason'),
+              decoration: InputDecoration(labelText: context.l10n.stationReason),
             ),
             TextField(
               key: const Key('confirm-username'),
               controller: _username,
               autocorrect: false,
-              decoration: const InputDecoration(labelText: 'Your username'),
+              decoration: InputDecoration(labelText: context.l10n.stationYourUsername),
             ),
             TextField(
               key: const Key('confirm-pin'),
               controller: _pin,
               obscureText: true,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Your PIN'),
+              decoration: InputDecoration(labelText: context.l10n.stationYourPin),
               onSubmitted: (_) => _submit(),
             ),
             if (_error != null)
@@ -225,7 +243,7 @@ class _ConfirmWithPinDialogState extends State<ConfirmWithPinDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.of(context).pop(),
-          child: const Text('Back'),
+          child: Text(context.l10n.commonBack),
         ),
         FilledButton(
           key: const Key('confirm-submit'),

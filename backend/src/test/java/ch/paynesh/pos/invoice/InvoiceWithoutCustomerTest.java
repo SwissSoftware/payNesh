@@ -59,7 +59,7 @@ class InvoiceWithoutCustomerTest extends InvoiceTestSupport {
 	void aboveTheLimitIsRejectedAndUsesNoNumber() throws Exception {
 		issue(staff, counterSale(above400)).andExpect(status().isConflict())
 			.andExpect(jsonPath("$.code").value("customer_required"))
-			.andExpect(jsonPath("$.detail").value("Invoices above CHF 400.00 need a customer"));
+			.andExpect(jsonPath("$.detail").value("Rechnungen über CHF 400.00 brauchen einen Kunden"));
 		String number = string(issue(staff, counterSale(tint)).andExpect(status().isCreated()), "$.number");
 		org.assertj.core.api.Assertions.assertThat(number).endsWith("-0001");
 	}
@@ -89,10 +89,10 @@ class InvoiceWithoutCustomerTest extends InvoiceTestSupport {
 
 		postJson(boss, "/admin/orders/" + order + "/lines/" + lineId + "/cancel", json("reason", "spilled"))
 			.andExpect(status().isConflict())
-			.andExpect(jsonPath("$.detail").value("The order has invoice " + number + ", cancel the invoice first"));
+			.andExpect(jsonPath("$.detail").value("Die Bestellung hat die Rechnung " + number + ", stornieren Sie zuerst die Rechnung"));
 		postJson(boss, "/admin/orders/" + order + "/void", json("reason", "test", "version", 0))
 			.andExpect(status().isConflict())
-			.andExpect(jsonPath("$.detail").value("The order has invoice " + number + ", cancel the invoice first"));
+			.andExpect(jsonPath("$.detail").value("Die Bestellung hat die Rechnung " + number + ", stornieren Sie zuerst die Rechnung"));
 		as(staff, org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/orders"))
 			.andExpect(jsonPath("$[0].invoice.number").value(number));
 		as(staff, org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/orders/" + order))

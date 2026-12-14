@@ -1,4 +1,5 @@
 import '../api/api_client.dart';
+import '../l10n/app_localizations.dart';
 
 /// A menu category as shown with a printer.
 typedef PrinterCategory = ({int id, String name});
@@ -21,13 +22,37 @@ abstract final class PrinterConnection {
   /// The port of ESC/POS network printers unless set otherwise.
   static const defaultEscposPort = 9100;
 
-  static String label(String connection) => switch (connection) {
-    epos => 'Epson ePOS-Print',
-    escpos => 'ESC/POS in the network',
-    usb => 'USB on a device',
-    _ => connection,
-  };
+  /// The connection as shown to the user; an unknown value as it is.
+  static String label(AppLocalizations l10n, String connection) =>
+      switch (connection) {
+        epos => 'Epson ePOS-Print',
+        escpos => l10n.printerConnectionEscpos,
+        usb => l10n.printerConnectionUsb,
+        _ => connection,
+      };
 }
+
+/// A printer's [PrinterData.status] as shown to the user; a state of a newer
+/// server as it is.
+String printerStatusLabel(AppLocalizations l10n, String status) =>
+    switch (status) {
+      'ready' => l10n.printerStateReady,
+      'offline' => l10n.printerStateOffline,
+      'paper end' => l10n.printerStatePaperEnd,
+      'cover open' => l10n.printerStateCoverOpen,
+      'paper near end' => l10n.printerStatePaperNearEnd,
+      'unknown' => l10n.printerStateUnknown,
+      _ => status,
+    };
+
+/// A [FoundPrinter.reason] as shown to the user; another reason as it is.
+String foundReasonLabel(AppLocalizations l10n, String reason) =>
+    switch (reason) {
+      'no connection' => l10n.printerReasonNoConnection,
+      'no answer in time' => l10n.printerReasonNoAnswerInTime,
+      'not an Epson printer' => l10n.printerReasonNotEpson,
+      _ => reason,
+    };
 
 /// A USB printer as the device reports it; [serial] is null on printers
 /// without one.

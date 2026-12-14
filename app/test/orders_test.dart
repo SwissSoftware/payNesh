@@ -1,7 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:paynesh_pos/orders/order_screen.dart';
+import 'package:paynesh_pos/l10n/language.dart';
 import 'package:paynesh_pos/orders/polling.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -398,7 +398,7 @@ void main() {
       app.backend.loseSendAnswers = 2;
 
       await send(tester);
-      expect(find.text(sendMaybeFailedMessage), findsOneWidget);
+      expect(find.text(lookupAppLocalizations(const Locale('en')).orderSendMaybeFailed), findsOneWidget);
       expect(find.byKey(const Key('draft-line-0')), findsOneWidget);
       expect(find.byKey(const Key('no-connection')), findsOneWidget);
       expect(sendEnabled(tester), isFalse);

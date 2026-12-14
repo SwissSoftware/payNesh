@@ -1,21 +1,35 @@
+import '../l10n/language.dart';
+
 /// open, paid, or cancelled.
 enum InvoiceStatus { open, paid, cancelled }
+
+extension InvoiceStatusLabel on InvoiceStatus {
+  /// "open", "paid", "cancelled" as shown to staff.
+  String label(AppLocalizations l10n) => switch (this) {
+    InvoiceStatus.open => l10n.invoiceStatusOpen,
+    InvoiceStatus.paid => l10n.invoiceStatusPaid,
+    InvoiceStatus.cancelled => l10n.invoiceStatusCancelled,
+  };
+}
 
 /// Payment methods (spec invoicing, "Payment status").
 enum PaymentMethod { cash, card, twint, bankTransfer }
 
 extension PaymentMethodJson on PaymentMethod {
-  String get json => this == PaymentMethod.bankTransfer ? 'bank_transfer' : name;
+  String get json =>
+      this == PaymentMethod.bankTransfer ? 'bank_transfer' : name;
 
-  String get label => switch (this) {
-    PaymentMethod.cash => 'Cash',
-    PaymentMethod.card => 'Card',
-    PaymentMethod.twint => 'TWINT',
-    PaymentMethod.bankTransfer => 'Bank transfer',
+  /// The label in the app language.
+  String labelIn(AppLocalizations l10n) => switch (this) {
+    PaymentMethod.cash => l10n.paymentCash,
+    PaymentMethod.card => l10n.paymentCard,
+    PaymentMethod.twint => l10n.paymentTwint,
+    PaymentMethod.bankTransfer => l10n.paymentBankTransfer,
   };
 
-  static PaymentMethod parse(String value) =>
-      value == 'bank_transfer' ? PaymentMethod.bankTransfer : PaymentMethod.values.byName(value);
+  static PaymentMethod parse(String value) => value == 'bank_transfer'
+      ? PaymentMethod.bankTransfer
+      : PaymentMethod.values.byName(value);
 }
 
 /// One row of the invoice list.
@@ -50,15 +64,20 @@ class InvoiceSummary {
   final String total;
   final InvoiceStatus status;
 
-  /// The customer's name, or "Ohne Kunde".
-  String get customerLabel => customerName ?? withoutCustomer;
+  /// The customer's name, or "Ohne Kunde" (in the app language).
+  String customerLabel(AppLocalizations l10n) =>
+      customerName ?? l10n.invoiceWithoutCustomer;
 }
 
-/// Shown instead of a customer for invoices without customer (spec invoicing).
-const withoutCustomer = 'Ohne Kunde';
-
 class InvoiceLine {
-  InvoiceLine(this.qty, this.name, this.unitPrice, this.vatRate, this.amount, this.note);
+  InvoiceLine(
+    this.qty,
+    this.name,
+    this.unitPrice,
+    this.vatRate,
+    this.amount,
+    this.note,
+  );
 
   factory InvoiceLine.fromJson(Map<String, dynamic> json) => InvoiceLine(
     json['qty'] as int,
@@ -152,15 +171,21 @@ class ReceiptStatus {
   bool get needsAttention => status == 'unclear' || status == 'failed';
 
   /// The status, prefixed with the printer when an invoice has several.
-  String textOn({required bool withPrinter}) =>
-      withPrinter && printer != null ? '$printer: $text' : text;
+  String textOn(AppLocalizations l10n, {required bool withPrinter}) =>
+      withPrinter && printer != null
+      ? l10n.invoiceReceiptOnPrinter(printer!, text(l10n))
+      : text(l10n);
 
-  String get text => switch (status) {
-    'printed' => 'Receipt printed',
-    'pending' => waitingReason == null ? 'Receipt waiting' : 'Receipt waiting: $waitingReason',
-    'printing' => 'Receipt printing',
-    'unclear' => 'Receipt unclear: check the receipt and print a copy if needed',
-    _ => 'Receipt failed: ${error ?? 'unknown error'}',
+  /// [waitingReason] and [error] come from the server as they are.
+  String text(AppLocalizations l10n) => switch (status) {
+    'printed' => l10n.invoiceReceiptPrinted,
+    'pending' =>
+      waitingReason == null
+          ? l10n.invoiceReceiptWaiting
+          : l10n.invoiceReceiptWaitingReason(waitingReason!),
+    'printing' => l10n.invoiceReceiptPrinting,
+    'unclear' => l10n.invoiceReceiptUnclear,
+    _ => l10n.invoiceReceiptFailed(error ?? l10n.invoiceReceiptUnknownError),
   };
 }
 
@@ -198,7 +223,8 @@ class InvoiceData {
       orderId: json['orderId'] as int,
       date: json['date'] as String,
       status: InvoiceStatus.values.byName(json['status'] as String),
-      businessName: (json['business'] as Map<String, dynamic>)['name'] as String,
+      businessName:
+          (json['business'] as Map<String, dynamic>)['name'] as String,
       customerNumber: c?['number'] as int?,
       customerName: c?['name'] as String?,
       customerAddress: [
@@ -206,12 +232,16 @@ class InvoiceData {
         if (place.isNotEmpty) place,
       ].whereType<String>().toList(),
       lines: [
-        for (final l in json['lines'] as List) InvoiceLine.fromJson(l as Map<String, dynamic>),
+        for (final l in json['lines'] as List)
+          InvoiceLine.fromJson(l as Map<String, dynamic>),
       ],
       total: json['total'] as String,
       vatEnabled: json['vatEnabled'] as bool,
       vatUid: json['vatUid'] as String?,
-      vat: [for (final v in json['vat'] as List) VatRow.fromJson(v as Map<String, dynamic>)],
+      vat: [
+        for (final v in json['vat'] as List)
+          VatRow.fromJson(v as Map<String, dynamic>),
+      ],
       cancelReason: json['cancelReason'] as String?,
       cancelledBy: json['cancelledBy'] as String?,
       payment: switch (json['payment']) {
@@ -247,8 +277,9 @@ class InvoiceData {
 
   bool get hasCustomer => customerName != null;
 
-  /// The customer's name, or "Ohne Kunde".
-  String get customerLabel => customerName ?? withoutCustomer;
+  /// The customer's name, or "Ohne Kunde" (in the app language).
+  String customerLabel(AppLocalizations l10n) =>
+      customerName ?? l10n.invoiceWithoutCustomer;
   final List<InvoiceLine> lines;
   final String total;
   final bool vatEnabled;

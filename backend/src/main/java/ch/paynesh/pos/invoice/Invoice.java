@@ -4,15 +4,19 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
+import ch.paynesh.pos.settings.Language;
+
 /**
  * An issued invoice as stored (add-salon-mode design D5). Everything printed or exported comes from here, never from
  * the current settings, customer, or menu. {@code status} is open, paid, or cancelled. {@code customerId} and
  * {@code customer} are null for an invoice without customer (change invoices-without-customer, design D1).
+ * {@code language} is the business language at issue time; its PDF and receipts are always in it (change
+ * add-multilanguage-support, design D2).
  */
 public record Invoice(long id, String number, long orderId, Long customerId, LocalDate invoiceDate, Instant issuedAt,
 		String issuedByName, Business business, CustomerCopy customer, boolean vatEnabled, String vatUid,
 		long totalRappen, Status status, Instant cancelledAt, String cancelledByName, String cancelReason,
-		List<Line> lines, List<Vat.Row> vat, List<Payment> payments) {
+		List<Line> lines, List<Vat.Row> vat, List<Payment> payments, Language language) {
 
 	public enum Status {
 
@@ -33,7 +37,7 @@ public record Invoice(long id, String number, long orderId, Long customerId, Loc
 					return s;
 				}
 			}
-			throw ch.paynesh.pos.common.ApiException.validation("status", "Status must be open, paid, or cancelled");
+			throw ch.paynesh.pos.common.ApiException.validation("status", "validation.invoice.status");
 		}
 
 	}

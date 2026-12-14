@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../branding/paynesh_logo.dart';
+import '../l10n/language.dart';
 import 'business.dart';
 import 'session.dart';
 
@@ -27,7 +28,7 @@ class _BusinessCodeScreenState extends State<BusinessCodeScreen> {
 
   Future<void> _submit() async {
     if (_code.text.trim().isEmpty) {
-      setState(() => _error = 'Enter the business code');
+      setState(() => _error = context.l10n.authBusinessCodeRequired);
       return;
     }
     setState(() {
@@ -42,17 +43,17 @@ class _BusinessCodeScreenState extends State<BusinessCodeScreen> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Connect to this business?'),
+          title: Text(context.l10n.authConnectBusinessTitle),
           content: Text(name, key: const Key('business-confirm-name')),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: Text(context.l10n.commonCancel),
             ),
             FilledButton(
               key: const Key('business-confirm'),
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Connect'),
+              child: Text(context.l10n.authConnect),
             ),
           ],
         ),
@@ -61,7 +62,7 @@ class _BusinessCodeScreenState extends State<BusinessCodeScreen> {
       await widget.business.choose(_code.text, name);
       await widget.session.restore();
     } on BusinessLookupError catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) setState(() => _error = e.message(context.l10n));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -89,16 +90,16 @@ class _BusinessCodeScreenState extends State<BusinessCodeScreen> {
                 children: [
                   const Center(child: PayneshLogo.full()),
                   const SizedBox(height: 16),
-                  const Text(
-                    'Enter the code of your business. Your admin knows it.',
+                  Text(
+                    context.l10n.authBusinessCodeIntro,
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),
                   TextField(
                     key: const Key('business-code'),
                     controller: _code,
-                    decoration: const InputDecoration(
-                      labelText: 'Business code',
+                    decoration: InputDecoration(
+                      labelText: context.l10n.authBusinessCodeLabel,
                     ),
                     autocorrect: false,
                     textInputAction: TextInputAction.go,
@@ -124,7 +125,7 @@ class _BusinessCodeScreenState extends State<BusinessCodeScreen> {
                             dimension: 20,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text('Continue'),
+                        : Text(context.l10n.authContinue),
                   ),
                 ],
               ),

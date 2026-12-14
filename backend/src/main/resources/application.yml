@@ -7,6 +7,15 @@ spring:
     password: ${POS_DB_PASSWORD:pos}
   flyway:
     locations: classpath:db/migration
+  # Texts in the business language (change add-multilanguage-support, design D3). messages.properties is English and
+  # the fallback; a missing key is an error, never the key itself. Every message goes through MessageFormat, so an
+  # apostrophe is written as ''.
+  messages:
+    basename: i18n/messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
+    use-code-as-default-message: false
+    always-use-message-format: true
   servlet:
     multipart:
       # Above the 5 MB image limit so oversized files reach the validator and get a clear message.

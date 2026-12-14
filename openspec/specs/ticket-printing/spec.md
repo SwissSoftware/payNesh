@@ -45,11 +45,15 @@ Each production ticket SHALL show, in large readable text, the printer's ticket 
 - **THEN** the ticket shows the note directly below that line, together with the ticket number, table, waiter, time, and order number
 
 ### Requirement: Cancellation tickets
-When a sent line is cancelled, including when its order is voided, the system SHALL print a ticket marked clearly as a cancellation ("STORNO") on each printer the line was routed to when it was sent, following the same rules for inactive printers as sent orders. Changing a category's printers later SHALL NOT change where its sent lines are cancelled. If a printer the line was routed to was deleted, the STORNO ticket SHALL go to the printers its category is assigned to at the time of the cancellation instead. The ticket SHALL show the table, the order number, the quantity, the item, and the reason. Voiding an order SHALL create at most one cancellation ticket per printer.
+When a sent line is cancelled, including when its order is voided, the system SHALL print a ticket marked clearly as a cancellation on each printer the line was routed to when it was sent, following the same rules for inactive printers as sent orders. The mark SHALL be in the business language (spec localization). Changing a category's printers later SHALL NOT change where its sent lines are cancelled. If a printer the line was routed to was deleted, the STORNO ticket SHALL go to the printers its category is assigned to at the time of the cancellation instead. The ticket SHALL show the table, the order number, the quantity, the item, and the reason. Voiding an order SHALL create at most one cancellation ticket per printer.
 
 #### Scenario: Cancel drink
 - **WHEN** a sent "Beer" line is cancelled
 - **THEN** the bar printer prints a STORNO ticket for "1 × Beer" with the table and reason
+
+#### Scenario: Cancellation mark in French
+- **WHEN** a sent "Bière" line is cancelled on an installation with business language `fr`
+- **THEN** the bar printer prints a ticket marked "ANNULATION" for "1 × Bière" with the table and reason
 
 #### Scenario: Cancel line printed on two printers
 - **WHEN** a sent "Margherita" line that was printed on "Kitchen" and "Pass" is cancelled
@@ -186,7 +190,7 @@ While `invoices` is on, the invoice view SHALL show, for each printer that recei
 - **THEN** the invoice view shows "Counter" as printed and "Office" as unclear
 
 ### Requirement: Receipt content
-A receipt SHALL contain the full invoice content in a layout for 80 mm paper: business details, invoice number and date, customer, lines with quantity, name, and amount, total, and the VAT breakdown and UID if the invoice has VAT. If the invoice was issued with a logo and with "Logo on receipts" on, the receipt SHALL start with the logo in black and white, centered and at most the printable width, above the business details. After printing, the paper SHALL be cut.
+A receipt SHALL contain the full invoice content in a layout for 80 mm paper: business details, invoice number and date, customer, lines with quantity, name, and amount, total, and the VAT breakdown and UID if the invoice has VAT. The receipt, including its copy and cancellation marks, SHALL be in the invoice language (spec localization). If the invoice was issued with a logo and with "Logo on receipts" on, the receipt SHALL start with the logo in black and white, centered and at most the printable width, above the business details. After printing, the paper SHALL be cut.
 
 #### Scenario: Receipt with VAT
 - **WHEN** the receipt of an invoice with VAT is printed
@@ -201,8 +205,12 @@ A receipt SHALL contain the full invoice content in a layout for 80 mm paper: bu
 - **THEN** its receipt prints no logo
 
 #### Scenario: Copy keeps the logo choice
-- **WHEN** an invoice was issued with "Logo on receipts" on, an admin then turns it off, and a staff member prints a copy
+- **WHEN** an invoice was issued in German with "Logo on receipts" on, an admin then turns it off, and a staff member prints a copy
 - **THEN** the copy prints the logo, marked "KOPIE"
+
+#### Scenario: Copy keeps the invoice language
+- **WHEN** an invoice was issued in Italian, the business language is then changed to English, and a staff member prints a copy
+- **THEN** the copy is in Italian and marked "COPIA"
 
 ### Requirement: Printers and category routing
 Admins SHALL configure printers. Each printer has a name, a connection, a paper width, an active flag, a "tickets" switch with the menu categories whose lines it prints, and a "receipts" switch for invoice receipts. A category MAY be assigned to several printers, and several printers MAY have receipts on. The "tickets" switch SHALL be available with any features. The "receipts" switch SHALL be shown only while `invoices` is on. Admins SHALL be able to send a test print.

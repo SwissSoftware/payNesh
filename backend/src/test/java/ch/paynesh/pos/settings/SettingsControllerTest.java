@@ -278,7 +278,7 @@ class SettingsControllerTest extends IntegrationTest {
 		terms(admin, "Staff", " ", "x".repeat(31)).andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.errors.items").value("Required"))
 			.andExpect(jsonPath("$.errors.send").value("At most 30 characters"));
-		assertThat(settingsService.get().terms()).isEqualTo(Terms.DEFAULT);
+		assertThat(settingsService.get().terms()).isEqualTo(Terms.defaults(Language.EN));
 	}
 
 	/** A feature change waits for an order being sent, so an order never sees half-changed features (design D3). */

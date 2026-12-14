@@ -50,8 +50,8 @@ class LogoStoreTest {
 			.getBytes(StandardCharsets.UTF_8);
 		for (byte[] file : new byte[][] { pdf, svg }) {
 			assertThatThrownBy(() -> store.store(file)).isInstanceOf(ApiException.class)
-				.satisfies(ex -> assertThat(((ApiException) ex).fieldErrors())
-					.containsEntry("file", "Only JPEG, PNG and WebP images are accepted"));
+				.satisfies(ex -> assertThat(((ApiException) ex).fieldErrors().get("file").key())
+					.isEqualTo("validation.image.type"));
 		}
 	}
 
@@ -59,8 +59,8 @@ class LogoStoreTest {
 	void filesOver5MbAreRejected() throws Exception {
 		byte[] big = Arrays.copyOf(image(100, 100, "png"), 5 * 1024 * 1024 + 1);
 		assertThatThrownBy(() -> store.store(big)).isInstanceOf(ApiException.class)
-			.satisfies(ex -> assertThat(((ApiException) ex).fieldErrors()).containsEntry("file",
-					"Image must be at most 5 MB"));
+			.satisfies(ex -> assertThat(((ApiException) ex).fieldErrors().get("file").key())
+				.isEqualTo("error.image.tooLarge"));
 	}
 
 	@Test

@@ -2,9 +2,11 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:http/http.dart' as http;
 
 import '../auth/token_store.dart';
+import '../l10n/language.dart';
 
 /// An error response from the backend (RFC 9457 problem detail).
 class ApiError implements Exception {
@@ -35,6 +37,13 @@ class ApiClient {
   String baseUrl;
   final TokenStore tokenStore;
   final http.Client _http;
+
+  /// The texts for messages the client makes up itself (no connection, an
+  /// error without a problem response); the app sets the current language
+  /// (change add-multilanguage-support). Server messages stay as sent.
+  AppLocalizations Function() texts = _english;
+
+  static AppLocalizations _english() => lookupAppLocalizations(const Locale('en'));
 
   /// Set by the session controller.
   void Function()? onUnauthorized;
@@ -126,7 +135,7 @@ class ApiClient {
     try {
       response = await http.Response.fromStream(await _http.send(request));
     } catch (_) {
-      throw ApiError(0, 'No connection to the server');
+      throw ApiError(0, texts().apiNoConnection);
     }
 
     if (response.statusCode == 401 && token != null) {
@@ -145,17 +154,17 @@ class ApiClient {
   static dynamic _decode(http.Response response) =>
       response.body.isEmpty ? null : jsonDecode(utf8.decode(response.bodyBytes));
 
-  static ApiError _toError(http.Response response) {
+  ApiError _toError(http.Response response) {
     try {
       final json = jsonDecode(utf8.decode(response.bodyBytes));
       final errors = (json['errors'] as Map<String, dynamic>? ?? {}).map(
         (k, v) => MapEntry(k, v.toString()),
       );
       final message =
-          json['detail'] as String? ?? json['title'] as String? ?? 'Error ${response.statusCode}';
+          json['detail'] as String? ?? json['title'] as String? ?? texts().apiErrorStatus('${response.statusCode}');
       return ApiError(response.statusCode, message, errors, json as Map<String, dynamic>);
     } catch (_) {
-      return ApiError(response.statusCode, 'Error ${response.statusCode}');
+      return ApiError(response.statusCode, texts().apiErrorStatus('${response.statusCode}'));
     }
   }
 }

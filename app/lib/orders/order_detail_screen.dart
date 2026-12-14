@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/api_client.dart';
 import '../invoices/invoice_api.dart';
 import '../invoices/invoice_screen.dart';
+import '../l10n/language.dart';
 import '../settings/currency_scope.dart';
 import '../ui/phone_theme.dart';
 import 'order_api.dart';
@@ -70,7 +71,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with Polling {
     context: context,
     builder: (_) => TextDialog(
       title: title,
-      label: 'Reason',
+      label: context.l10n.orderReason,
       action: action,
       required: true,
     ),
@@ -95,8 +96,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with Polling {
 
   Future<void> _cancel(OrderLineData line) async {
     final reason = await _askReason(
-      'Cancel ${line.qty} × ${line.name}?',
-      'Cancel line',
+      context.l10n.orderCancelLineTitle('${line.qty}', line.name),
+      context.l10n.orderCancelLine,
     );
     if (reason == null) return;
     await _run(
@@ -118,7 +119,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with Polling {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Invoice ${invoice.number} issued')),
+        SnackBar(
+          content: Text(context.l10n.orderInvoiceIssued(invoice.number)),
+        ),
       );
     } on ApiError catch (e) {
       if (mounted) {
@@ -142,13 +145,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with Polling {
   }
 
   Future<void> _void(OrderData order) async {
+    final l10n = context.l10n;
     final reason = await _askReason(
       order.tableLabel != null
-          ? 'Void the order for table ${order.tableLabel}?'
+          ? l10n.orderVoidTableTitle(order.tableLabel!)
           : order.hasCustomer
-          ? 'Void the order of ${order.customerName}?'
-          : 'Void this order?',
-      'Void order',
+          ? l10n.orderVoidCustomerTitle('${order.customerName}')
+          : l10n.orderVoidThisTitle,
+      l10n.orderVoidOrder,
     );
     if (reason == null) return;
     await _run(() => widget.orderApi.voidOrder(order, reason));
@@ -159,6 +163,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with Polling {
     final order = _order;
     final currency = CurrencyScope.of(context);
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     final canChange =
         widget.isAdmin &&
         !_busy &&
@@ -174,7 +179,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with Polling {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(_error!),
-            TextButton(onPressed: poll, child: const Text('Retry')),
+            TextButton(onPressed: poll, child: Text(l10n.commonRetry)),
           ],
         ),
       );
@@ -188,7 +193,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with Polling {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
           child: Text(
-            'Sent ${formatDate(order.sentAt.toLocal())} ${formatTime(order.sentAt)} by ${order.waiter}',
+            l10n.orderSentInfo(
+              formatDate(order.sentAt.toLocal()),
+              formatTime(order.sentAt),
+              order.waiter,
+            ),
             key: const Key('order-sent-info'),
           ),
         ),
@@ -204,18 +213,24 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with Polling {
               ),
               title: Text(
                 t.status == TicketStatus.unclear
-                    ? '${_ticketName(t)} unclear: ${t.error}'
-                    : '${_ticketName(t)} failed: ${t.error}',
+                    ? l10n.orderTicketUnclear(
+                        _ticketName(l10n, t),
+                        '${t.error}',
+                      )
+                    : l10n.orderTicketFailed(
+                        _ticketName(l10n, t),
+                        '${t.error}',
+                      ),
               ),
               subtitle: Text(
                 t.status == TicketStatus.unclear
-                    ? 'Check the tickets at the printer. Reprint only if it is missing.'
-                    : 'Fix the printer, then reprint the ticket.',
+                    ? l10n.orderCheckTickets
+                    : l10n.orderFixPrinter,
               ),
               trailing: FilledButton.tonal(
                 key: Key('print-warning-reprint-${t.id}'),
                 onPressed: canReprint ? () => _reprint(t) : null,
-                child: const Text('Reprint'),
+                child: Text(l10n.orderReprint),
               ),
             ),
           ),
@@ -226,20 +241,20 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with Polling {
             leading: const Icon(Icons.receipt),
             title: Text(
               order.invoice == null
-                  ? 'Not invoiced'
-                  : 'Invoice ${order.invoice!.label}',
+                  ? l10n.orderNotInvoiced
+                  : l10n.orderInvoiceLabel(order.invoice!.label(l10n)),
             ),
             trailing:
                 order.invoice == null || order.invoice!.status == 'cancelled'
                 ? FilledButton(
                     key: const Key('order-issue-invoice'),
                     onPressed: _busy || _offline ? null : () => _issue(order),
-                    child: const Text('Issue invoice'),
+                    child: Text(l10n.orderIssueInvoice),
                   )
                 : OutlinedButton(
                     key: const Key('order-open-invoice'),
                     onPressed: () => _openInvoice(order.invoice!),
-                    child: const Text('Open invoice'),
+                    child: Text(l10n.orderOpenInvoice),
                   ),
           ),
         if (order.status == OrderStatus.voided)
@@ -249,7 +264,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with Polling {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               child: Text(
-                '${withWhom('Voided', order.voidedBy, order.voidedAtStation)}: '
+                '${withWhom(l10n.orderVoided, order.voidedBy, order.voidedAtStation, l10n: l10n)}: '
                 '${order.voidReason}',
               ),
             ),
@@ -265,12 +280,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with Polling {
           const Divider(),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-            child: Text('Tickets', style: text.titleSmall),
+            child: Text(l10n.orderTickets, style: text.titleSmall),
           ),
           for (final t in order.tickets)
             _TicketTile(
               ticket: t,
-              name: _ticketName(t),
+              name: _ticketName(l10n, t),
               onReprint: canReprint && !t.inProgress ? () => _reprint(t) : null,
             ),
         ],
@@ -286,7 +301,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with Polling {
             child: Row(
               children: [
                 // The amount stays whole on narrow phones with large text.
-                Expanded(child: Text('Total', style: text.titleMedium)),
+                Expanded(child: Text(l10n.orderTotal, style: text.titleMedium)),
                 const SizedBox(width: 8),
                 Text(
                   '$currency ${order.total}',
@@ -302,7 +317,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with Polling {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(order == null ? 'Order' : '${order.title} · #${order.id}'),
+        title: Text(
+          order == null
+              ? l10n.orderPlain
+              : '${order.title(l10n)} · #${order.id}',
+        ),
         actions: [
           if (widget.isAdmin &&
               order != null &&
@@ -311,7 +330,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with Polling {
               key: const Key('order-void'),
               onPressed: canChange ? () => _void(order) : null,
               icon: const Icon(Icons.block),
-              label: const Text('Void order'),
+              label: Text(l10n.orderVoidOrder),
             ),
         ],
       ),
@@ -327,12 +346,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with Polling {
 
 /// "Kitchen ticket", "Bar STORNO", "Kitchen reprint"; "Ticket", "STORNO",
 /// "Reprint" for old tickets without a printer.
-String _ticketName(TicketData t) {
+String _ticketName(AppLocalizations l10n, TicketData t) {
   final where = t.printer;
   return switch (t.kind) {
-    TicketKind.normal => where == null ? 'Ticket' : '$where ticket',
-    TicketKind.storno => where == null ? 'STORNO' : '$where STORNO',
-    TicketKind.reprint => where == null ? 'Reprint' : '$where reprint',
+    TicketKind.normal =>
+      where == null ? l10n.orderTicketName : l10n.orderPrinterTicket(where),
+    TicketKind.storno =>
+      where == null ? l10n.orderStorno : l10n.orderPrinterStorno(where),
+    TicketKind.reprint =>
+      where == null ? l10n.orderReprintName : l10n.orderPrinterReprint(where),
   };
 }
 
@@ -352,24 +374,33 @@ class _TicketTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final error = Theme.of(context).colorScheme.error;
-    final reprinted = ticket.reprinted ? ' · reprinted' : '';
+    final l10n = context.l10n;
+    final reprinted = ticket.reprinted ? ' · ${l10n.orderTicketReprinted}' : '';
     final (icon, status, color) = switch (ticket.status) {
       TicketStatus.pending when ticket.waitingReason != null => (
         Icons.hourglass_top,
-        'Waiting: ${ticket.waitingReason}',
+        l10n.orderTicketWaiting('${ticket.waitingReason}'),
         null,
       ),
-      TicketStatus.pending ||
-      TicketStatus.printing => (Icons.hourglass_top, 'Printing…', null),
-      TicketStatus.printed => (Icons.check_circle_outline, 'Printed', null),
+      TicketStatus.pending || TicketStatus.printing => (
+        Icons.hourglass_top,
+        l10n.orderTicketPrinting,
+        null,
+      ),
+      TicketStatus.printed => (
+        Icons.check_circle_outline,
+        l10n.orderTicketPrinted,
+        null,
+      ),
       TicketStatus.unclear => (
         Icons.help_outline,
-        'Unclear: ${ticket.error}$reprinted${ticket.resolution == 'printed' ? ' · found printed' : ''}',
+        '${l10n.orderTicketUnclearStatus('${ticket.error}')}$reprinted'
+            '${ticket.resolution == 'printed' ? ' · ${l10n.orderTicketFoundPrinted}' : ''}',
         ticket.needsAttention ? error : null,
       ),
       TicketStatus.failed => (
         Icons.print_disabled,
-        'Failed: ${ticket.error}$reprinted',
+        '${l10n.orderTicketFailedStatus('${ticket.error}')}$reprinted',
         ticket.reprinted ? null : error,
       ),
     };
@@ -388,7 +419,7 @@ class _TicketTile extends StatelessWidget {
         key: Key('ticket-reprint-${ticket.id}'),
         onPressed: onReprint,
         icon: const Icon(Icons.print),
-        label: const Text('Reprint'),
+        label: Text(l10n.orderReprint),
       ),
     );
   }
@@ -408,7 +439,8 @@ class _LineTile extends StatelessWidget {
     final subtitle = [
       if (line.note != null) line.note!,
       if (cancelled)
-        '${withWhom('Cancelled', line.cancelledBy, line.cancelledAtStation)}: ${line.cancelReason}',
+        '${withWhom(context.l10n.orderCancelled, line.cancelledBy, line.cancelledAtStation, l10n: context.l10n)}: '
+            '${line.cancelReason}',
     ].join('\n');
 
     return ListTile(
@@ -431,7 +463,7 @@ class _LineTile extends StatelessWidget {
           if (!cancelled && onCancel != null)
             IconButton(
               key: Key('line-cancel-${line.id}'),
-              tooltip: 'Cancel line',
+              tooltip: context.l10n.orderCancelLine,
               icon: const Icon(Icons.block),
               onPressed: onCancel,
             ),

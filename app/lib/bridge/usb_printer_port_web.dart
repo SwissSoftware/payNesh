@@ -105,9 +105,6 @@ class WebUsbPrinterPort implements UsbPrinterPort {
   @override
   bool get chooser => true;
 
-  @override
-  String get unsupportedHint => '';
-
   UsbPrinterDevice _device(_UsbDevice d) {
     final name = _name(d);
     return (identity: _identity(d), name: name.isEmpty ? 'USB printer' : name);

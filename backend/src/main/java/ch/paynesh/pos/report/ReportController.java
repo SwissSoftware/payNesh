@@ -16,6 +16,7 @@ import ch.paynesh.pos.common.Money;
 import ch.paynesh.pos.common.VatRates;
 import ch.paynesh.pos.settings.Feature;
 import ch.paynesh.pos.settings.RequiresFeature;
+import ch.paynesh.pos.settings.Settings;
 import ch.paynesh.pos.settings.SettingsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -102,17 +103,19 @@ public class ReportController {
 
 	@GetMapping(path = "/admin/reports/sales.xlsx", produces = XLSX)
 	@Operation(summary = "Sales report of a period as Excel",
-			description = "Rapport_<from>_<to>.xlsx with the sheets Übersicht, Tage, Dienstleistungen, Kunden, "
-					+ "Rechnungen (also cancelled invoices), and Positionen.")
+			description = "<prefix>_<from>_<to>.xlsx in the business language (Report, Rapport, Rapporto, Informe), "
+					+ "with the sheets overview, days, services, customers, invoices (also cancelled invoices), and "
+					+ "lines; in German Übersicht, Tage, Dienstleistungen, Kunden, Rechnungen, and Positionen.")
 	public ResponseEntity<byte[]> excel(
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
 		SalesReport report = service.report(from, to);
+		Settings s = settings.get();
 		return ResponseEntity.ok()
 			.contentType(MediaType.parseMediaType(XLSX))
 			.header(HttpHeaders.CONTENT_DISPOSITION,
-					ContentDisposition.attachment().filename(SalesReportExcel.fileName(report)).build().toString())
-			.body(excel.write(report, settings.get().currency()));
+					ContentDisposition.attachment().filename(excel.fileName(report, s.language())).build().toString())
+			.body(excel.write(report, s.currency(), s.language()));
 	}
 
 }

@@ -17,6 +17,7 @@ import ch.paynesh.pos.common.ApiException;
 import ch.paynesh.pos.order.Order;
 import ch.paynesh.pos.order.OrderLine;
 import ch.paynesh.pos.order.TicketPrinting;
+import ch.paynesh.pos.settings.Language;
 import ch.paynesh.pos.settings.Settings;
 import ch.paynesh.pos.settings.SettingsService;
 
@@ -79,8 +80,9 @@ public class PrintJobs implements TicketPrinting {
 			return;
 		}
 		String logo = ticketLogo();
+		Language language = settings.language();
 		byPrinter.forEach((printer, ofPrinter) -> create(order.id(), null, printer, PrintJob.Kind.NORMAL,
-				renderer.order(order, ofPrinter, logo, printer.paperWidth()), ofPrinter.size(), null, null));
+				renderer.order(order, ofPrinter, logo, printer.paperWidth(), language), ofPrinter.size(), null, null));
 	}
 
 	@Override
@@ -122,9 +124,10 @@ public class PrintJobs implements TicketPrinting {
 			return;
 		}
 		String logo = ticketLogo();
+		Language language = settings.language();
 		byPrinter.forEach((printer, ofPrinter) -> create(order.id(), null, printer, PrintJob.Kind.STORNO,
-				renderer.storno(order, ofPrinter, reason, orderVoided, logo, printer.paperWidth()), ofPrinter.size(), null,
-				null));
+				renderer.storno(order, ofPrinter, reason, orderVoided, logo, printer.paperWidth(), language),
+				ofPrinter.size(), null, null));
 	}
 
 	/**
@@ -136,7 +139,7 @@ public class PrintJobs implements TicketPrinting {
 	public PrintJob reprint(long orderId, long jobId) {
 		PrintJob original = jobs.findForUpdate(jobId)
 			.filter(j -> j.orderId() != null && j.orderId() == orderId)
-			.orElseThrow(() -> ApiException.notFound("Ticket"));
+			.orElseThrow(() -> ApiException.notFound("ticket"));
 		return reprint(original, null);
 	}
 
@@ -150,10 +153,10 @@ public class PrintJobs implements TicketPrinting {
 	public PrintJob resolve(long jobId, PrintJob.Resolution resolution, long stationId, LongPredicate printerAllowed) {
 		PrintJob job = lockForStation(jobId, printerAllowed);
 		if (job.status() != PrintJob.Status.UNCLEAR) {
-			throw ApiException.conflict("Only unclear tickets can be resolved");
+			throw ApiException.conflict("error.ticket.onlyUnclearResolvable");
 		}
 		if (job.resolution() != null) {
-			throw ApiException.conflict("The ticket was already resolved").with("resolution",
+			throw ApiException.conflict("error.ticket.alreadyResolved").with("resolution",
 					job.resolution().dbValue());
 		}
 		if (resolution == PrintJob.Resolution.PRINTED) {
@@ -170,9 +173,9 @@ public class PrintJobs implements TicketPrinting {
 	}
 
 	private PrintJob lockForStation(long jobId, LongPredicate printerAllowed) {
-		PrintJob job = jobs.findForUpdate(jobId).orElseThrow(() -> ApiException.notFound("Ticket"));
+		PrintJob job = jobs.findForUpdate(jobId).orElseThrow(() -> ApiException.notFound("ticket"));
 		if (job.printerId() == null || !printerAllowed.test(job.printerId())) {
-			throw new ApiException(HttpStatus.FORBIDDEN, "This station does not show that ticket's printer");
+			throw ApiException.of(HttpStatus.FORBIDDEN, "error.station.ticketNotShown");
 		}
 		return job;
 	}
@@ -180,16 +183,16 @@ public class PrintJobs implements TicketPrinting {
 	/** Reprinting an unclear ticket also resolves it, so the station no longer asks about it. */
 	private PrintJob reprint(PrintJob original, Long stationId) {
 		if (original.orderId() == null) {
-			throw ApiException.conflict("Receipts are printed again as a copy of their invoice");
+			throw ApiException.conflict("error.ticket.receiptReprint");
 		}
 		long orderId = original.orderId();
 		long jobId = original.id();
 		if (original.inProgress()) {
-			throw ApiException.conflict("The ticket is still being printed");
+			throw ApiException.conflict("error.ticket.stillPrinting");
 		}
 		Ticket ticket = Ticket.decode(original.content());
 		if (original.kind() != PrintJob.Kind.REPRINT) {
-			ticket = ticket.asReprint();
+			ticket = ticket.asReprint(renderer.reprintBanner(settings.language()));
 		}
 		if (original.needsResolution()) {
 			jobs.resolve(jobId, PrintJob.Resolution.REPRINT, stationId, clock.instant());

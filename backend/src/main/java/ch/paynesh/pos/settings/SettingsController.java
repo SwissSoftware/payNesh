@@ -8,7 +8,6 @@ import java.util.Set;
 
 import java.io.IOException;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,6 +20,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import ch.paynesh.pos.common.ApiException;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -49,7 +49,7 @@ public class SettingsController {
 			String street, String postalCode, String city, String phone, String email, String website, String iban,
 			String accountHolder, boolean vatEnabled, String vatUid, String logoUrl, boolean logoOnReceipts,
 			boolean logoOnTickets, String currency, boolean currencyChangeAllowed,
-			List<CurrencyOptions.Option> currencyOptions) {
+			List<CurrencyOptions.Option> currencyOptions, Language language) {
 
 		static SettingsView of(Settings s, boolean currencyChangeAllowed) {
 			Map<String, Boolean> features = new LinkedHashMap<>();
@@ -59,14 +59,16 @@ public class SettingsController {
 			return new SettingsView(features, s.template(), s.terms(), s.businessName(), s.street(), s.postalCode(),
 					s.city(), s.phone(), s.email(), s.website(), s.iban(), s.accountHolder(), s.vatEnabled(),
 					s.vatUid(), s.logoRef() == null ? null : "/logos/" + s.logoRef(), s.logoOnReceipts(),
-					s.logoOnTickets(), s.currency(), currencyChangeAllowed, CurrencyOptions.all());
+					s.logoOnTickets(), s.currency(), currencyChangeAllowed, CurrencyOptions.all(), s.language());
 		}
 
 	}
 
 	public record UpdateSettingsRequest(String businessName, String street, String postalCode, String city,
 			String phone, String email, String website, String iban, String accountHolder, @NotNull Boolean vatEnabled,
-			String vatUid, Boolean logoOnReceipts, Boolean logoOnTickets, String currency) {
+			String vatUid, Boolean logoOnReceipts, Boolean logoOnTickets, String currency,
+			@Schema(description = "Business language: en, de, fr, it, or es; missing keeps the current one",
+					allowableValues = { "en", "de", "fr", "it", "es" }) String language) {
 	}
 
 	public record ApplyTemplateRequest(@NotNull Template template) {
@@ -81,15 +83,16 @@ public class SettingsController {
 	}
 
 	@PutMapping("/admin/settings")
-	@Operation(summary = "Save business details, currency, VAT, and logo print switches",
+	@Operation(summary = "Save business details, currency, VAT, logo print switches, and the business language",
 			description = "Street, postal code, and city are required while invoices are on. Turning VAT on requires "
-					+ "a valid UID (CHE-123.456.789 MWST). The IBAN must be Swiss or Liechtenstein. logoOnReceipts and "
-					+ "logoOnTickets and currency are optional; missing values keep the current one. Currency changes are "
-					+ "locked after the first order is sent.")
+					+ "a valid UID (CHE-123.456.789 MWST). The IBAN must be Swiss or Liechtenstein. logoOnReceipts, "
+					+ "logoOnTickets, currency, and language are optional; missing values keep the current one. Currency "
+					+ "changes are locked after the first order is sent. A language change also replaces terms that "
+					+ "still equal the template defaults of the previous language.")
 	public SettingsView update(@Valid @RequestBody UpdateSettingsRequest r) {
 		return view(service.updateDetails(new SettingsService.DetailsInput(r.businessName(), r.street(),
 				r.postalCode(), r.city(), r.phone(), r.email(), r.website(), r.iban(), r.accountHolder(),
-				r.vatEnabled(), r.vatUid(), r.logoOnReceipts(), r.logoOnTickets(), r.currency())));
+				r.vatEnabled(), r.vatUid(), r.logoOnReceipts(), r.logoOnTickets(), r.currency(), r.language())));
 	}
 
 	@PostMapping(path = "/admin/settings/logo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -132,7 +135,7 @@ public class SettingsController {
 
 	/** Requires every feature key exactly once, so a client cannot switch a feature off by forgetting it. */
 	private static Set<Feature> parse(Map<String, Boolean> input) {
-		Map<String, String> errors = new LinkedHashMap<>();
+		Map<String, ApiException.Text> errors = new LinkedHashMap<>();
 		Set<Feature> features = EnumSet.noneOf(Feature.class);
 		for (Map.Entry<String, Boolean> e : input.entrySet()) {
 			Feature feature;
@@ -140,11 +143,11 @@ public class SettingsController {
 				feature = Feature.fromKey(e.getKey());
 			}
 			catch (IllegalArgumentException ex) {
-				errors.put(e.getKey(), "Unknown feature");
+				errors.put(e.getKey(), new ApiException.Text("validation.feature.unknown"));
 				continue;
 			}
 			if (e.getValue() == null) {
-				errors.put(e.getKey(), "Must be true or false");
+				errors.put(e.getKey(), new ApiException.Text("validation.boolean"));
 			}
 			else if (e.getValue()) {
 				features.add(feature);
@@ -152,11 +155,11 @@ public class SettingsController {
 		}
 		for (Feature f : Feature.values()) {
 			if (!input.containsKey(f.key())) {
-				errors.put(f.key(), "Required");
+				errors.put(f.key(), new ApiException.Text("validation.required"));
 			}
 		}
 		if (!errors.isEmpty()) {
-			throw new ApiException(HttpStatus.BAD_REQUEST, "Validation failed", errors);
+			throw ApiException.validation(errors);
 		}
 		return features;
 	}

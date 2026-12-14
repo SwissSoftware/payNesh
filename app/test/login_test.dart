@@ -9,6 +9,7 @@ import 'package:paynesh_pos/auth/session.dart';
 import 'package:paynesh_pos/auth/token_store.dart';
 import 'package:paynesh_pos/bridge/bridge_screen.dart';
 import 'package:paynesh_pos/bridge/bridge_store.dart';
+import 'package:paynesh_pos/l10n/app_localizations.dart';
 import 'package:paynesh_pos/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -37,6 +38,8 @@ Future<void> _pumpBaerenLogin(WidgetTester tester) async {
   );
   await business.restore();
   await tester.pumpWidget(MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
     home: LoginScreen(session: SessionController(api), business: business),
   ));
   await tester.pumpAndSettle();

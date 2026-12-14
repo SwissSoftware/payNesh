@@ -159,7 +159,7 @@ public class PrinterDiscovery {
 
 	private Result search(List<String> hosts, Set<String> alwaysListed) {
 		if (!running.tryLock()) {
-			throw ApiException.conflict("A search is already running");
+			throw ApiException.conflict("error.discovery.running");
 		}
 		try {
 			long start = System.nanoTime();

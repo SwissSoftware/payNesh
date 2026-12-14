@@ -121,8 +121,8 @@ public class InvoiceController {
 	public record PaymentRequest(String method, LocalDate paidOn) {
 	}
 
-	public record ReasonRequest(@NotBlank(message = "Reason is required") @Size(max = 140,
-			message = "Reason must be at most 140 characters") String reason) {
+	public record ReasonRequest(@NotBlank(message = "{validation.invoiceReason.required}") @Size(max = 140,
+			message = "{validation.reason.maxLength}") String reason) {
 	}
 
 	@PostMapping("/orders/{orderId}/invoice")
@@ -159,14 +159,15 @@ public class InvoiceController {
 
 	@GetMapping(path = "/invoices/{id}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
 	@Operation(summary = "The invoice as an A4 PDF",
-			description = "Named Rechnung-<number>.pdf. Created from the stored invoice, so it shows the details valid "
-					+ "when the invoice was issued. A cancelled invoice is marked STORNIERT.")
+			description = "Named <prefix>-<number>.pdf in the invoice language (Invoice, Rechnung, Facture, Fattura, "
+					+ "Factura). Created from the stored invoice, so it shows the details and language valid when the "
+					+ "invoice was issued. A cancelled invoice is marked as cancelled (e.g. STORNIERT).")
 	public ResponseEntity<byte[]> pdf(@PathVariable long id) {
 		Invoice invoice = service.get(id);
 		return ResponseEntity.ok()
 			.contentType(MediaType.APPLICATION_PDF)
 			.header(HttpHeaders.CONTENT_DISPOSITION,
-					ContentDisposition.attachment().filename(InvoicePdf.fileName(invoice)).build().toString())
+					ContentDisposition.attachment().filename(pdf.fileName(invoice)).build().toString())
 			.body(pdf.render(invoice, settings.get().currency()));
 	}
 

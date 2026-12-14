@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
+import '../bridge/escpos_status.dart' show printerStateLabel;
+import '../l10n/language.dart';
 import '../orders/order_history_screen.dart' show formatTime;
 import '../orders/order_models.dart';
 import '../orders/polling.dart';
@@ -91,7 +93,7 @@ class _StationScreenState extends State<StationScreen> with Polling {
   }
 
   List<String> get _causes =>
-      alertCauses(_printers ?? const [], noConnectionFor: _interval * _failedPolls);
+      alertCauses(context.l10n, _printers ?? const [], noConnectionFor: _interval * _failedPolls);
 
   Future<void> _arm() async {
     setState(() => _armed = true);
@@ -142,9 +144,9 @@ class _StationScreenState extends State<StationScreen> with Polling {
     } else if (printers == null || tickets == null) {
       list = const Center(child: CircularProgressIndicator());
     } else if (printers.isEmpty) {
-      list = const Center(child: Text('No printer is assigned to this station.'));
+      list = Center(child: Text(context.l10n.stationNoPrinter));
     } else if (tickets.isEmpty) {
-      list = const Center(child: Text('No tickets yet today.'));
+      list = Center(child: Text(context.l10n.stationNoTickets));
     } else {
       list = ListView.separated(
         itemCount: tickets.length,
@@ -172,7 +174,7 @@ class _StationScreenState extends State<StationScreen> with Polling {
                 key: const Key('station-arm'),
                 onPressed: _arm,
                 icon: const Icon(Icons.volume_up),
-                label: const Text('Tap to enable sound alerts'),
+                label: Text(context.l10n.stationArmSound),
               ),
             ),
           ),
@@ -222,8 +224,8 @@ class _StationScreenState extends State<StationScreen> with Polling {
                     label: Text(
                       [
                         p.name,
-                        p.status,
-                        if (p.lastPrintedLabel != null) 'last ${p.lastPrintedLabel}',
+                        printerStateLabel(context.l10n, p.status),
+                        if (p.lastPrintedLabel != null) context.l10n.stationLastPrinted(p.lastPrintedLabel!),
                       ].join(' · '),
                     ),
                   ),
@@ -258,19 +260,20 @@ class _TicketRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final t = ticket;
+    final l10n = context.l10n;
     final kind = switch (t.kind) {
       TicketKind.normal => null,
-      TicketKind.storno => 'STORNO',
-      TicketKind.reprint => 'reprint',
+      TicketKind.storno => l10n.stationKindStorno,
+      TicketKind.reprint => l10n.stationKindReprint,
     };
     final status = switch (t.status) {
-      TicketStatus.pending when t.waitingReason != null => 'Waiting: ${t.waitingReason}',
-      TicketStatus.pending => 'Waiting',
-      TicketStatus.printing => 'Printing…',
-      TicketStatus.printed => 'Printed',
-      TicketStatus.unclear when t.needsResolution => 'UNCLEAR: ${t.error}',
-      TicketStatus.unclear => 'Unclear, resolved',
-      TicketStatus.failed => 'Failed: ${t.error}',
+      TicketStatus.pending when t.waitingReason != null => l10n.stationStatusWaitingReason(t.waitingReason!),
+      TicketStatus.pending => l10n.stationStatusWaiting,
+      TicketStatus.printing => l10n.stationStatusPrinting,
+      TicketStatus.printed => l10n.stationStatusPrinted,
+      TicketStatus.unclear when t.needsResolution => l10n.stationStatusUnclearOpen('${t.error}'),
+      TicketStatus.unclear => l10n.stationStatusUnclearResolved,
+      TicketStatus.failed => l10n.stationStatusFailed('${t.error}'),
     };
     final alarming = t.needsResolution || (t.status == TicketStatus.failed && !t.reprinted);
 
@@ -281,11 +284,11 @@ class _TicketRow extends StatelessWidget {
         onTap: enabled ? onOpen : null,
         leading: Text(formatTime(t.createdAt), style: Theme.of(context).textTheme.titleMedium),
         title: Text(
-          [?t.label, 'Table ${t.tableLabel}', '#${t.orderId}', ?kind].join(' · '),
+          [?t.label, l10n.stationTicketTable(t.tableLabel), '#${t.orderId}', ?kind].join(' · '),
           style: Theme.of(context).textTheme.titleMedium,
         ),
         subtitle: Text(
-          '${t.waiter} · ${t.lines} ${t.lines == 1 ? 'line' : 'lines'} · $status',
+          l10n.stationTicketSubtitle(t.waiter, t.lines, status),
           key: Key('station-ticket-status-${t.id}'),
           style: alarming ? TextStyle(color: colors.error, fontWeight: FontWeight.bold) : null,
         ),
@@ -296,12 +299,12 @@ class _TicketRow extends StatelessWidget {
                   FilledButton(
                     key: Key('station-was-printed-${t.id}'),
                     onPressed: enabled ? onWasPrinted : null,
-                    child: const Text('Was printed'),
+                    child: Text(l10n.stationWasPrinted),
                   ),
                   OutlinedButton(
                     key: Key('station-resolve-reprint-${t.id}'),
                     onPressed: enabled ? onResolveReprint : null,
-                    child: const Text('Reprint'),
+                    child: Text(l10n.stationReprint),
                   ),
                 ],
               )
@@ -309,7 +312,7 @@ class _TicketRow extends StatelessWidget {
                 key: Key('station-reprint-${t.id}'),
                 onPressed: enabled && !t.inProgress ? onReprint : null,
                 icon: const Icon(Icons.print),
-                label: const Text('Reprint'),
+                label: Text(l10n.stationReprint),
               ),
       ),
     );

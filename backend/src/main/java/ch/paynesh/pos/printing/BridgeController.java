@@ -92,7 +92,7 @@ public class BridgeController {
 	public void testResult(@AuthenticationPrincipal BridgePrincipal bridge, @PathVariable String id,
 			@Valid @RequestBody TestResultRequest r) {
 		if (!tests.complete(bridge.printerId(), id, BridgeJobs.result(r.outcome(), r.reason()))) {
-			throw ApiException.notFound("Test print");
+			throw ApiException.notFound("testPrint");
 		}
 	}
 

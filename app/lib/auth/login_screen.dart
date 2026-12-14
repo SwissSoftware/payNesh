@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../api/api_client.dart';
 import '../branding/paynesh_logo.dart';
+import '../l10n/language.dart';
 import '../bridge/bridge_screen.dart';
 import '../bridge/bridge_store.dart';
 import 'business.dart';
@@ -79,7 +80,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _submit() async {
     if (_username.text.trim().isEmpty || _pin.text.isEmpty) {
-      setState(() => _error = 'Enter username and PIN');
+      setState(() => _error = context.l10n.authLoginRequired);
       return;
     }
     setState(() {
@@ -149,7 +150,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     TextField(
                       key: const Key('login-username'),
                       controller: _username,
-                      decoration: const InputDecoration(labelText: 'Username'),
+                      decoration: InputDecoration(labelText: context.l10n.authUsername),
                       autofillHints: const [AutofillHints.username],
                       textInputAction: TextInputAction.next,
                       enabled: !_busy,
@@ -158,7 +159,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     TextField(
                       key: const Key('login-pin'),
                       controller: _pin,
-                      decoration: const InputDecoration(labelText: 'PIN'),
+                      decoration: InputDecoration(labelText: context.l10n.authPin),
                       obscureText: true,
                       keyboardType: TextInputType.number,
                       inputFormatters: [
@@ -186,7 +187,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               dimension: 20,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Text('Log in'),
+                          : Text(context.l10n.authLogIn),
                     ),
                     if (_paired) ...[
                       const SizedBox(height: 24),
@@ -194,7 +195,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         key: const Key('login-bridge'),
                         onPressed: _busy ? null : _openBridge,
                         icon: const Icon(Icons.print_outlined),
-                        label: const Text('Print bridge'),
+                        label: Text(context.l10n.bridgeTitle),
                       ),
                     ],
                     if (business != null && business.chooses) ...[
@@ -202,7 +203,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       TextButton(
                         key: const Key('change-business'),
                         onPressed: _busy ? null : _changeBusiness,
-                        child: const Text('Change business'),
+                        child: Text(context.l10n.authChangeBusiness),
                       ),
                     ],
                   ],

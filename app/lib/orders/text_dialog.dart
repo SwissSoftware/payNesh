@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/language.dart';
+
 /// Asks for a note or a reason (at most 140 characters). Returns the text, or
 /// null when dismissed.
 class TextDialog extends StatefulWidget {
@@ -35,7 +37,7 @@ class _TextDialogState extends State<TextDialog> {
   void _submit() {
     final value = _text.text.trim();
     if (widget.required && value.isEmpty) {
-      setState(() => _error = '${widget.label} is required');
+      setState(() => _error = context.l10n.orderFieldRequired(widget.label));
       return;
     }
     Navigator.of(context).pop(value);
@@ -54,7 +56,10 @@ class _TextDialogState extends State<TextDialog> {
         onSubmitted: (_) => _submit(),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Back')),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(context.l10n.commonBack),
+        ),
         FilledButton(
           key: const Key('dialog-submit'),
           onPressed: _submit,

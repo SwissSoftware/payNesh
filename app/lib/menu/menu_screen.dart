@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
+import '../l10n/language.dart';
 import 'menu_api.dart';
 import 'menu_browser.dart';
 import 'menu_models.dart';
@@ -45,7 +46,7 @@ class _MenuScreenState extends State<MenuScreen> {
       return Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(_error!),
-          TextButton(onPressed: _load, child: const Text('Retry')),
+          TextButton(onPressed: _load, child: Text(context.l10n.commonRetry)),
         ]),
       );
     }

@@ -7,6 +7,7 @@ import '../customers/customer_api.dart';
 import '../customers/customer_models.dart';
 import '../customers/customer_picker.dart';
 import '../invoices/invoice_api.dart';
+import '../l10n/language.dart';
 import '../settings/currency_scope.dart';
 import '../menu/menu_api.dart';
 import '../menu/menu_browser.dart';
@@ -21,11 +22,6 @@ import 'table_picker_widgets.dart';
 import 'text_dialog.dart';
 
 final _tableLabel = RegExp(r'^[A-Za-z0-9]{1,10}$');
-
-/// Shown when sending failed for lack of a connection.
-const sendMaybeFailedMessage =
-    'Connection lost: the order may or may not have arrived. Sending again is safe and cannot '
-    'create a second order.';
 
 /// Taking an order: pick or type the table, tap menu tiles to build the order on
 /// this device, adjust quantities and notes, and send it in one go. After a
@@ -396,7 +392,7 @@ class _OrderScreenState extends State<OrderScreen> with Polling {
                   close();
                   _switchTo(label);
                 } else {
-                  setState(() => _tableError = '1 to 10 letters or digits');
+                  setState(() => _tableError = context.l10n.orderTableInvalid);
                 }
               },
             ),
@@ -412,10 +408,10 @@ class _OrderScreenState extends State<OrderScreen> with Polling {
     final note = await showDialog<String>(
       context: context,
       builder: (_) => TextDialog(
-        title: 'Note for ${line.item.name}',
-        label: 'Note',
+        title: context.l10n.orderNoteTitle(line.item.name),
+        label: context.l10n.orderNote,
         initial: line.note,
-        action: 'Save',
+        action: context.l10n.commonSave,
       ),
     );
     if (note == null) return;
@@ -446,14 +442,14 @@ class _OrderScreenState extends State<OrderScreen> with Polling {
     if (widget.tables && !_tableLabel.hasMatch(table)) {
       setState(
         () => _tableError = table.isEmpty
-            ? 'Choose a table'
-            : '1 to 10 letters or digits',
+            ? context.l10n.orderChooseATable
+            : context.l10n.orderTableInvalid,
       );
       valid = false;
       _openPicker();
     }
     if (_customerRequired && customer == null) {
-      setState(() => _customerError = 'Choose a customer');
+      setState(() => _customerError = context.l10n.orderChooseACustomer);
       valid = false;
     }
     if (!valid) return;
@@ -476,13 +472,15 @@ class _OrderScreenState extends State<OrderScreen> with Polling {
       _store.clearSent(draft);
       _table.clear();
       setState(() => _offline = false);
+      final l10n = context.l10n;
       final what = order.tableLabel != null
-          ? 'Order for table ${order.tableLabel}'
+          ? l10n.orderForTable(order.tableLabel!)
           : customer != null
-          ? 'Order for ${customer.name}'
-          : 'Order';
+          ? l10n.orderForCustomer(customer.name)
+          : l10n.orderPlain;
+      final term = _termKey(widget.sendTerm);
       if (!invoice) {
-        _message('$what ${_pastTense(widget.sendTerm)}');
+        _message(l10n.orderSentMessage(what, term));
         return;
       }
       try {
@@ -494,18 +492,18 @@ class _OrderScreenState extends State<OrderScreen> with Polling {
         final receipt = issued.receipt;
         _message(
           issued.receipts.isEmpty
-              ? 'Invoice ${issued.number} issued, but no receipt was printed: no printer has '
-                    'receipts switched on'
+              ? l10n.orderInvoiceIssuedNoReceiptPrinter(issued.number)
               : issued.noReceiptPrinted
-              ? 'Invoice ${issued.number} issued, but no receipt was printed: ${receipt?.error}'
-              : 'Invoice ${issued.number} issued',
+              ? l10n.orderInvoiceIssuedNoReceipt(
+                  issued.number,
+                  '${receipt?.error}',
+                )
+              : l10n.orderInvoiceIssued(issued.number),
         );
       } on ApiError catch (e) {
         if (!mounted) return;
         setState(() {
-          _sendError =
-              '$what ${_pastTense(widget.sendTerm)}, but the invoice was not issued: '
-              '${e.message}. Issue it from the history.';
+          _sendError = l10n.orderSentInvoiceFailed(what, term, e.message);
         });
       }
     } on ApiError catch (e) {
@@ -530,7 +528,9 @@ class _OrderScreenState extends State<OrderScreen> with Polling {
           // The answer may have been lost after the order arrived. The kept
           // idempotency key makes sending again safe (spec order-taking,
           // "Clear message when sending may have failed").
-          _sendError = e.isConnectionError ? sendMaybeFailedMessage : e.message;
+          _sendError = e.isConnectionError
+              ? context.l10n.orderSendMaybeFailed
+              : e.message;
         }
       });
     } finally {
@@ -538,13 +538,16 @@ class _OrderScreenState extends State<OrderScreen> with Polling {
     }
   }
 
-  /// "Send" -> "sent", "Confirm" -> "confirmed"; other terms read "done".
-  static String _pastTense(String term) => switch (term.toLowerCase()) {
-    'send' => 'sent',
-    'confirm' => 'confirmed',
-    'sell' => 'sold',
-    _ => 'done',
-  };
+  /// The send term as the key of the ICU select in `orderSentMessage`
+  /// ("Send" -> "sent", "Bestätigen" -> "bestätigt"; other terms read "done"):
+  /// lower case, umlauts spelled out, only the letters a to z.
+  static String _termKey(String term) => term
+      .toLowerCase()
+      .replaceAll('ä', 'ae')
+      .replaceAll('ö', 'oe')
+      .replaceAll('ü', 'ue')
+      .replaceAll(RegExp('[éèê]'), 'e')
+      .replaceAll(RegExp('[^a-z]'), '');
 
   void _message(String text) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -566,7 +569,7 @@ class _OrderScreenState extends State<OrderScreen> with Polling {
                 setState(() => _error = null);
                 poll();
               },
-              child: const Text('Retry'),
+              child: Text(context.l10n.commonRetry),
             ),
           ],
         ),
@@ -741,6 +744,7 @@ class _DraftPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     final currency = CurrencyScope.of(context);
     final total = lines.fold(0, (sum, l) => sum + l.totalRappen);
     final count = lines.fold(0, (sum, l) => sum + l.qty);
@@ -766,7 +770,7 @@ class _DraftPanel extends StatelessWidget {
         // The total stays whole; the count gives way on narrow phones.
         Flexible(
           child: Text(
-            count == 1 ? '1 item' : '$count items',
+            l10n.orderItemCount(count),
             key: const Key('order-count'),
             style: text.titleMedium,
             maxLines: 1,
@@ -782,7 +786,7 @@ class _DraftPanel extends StatelessWidget {
         const Spacer(),
         Icon(
           expanded ? Icons.expand_more : Icons.expand_less,
-          semanticLabel: expanded ? 'Hide lines' : 'Show lines',
+          semanticLabel: expanded ? l10n.orderHideLines : l10n.orderShowLines,
         ),
       ],
     );
@@ -805,7 +809,7 @@ class _DraftPanel extends StatelessWidget {
         if (!compact)
           Expanded(
             child: lines.isEmpty
-                ? const Center(child: Text('Tap items to add them.'))
+                ? Center(child: Text(l10n.orderTapToAdd))
                 : ListView(children: tiles),
           )
         else if (expanded && lines.isNotEmpty)
@@ -844,7 +848,7 @@ class _DraftPanel extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: Row(
               children: [
-                Text('Total', style: text.titleMedium),
+                Text(l10n.orderTotal, style: text.titleMedium),
                 const Spacer(),
                 Text(
                   '${formatAmount(total)} $currency',
@@ -886,7 +890,7 @@ class _DraftPanel extends StatelessWidget {
                           children: [
                             Expanded(
                               child: _FittedSummary(
-                                count: count == 1 ? '1 item' : '$count items',
+                                count: l10n.orderItemCount(count),
                                 total: '${formatAmount(total)} $currency',
                                 style: text.titleMedium,
                               ),
@@ -894,8 +898,8 @@ class _DraftPanel extends StatelessWidget {
                             Icon(
                               expanded ? Icons.expand_more : Icons.expand_less,
                               semanticLabel: expanded
-                                  ? 'Hide lines'
-                                  : 'Show lines',
+                                  ? l10n.orderHideLines
+                                  : l10n.orderShowLines,
                             ),
                           ],
                         ),
@@ -923,12 +927,12 @@ class _DraftPanel extends StatelessWidget {
                   : const Icon(Icons.send),
               label: Text(
                 sending
-                    ? '$sendTerm…'
+                    ? l10n.orderSending(sendTerm)
                     : lines.isEmpty
-                    ? 'Nothing to ${sendTerm.toLowerCase()}'
+                    ? l10n.orderNothingToSend(sendTerm.toLowerCase())
                     : invoiceOnSend
-                    ? '$sendTerm and invoice ($count)'
-                    : '$sendTerm ($count)',
+                    ? l10n.orderSendAndInvoiceCount(sendTerm, count)
+                    : l10n.orderSendCount(sendTerm, count),
               ),
             ),
           ),
@@ -943,8 +947,8 @@ class _DraftPanel extends StatelessWidget {
                   : null,
               child: Text(
                 invoiceOnSend
-                    ? '$sendTerm only, invoice later'
-                    : '$sendTerm and invoice',
+                    ? l10n.orderSendOnly(sendTerm)
+                    : l10n.orderSendAndInvoice(sendTerm),
               ),
             ),
           ),
@@ -987,8 +991,12 @@ class _TableLine extends StatelessWidget {
           if (g.id == match?.groupId) group = g.name;
         }
         final label = number.isEmpty
-            ? 'Choose table'
-            : ['Table $number', ?match?.name, ?group].join(' · ');
+            ? context.l10n.orderChooseTable
+            : [
+                context.l10n.orderTableLabel(number),
+                ?match?.name,
+                ?group,
+              ].join(' · ');
         return ListTile(
           key: const Key('table-line'),
           // Full height on phones (spec phone-usability, 48 px targets).
@@ -1014,7 +1022,7 @@ class _TableLine extends StatelessWidget {
                   style: TextStyle(color: theme.colorScheme.error),
                 ),
           trailing: Text(
-            number.isEmpty ? '' : 'Change',
+            number.isEmpty ? '' : context.l10n.orderChange,
             style: TextStyle(color: theme.colorScheme.primary),
           ),
           onTap: onTap,
@@ -1124,7 +1132,7 @@ class _TableChip extends StatelessWidget {
       label: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 64),
         child: Text(
-          number.isEmpty ? 'Table?' : number,
+          number.isEmpty ? context.l10n.orderTableUnknown : number,
           key: const Key('table-chip-label'),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -1135,8 +1143,8 @@ class _TableChip extends StatelessWidget {
       tooltip: failed
           ? error
           : number.isEmpty
-          ? 'Choose table'
-          : 'Table $number',
+          ? context.l10n.orderChooseTable
+          : context.l10n.orderTableLabel(number),
       side: failed ? BorderSide(color: colors.error, width: 2) : null,
       materialTapTargetSize: MaterialTapTargetSize.padded,
       onPressed: onTap,
@@ -1162,8 +1170,8 @@ class _CustomerButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final label = customer == null
-        ? 'Choose a customer'
-        : 'Customer: ${customer!.name}';
+        ? context.l10n.orderChooseACustomer
+        : context.l10n.orderCustomerTooltip(customer!.name);
     return IconButton(
       key: const Key('order-customer-button'),
       tooltip: label,
@@ -1252,7 +1260,7 @@ class _TableSheet extends StatelessWidget {
               onSubmitted: (_) => onSubmitted(),
               textInputAction: TextInputAction.done,
               decoration: InputDecoration(
-                labelText: 'Table',
+                labelText: context.l10n.orderTable,
                 errorText: tableError,
                 errorMaxLines: 3,
                 border: const OutlineInputBorder(),
@@ -1295,22 +1303,21 @@ class _SwitchTableDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return AlertDialog(
       key: const Key('table-switch'),
-      title: Text('Table $from has ${count == 1 ? '1 item' : '$count items'}'),
-      content: Text(
-        'Take them along to table $to, or leave them at table $from?',
-      ),
+      title: Text(l10n.orderSwitchTitle(from, count)),
+      content: Text(l10n.orderSwitchQuestion(from, to)),
       actions: [
         TextButton(
           key: const Key('table-switch-leave'),
           onPressed: () => Navigator.pop(context, false),
-          child: Text('Leave at table $from'),
+          child: Text(l10n.orderSwitchLeave(from)),
         ),
         FilledButton(
           key: const Key('table-switch-take'),
           onPressed: () => Navigator.pop(context, true),
-          child: Text('Take along to table $to'),
+          child: Text(l10n.orderSwitchTake(to)),
         ),
       ],
     );
@@ -1354,7 +1361,7 @@ class _DraftLineTile extends StatelessWidget {
     final buttons = [
       IconButton(
         key: Key('line-dec-$index'),
-        tooltip: 'One less',
+        tooltip: context.l10n.orderOneLess,
         icon: const Icon(Icons.remove_circle_outline),
         onPressed: enabled && line.qty > 1
             ? () => onQty(line, line.qty - 1)
@@ -1373,7 +1380,7 @@ class _DraftLineTile extends StatelessWidget {
         qty,
       IconButton(
         key: Key('line-inc-$index'),
-        tooltip: 'One more',
+        tooltip: context.l10n.orderOneMore,
         icon: const Icon(Icons.add_circle_outline),
         onPressed: enabled && line.qty < 99
             ? () => onQty(line, line.qty + 1)
@@ -1381,13 +1388,13 @@ class _DraftLineTile extends StatelessWidget {
       ),
       IconButton(
         key: Key('line-note-$index'),
-        tooltip: 'Note',
+        tooltip: context.l10n.orderNote,
         icon: const Icon(Icons.edit_note),
         onPressed: enabled ? () => onNote(line) : null,
       ),
       IconButton(
         key: Key('line-remove-$index'),
-        tooltip: 'Remove',
+        tooltip: context.l10n.orderRemove,
         icon: const Icon(Icons.delete_outline),
         onPressed: enabled ? () => onRemove(line) : null,
       ),
@@ -1449,13 +1456,15 @@ class _CustomerField extends StatelessWidget {
       onTap: onTap,
       child: InputDecorator(
         decoration: InputDecoration(
-          labelText: required ? 'Customer' : 'Customer (optional)',
+          labelText: required
+              ? context.l10n.orderCustomer
+              : context.l10n.orderCustomerOptional,
           errorText: error,
           prefixIcon: const Icon(Icons.person),
           suffixIcon: customer != null && onClear != null
               ? IconButton(
                   key: const Key('order-customer-clear'),
-                  tooltip: 'No customer',
+                  tooltip: context.l10n.orderNoCustomer,
                   icon: const Icon(Icons.clear),
                   onPressed: onClear,
                 )
@@ -1464,8 +1473,11 @@ class _CustomerField extends StatelessWidget {
         ),
         child: Text(
           customer == null
-              ? 'Choose a customer'
-              : '${customer!.name} (No. ${customer!.number})',
+              ? context.l10n.orderChooseACustomer
+              : context.l10n.orderCustomerWithNumber(
+                  customer!.name,
+                  '${customer!.number}',
+                ),
         ),
       ),
     );

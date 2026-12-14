@@ -97,14 +97,14 @@ public class OrderController {
 	}
 
 	public record LineRequest(@NotNull Long menuItemId,
-			@NotNull @Min(value = 1, message = "Quantity must be 1 to 99") @Max(value = 99,
-					message = "Quantity must be 1 to 99") Integer qty,
-			@Size(max = 140, message = "Note must be at most 140 characters") String note) {
+			@NotNull @Min(value = 1, message = "{validation.qty.range}") @Max(value = 99,
+					message = "{validation.qty.range}") Integer qty,
+			@Size(max = 140, message = "{validation.note.maxLength}") String note) {
 	}
 
 	/** Which of {@code tableLabel} and {@code customerId} are needed depends on the features (design D3). */
 	public record SendRequest(String tableLabel, Long customerId,
-			@NotEmpty(message = "The order has no lines") List<@Valid @NotNull LineRequest> lines) {
+			@NotEmpty(message = "{validation.order.noLines}") List<@Valid @NotNull LineRequest> lines) {
 	}
 
 	@GetMapping

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'api/api_client.dart';
 import 'auth/business.dart';
@@ -13,6 +14,8 @@ import 'bridge/bridge_controller.dart';
 import 'bridge/bridge_screen.dart';
 import 'config.dart';
 import 'home/home_shell.dart';
+import 'l10n/language.dart';
+import 'l10n/language_controller.dart';
 import 'net/site_trust.dart';
 import 'station/station_devices.dart';
 import 'ui/phone_theme.dart';
@@ -45,7 +48,12 @@ class PosApp extends StatefulWidget {
     required this.stationDevices,
     required this.bridge,
     this.business,
+    this.language,
   });
+
+  /// The language the app shows (change add-multilanguage-support, design
+  /// D8); tests may pass one with a fixed device language.
+  final LanguageController? language;
 
   /// USB printers and bridge tokens of this device (change
   /// add-escpos-printers); tests pass fakes.
@@ -70,6 +78,8 @@ class _PosAppState extends State<PosApp> {
   static final _phoneTheme = phoneTheme(_theme);
 
   bool _businessRestored = false;
+  late final LanguageController _language = widget.language ?? LanguageController();
+  SessionStatus? _lastStatus;
   late final BridgeController _bridgeController = BridgeController(
     store: widget.bridge.store,
     port: widget.bridge.port,
@@ -79,7 +89,10 @@ class _PosAppState extends State<PosApp> {
   @override
   void initState() {
     super.initState();
+    // Messages the API client makes up itself follow the app language.
+    widget.session.api.texts = () => lookupAppLocalizations(_language.locale);
     widget.business?.addListener(_businessChanged);
+    widget.session.addListener(_sessionChanged);
     unawaited(_restore());
   }
 
@@ -87,13 +100,35 @@ class _PosAppState extends State<PosApp> {
     await widget.business?.restore();
     if (!mounted) return;
     _businessRestored = true;
+    await _restoreLanguage();
+    if (!mounted) return;
     await _updateBridgeContext(initial: true);
     if (!mounted) return;
     await widget.session.restore();
   }
 
   void _businessChanged() {
-    if (_businessRestored) unawaited(_updateBridgeContext());
+    if (!_businessRestored) return;
+    unawaited(_updateBridgeContext());
+    unawaited(_restoreLanguage());
+  }
+
+  /// The language last seen for this business, then the business's own
+  /// language from `GET /installation` (spec localization, "Language before
+  /// login").
+  Future<void> _restoreLanguage() async {
+    final business = widget.business;
+    await _language.restore(businessCode: business?.chooses == true ? business!.code : null);
+    if (business?.needsCode ?? false) return;
+    unawaited(_language.loadInstallation(widget.session.api));
+  }
+
+  void _sessionChanged() {
+    final status = widget.session.status;
+    if (status == SessionStatus.loggedOut && _lastStatus == SessionStatus.loggedIn) {
+      _language.loggedOut();
+    }
+    _lastStatus = status;
   }
 
   Future<void> _updateBridgeContext({bool initial = false}) {
@@ -110,15 +145,34 @@ class _PosAppState extends State<PosApp> {
   @override
   void dispose() {
     widget.business?.removeListener(_businessChanged);
+    widget.session.removeListener(_sessionChanged);
+    if (widget.language == null) _language.dispose();
     _bridgeController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    // A language change rebuilds below MaterialApp but keeps its navigator, so
+    // open screens and the order being built stay (design D8).
+    return ListenableBuilder(
+      listenable: _language,
+      builder: (context, _) => _app(),
+    );
+  }
+
+  Widget _app() {
     return MaterialApp(
       title: 'PayNesh POS',
       theme: _theme,
+      locale: _language.locale,
+      supportedLocales: [for (final l in AppLanguage.values) l.locale],
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       // Phone sizing below the breakpoint (change phone-friendly-ui, design
       // D1). Always the same Theme widget, so crossing the breakpoint keeps
       // the state below it, such as the order being built.
@@ -154,6 +208,7 @@ class _PosAppState extends State<PosApp> {
             LoginScreen(session: widget.session, business: widget.business, bridgeStore: widget.bridge.store),
           SessionStatus.loggedIn => HomeShell(
               session: widget.session,
+              language: _language,
               stationDevices: widget.stationDevices,
               bridge: widget.bridge,
             ),
