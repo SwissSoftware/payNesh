@@ -1387,6 +1387,109 @@ void main() {
         );
       });
 
+      testWidgets(
+        'on a phone the open-tickets dialog scrolls and shortens long targets',
+        (tester) async {
+          // Spec phone-usability, "Dialogs fit on phones" (change
+          // fix-open-tickets-dialog-overflow).
+          final (app, _, _) = await start(tester, admin: true);
+          final b = app.backend;
+          b.addPrinter('111 rakija', address: '192.168.1.50');
+          b.addPrinter('Bar', address: '192.168.1.50');
+          final kitchen = b.addPrinter(
+            'Kitchen downstairs main counter',
+            connection: 'usb',
+            address: null,
+            usb: {'vendorId': 0x36FC, 'productId': 0x8002, 'serial': null},
+          );
+          b.openTickets['111 rakija'] = (pending: 4, unclear: 1);
+          await pumpPhone(tester, 360, height: 640);
+          tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await tester.tap(find.byKey(const Key('nav-more')));
+          await tester.pumpAndSettle();
+          await open(tester, 'Printers');
+          final row = find.byKey(const Key('printer-111 rakija'));
+          await tester.scrollUntilVisible(
+            row,
+            200,
+            scrollable: find.descendant(
+              of: find.byType(ListView).last,
+              matching: find.byType(Scrollable),
+            ),
+          );
+          await tester.ensureVisible(row);
+          await tester.pumpAndSettle();
+          await openPrinter(tester, '111 rakija');
+          await tester.ensureVisible(find.byKey(const Key('printer-delete')));
+          await tester.pumpAndSettle();
+
+          await deleteConfirmed(tester);
+
+          final dialog = find.byKey(const Key('printer-open-tickets'));
+          expect(dialog, findsOneWidget);
+          expect(tester.takeException(), isNull);
+          for (final button in [
+            find.widgetWithText(TextButton, 'Cancel').last,
+            find.byKey(const Key('printer-open-tickets-discard')),
+            find.byKey(const Key('printer-open-tickets-redirect')),
+          ]) {
+            expect(button.hitTestable(), findsOneWidget);
+          }
+
+          // Pick the long-named USB printer; its label fits with an ellipsis.
+          final field = find.byKey(const Key('printer-open-tickets-target'));
+          await tester.ensureVisible(field);
+          await tester.pumpAndSettle();
+          await tester.tap(field);
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.text('Kitchen downstairs main counter · USB').last,
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          final label = find.descendant(
+            of: field,
+            matching: find.text('Kitchen downstairs main counter · USB'),
+          );
+          expect(
+            tester.getRect(label).right,
+            lessThanOrEqualTo(tester.getRect(field).right),
+          );
+
+          // The last explanation scrolls into view above the pinned buttons.
+          final hint = find.byKey(const Key('printer-open-tickets-hint'));
+          await tester.ensureVisible(hint);
+          await tester.pumpAndSettle();
+          expect(hint.hitTestable(), findsOneWidget);
+          expect(
+            tester.getRect(hint).bottom,
+            lessThanOrEqualTo(
+              tester
+                  .getRect(
+                    find.byKey(const Key('printer-open-tickets-redirect')),
+                  )
+                  .top,
+            ),
+          );
+          expect(tester.takeException(), isNull);
+
+          await tester.tap(
+            find.byKey(const Key('printer-open-tickets-redirect')),
+          );
+          await tester.pumpAndSettle();
+
+          expect(b.openTicketChoices, [
+            {
+              'printer': '111 rakija',
+              'via': 'delete',
+              'action': 'redirect',
+              'target': kitchen,
+            },
+          ]);
+        },
+      );
+
       testWidgets('without another active printer only discard is offered', (
         tester,
       ) async {

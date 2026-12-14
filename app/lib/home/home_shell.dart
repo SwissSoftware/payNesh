@@ -144,7 +144,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       ),
       if (customers)
         _Section(
-          'Customers',
+          'Customer',
           Icons.people,
           () => CustomersScreen(
             api: _customerApi,

@@ -440,7 +440,7 @@ class _PrintersScreenState extends State<PrintersScreen> {
                                     ),
                                   )
                                 : const Icon(Icons.print),
-                            label: const Text('Test print'),
+                            label: const Text('Test'),
                           ),
                   ),
               ],
@@ -1368,61 +1368,72 @@ class _OpenTicketsDialogState extends State<_OpenTicketsDialog> {
       title: Text('${widget.deleting ? 'Delete' : 'Deactivate'} $name'),
       content: SizedBox(
         width: 420,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '$name has ${asked.total} open ticket${asked.total == 1 ? '' : 's'}'
-              '${asked.unclear > 0 ? ' (${asked.unclear} unclear)' : ''}. '
-              '${widget.deleting ? 'Before it is deleted' : 'An inactive printer prints nothing, so'}, '
-              'choose what happens to them.',
-              key: const Key('printer-open-tickets-count'),
-            ),
-            const SizedBox(height: 12),
-            if (canRedirect) ...[
-              DropdownButtonFormField<int>(
-                key: const Key('printer-open-tickets-target'),
-                initialValue: _target,
-                decoration: const InputDecoration(labelText: 'Redirect to'),
-                items: [
-                  for (final p in widget.targets)
-                    DropdownMenuItem(
-                      value: p.id,
-                      child: Text('${p.name} · ${p.isUsb ? 'USB' : p.address}'),
-                    ),
-                ],
-                onChanged: (v) => setState(() => _target = v),
+        // Scrolls when taller than the screen; the actions stay pinned
+        // (change fix-open-tickets-dialog-overflow, design D1).
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '$name has ${asked.total} open ticket${asked.total == 1 ? '' : 's'}'
+                '${asked.unclear > 0 ? ' (${asked.unclear} unclear)' : ''}. '
+                '${widget.deleting ? 'Before it is deleted' : 'An inactive printer prints nothing, so'}, '
+                'choose what happens to them.',
+                key: const Key('printer-open-tickets-count'),
               ),
+              const SizedBox(height: 12),
+              if (canRedirect) ...[
+                DropdownButtonFormField<int>(
+                  key: const Key('printer-open-tickets-target'),
+                  initialValue: _target,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Redirect to'),
+                  items: [
+                    for (final p in widget.targets)
+                      DropdownMenuItem(
+                        value: p.id,
+                        child: Text(
+                          '${p.name} · ${p.isUsb ? 'USB' : p.address}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: (v) => setState(() => _target = v),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Redirect: waiting tickets print there with its name and next numbers. Unclear '
+                  'tickets move there without printing; its stations ask whether they were printed.',
+                  style: small,
+                ),
+              ] else
+                const Text(
+                  'No other printer is active, so the tickets can only be discarded.',
+                ),
               const SizedBox(height: 8),
               Text(
-                'Redirect: waiting tickets print there with its name and next numbers. Unclear '
-                'tickets move there without printing; its stations ask whether they were printed.',
+                widget.deleting
+                    ? 'Discard: waiting tickets are marked failed with "printer was deleted".'
+                    : 'Discard: waiting tickets are marked failed with "no active printer". Unclear '
+                          'tickets stay with $name.',
                 style: small,
               ),
-            ] else
-              const Text(
-                'No other printer is active, so the tickets can only be discarded.',
-              ),
-            const SizedBox(height: 8),
-            Text(
-              widget.deleting
-                  ? 'Discard: waiting tickets are marked failed with "printer was deleted".'
-                  : 'Discard: waiting tickets are marked failed with "no active printer". Unclear '
-                        'tickets stay with $name.',
-              style: small,
-            ),
-            if (discardBlocked)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  'Unclear tickets cannot be discarded: choose a target printer, or resolve them at '
-                  'the station first.',
-                  key: const Key('printer-open-tickets-hint'),
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+              if (discardBlocked)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    'Unclear tickets cannot be discarded: choose a target printer, or resolve them at '
+                    'the station first.',
+                    key: const Key('printer-open-tickets-hint'),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
       actions: [
