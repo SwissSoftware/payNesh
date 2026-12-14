@@ -2,7 +2,9 @@ package ch.paynesh.pos.invoice;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
@@ -11,6 +13,7 @@ import org.openpdf.text.Utilities;
 import org.openpdf.text.pdf.PdfReader;
 import org.openpdf.text.pdf.parser.PdfTextExtractor;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 
 import ch.paynesh.pos.settings.SettingsService;
 import ch.paynesh.pos.support.TestImages;
@@ -73,6 +76,23 @@ class InvoicePdfTest extends InvoiceTestSupport {
 			.getTextFromPage(1);
 
 		assertThat(second).isEqualTo(first).contains("Bahnhofstrasse 1").doesNotContain("Marktgasse");
+	}
+
+	// --- Accept header (change fix-file-download-accept-header, design D2/D3)
+
+	/** Documents why the app must not send plain application/json for downloads. */
+	@Test
+	void jsonOnlyAcceptIsNotAcceptable() throws Exception {
+		long invoice = issued(confirm(laura, line(facial, 1)));
+		as(staff, get("/invoices/" + invoice + "/pdf").header(HttpHeaders.ACCEPT, "application/json"))
+			.andExpect(status().isNotAcceptable());
+	}
+
+	@Test
+	void missingInvoiceWithAppAcceptIsAProblemDetail() throws Exception {
+		as(staff, get("/invoices/999999/pdf").header(HttpHeaders.ACCEPT, "*/*")).andExpect(status().isNotFound())
+			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+			.andExpect(jsonPath("$.detail").isNotEmpty());
 	}
 
 	// --- logo (change add-business-logo, design D5)
@@ -150,7 +170,9 @@ class InvoicePdfTest extends InvoiceTestSupport {
 	}
 
 	private byte[] download(long invoice, String fileName) throws Exception {
-		return as(staff, get("/invoices/" + invoice + "/pdf")).andExpect(status().isOk())
+		// The app sends Accept: */* for downloads (change fix-file-download-accept-header).
+		return as(staff, get("/invoices/" + invoice + "/pdf").header(HttpHeaders.ACCEPT, "*/*"))
+			.andExpect(status().isOk())
 			.andExpect(header().string(HttpHeaders.CONTENT_TYPE, "application/pdf"))
 			.andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + fileName + "\""))
 			.andReturn()

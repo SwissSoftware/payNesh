@@ -23,7 +23,7 @@ Future<AppHarness> start(WidgetTester tester, {bool admin = false}) async {
   await tester.tap(
     find.descendant(
       of: find.byType(NavigationRail),
-      matching: find.text('Customers'),
+      matching: find.text('Customer'),
     ),
   );
   await tester.pumpAndSettle();
@@ -136,7 +136,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(NavigationRail),
-        matching: find.text('Customers'),
+        matching: find.text('Customer'),
       ),
     );
     await tester.pumpAndSettle();

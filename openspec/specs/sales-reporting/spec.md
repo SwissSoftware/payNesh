@@ -77,6 +77,10 @@ Admins SHALL be able to export the report of the chosen period as an Excel file 
 - **WHEN** the period contains a cancelled invoice
 - **THEN** it appears on the sheet "Rechnungen" with the status "storniert" and is not included in any total
 
+#### Scenario: Export from the app
+- **WHEN** an admin taps the Excel export on the report screen in the app (web, Android, or iOS)
+- **THEN** the .xlsx file is saved on the device and the app confirms it with the file name, without a "not acceptable" error
+
 ### Requirement: Excel values are usable
 In the Excel file, amounts SHALL be stored as numbers with two decimals, dates as dates, and each sheet SHALL have a header row. Totals SHALL match the report on the devices for the same period exactly.
 

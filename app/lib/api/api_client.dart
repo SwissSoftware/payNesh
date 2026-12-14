@@ -75,9 +75,13 @@ class ApiClient {
   }
 
   /// GET of a file, e.g. a CSV export. [filename] comes from the
-  /// Content-Disposition header.
+  /// Content-Disposition header. Sends `Accept: */*` because download
+  /// endpoints declare only their file type and would answer 406 to
+  /// `application/json`; errors still come back as problem+json.
   Future<({Uint8List bytes, String? filename})> getBytes(String path) async {
-    final response = await _execute(http.Request('GET', Uri.parse('$baseUrl$path')));
+    final request = http.Request('GET', Uri.parse('$baseUrl$path'))
+      ..headers['Accept'] = '*/*';
+    final response = await _execute(request);
     final disposition = response.headers['content-disposition'];
     final filename = disposition == null
         ? null
@@ -111,7 +115,9 @@ class ApiClient {
 
   Future<http.Response> _execute(http.BaseRequest request) async {
     final token = await tokenStore.read();
-    request.headers['Accept'] = 'application/json';
+    // File downloads set their own Accept header (change
+    // fix-file-download-accept-header, design D1).
+    request.headers.putIfAbsent('Accept', () => 'application/json');
     if (token != null) {
       request.headers['Authorization'] = 'Bearer $token';
     }

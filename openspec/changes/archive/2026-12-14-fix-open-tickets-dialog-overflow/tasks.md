@@ -12,4 +12,4 @@
 
 ## 3. Manual check
 
-- [ ] 3.1 On the Android phone from the screenshot, delete a printer with open tickets and confirm no overflow stripes and that the buttons don't overlap text
+- [x] 3.1 On the Android phone from the screenshot, delete a printer with open tickets and confirm no overflow stripes and that the buttons don't overlap text

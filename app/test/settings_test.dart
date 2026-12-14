@@ -140,7 +140,7 @@ void main() {
       expect(navLabel('Tables'), findsOneWidget);
       expect(navLabel('Menu'), findsOneWidget);
       expect(navLabel('Menu setup'), findsOneWidget);
-      expect(navLabel('Customers'), findsNothing);
+      expect(navLabel('Customer'), findsNothing);
       expect(navLabel('Invoices'), findsNothing);
       expect(navLabel('Report'), findsNothing);
     });
@@ -151,7 +151,7 @@ void main() {
       expect(navLabel('Services'), findsOneWidget);
       expect(navLabel('Services setup'), findsOneWidget);
       expect(navLabel('Menu'), findsNothing);
-      expect(navLabel('Customers'), findsOneWidget);
+      expect(navLabel('Customer'), findsOneWidget);
       expect(navLabel('Invoices'), findsOneWidget);
       expect(navLabel('Report'), findsOneWidget);
     });
@@ -161,7 +161,7 @@ void main() {
     ) async {
       await start(tester, user: 'boss', template: 'counter');
       expect(navLabel('Tables'), findsNothing);
-      expect(navLabel('Customers'), findsNothing);
+      expect(navLabel('Customer'), findsNothing);
       expect(navLabel('Invoices'), findsNothing);
       expect(navLabel('Menu'), findsOneWidget);
     });
@@ -171,7 +171,7 @@ void main() {
     ) async {
       await start(tester, user: 'boss', template: 'restaurant');
       expect(navLabel('Tables'), findsOneWidget);
-      expect(navLabel('Customers'), findsOneWidget);
+      expect(navLabel('Customer'), findsOneWidget);
       expect(navLabel('Invoices'), findsOneWidget);
       expect(navLabel('Report'), findsOneWidget);
     });
@@ -180,7 +180,23 @@ void main() {
       await start(tester, user: 'anna', template: 'salon');
       expect(navLabel('Settings'), findsNothing);
       expect(navLabel('Report'), findsNothing);
-      expect(navLabel('Customers'), findsOneWidget);
+      expect(navLabel('Customer'), findsOneWidget);
+    });
+
+    testWidgets('staff can open customers from the phone navigation bar', (
+      tester,
+    ) async {
+      await start(tester, user: 'anna', template: 'salon');
+      await pumpPhone(tester, 390);
+
+      final customerDestination = find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Customer'),
+      );
+      expect(customerDestination, findsOneWidget);
+      await tester.tap(customerDestination);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('customer-add')), findsOneWidget);
     });
 
     testWidgets('settings are loaded again when the app resumes', (

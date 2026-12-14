@@ -136,6 +136,14 @@ Staff and admins SHALL be able to download any invoice as an A4 PDF with the sam
 - **WHEN** the PDF of an invoice is downloaded again a month later after the business address changed
 - **THEN** it shows the business address that was valid when the invoice was issued
 
+#### Scenario: Download from the app
+- **WHEN** a staff member taps "Download PDF" on an invoice in the app (web, Android, or iOS)
+- **THEN** the PDF is saved on the device and the app confirms it with the file name, without a "not acceptable" error
+
+#### Scenario: Download error stays readable
+- **WHEN** the PDF download from the app fails on the server, for example because the invoice does not exist
+- **THEN** the app shows the server's error message
+
 ### Requirement: Payment status
 Each invoice SHALL be `open` when issued. Staff and admins SHALL be able to mark an open invoice as `paid` with a payment method (`cash`, `card`, `twint`, or `bank_transfer`) and a payment date that is not before the invoice date and not in the future. The system SHALL record who marked it paid.
 

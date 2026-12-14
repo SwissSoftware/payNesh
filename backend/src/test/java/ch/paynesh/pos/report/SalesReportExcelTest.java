@@ -27,8 +27,11 @@ class SalesReportExcelTest extends ReportTestSupport {
 	void octoberExportHasSixSheetsWithUsableValues() throws Exception {
 		jdbc.sql("UPDATE installation_settings SET currency = 'USD'").update();
 		byte[] file = mvc.perform(get("/admin/reports/sales.xlsx?from=2026-10-01&to=2026-10-31")
-			.header(HttpHeaders.AUTHORIZATION, bearer(boss)))
+			.header(HttpHeaders.AUTHORIZATION, bearer(boss))
+			// The app sends Accept: */* for downloads (change fix-file-download-accept-header).
+			.header(HttpHeaders.ACCEPT, "*/*"))
 			.andExpect(status().isOk())
+			.andExpect(header().string(HttpHeaders.CONTENT_TYPE, ReportController.XLSX))
 			.andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION,
 					"attachment; filename=\"Rapport_2026-10-01_2026-10-31.xlsx\""))
 			.andReturn()
