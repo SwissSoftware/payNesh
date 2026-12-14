@@ -8,7 +8,8 @@ import java.util.Set;
  */
 public record Settings(Set<Feature> features, Template template, Terms terms, String businessName, String street,
 		String postalCode, String city, String phone, String email, String website, String iban, String accountHolder,
-		boolean vatEnabled, String vatUid, String logoRef, boolean logoOnReceipts, boolean logoOnTickets) {
+		boolean vatEnabled, String vatUid, String logoRef, boolean logoOnReceipts, boolean logoOnTickets,
+		String currency) {
 
 	/** Whether new production and STORNO tickets get the logo row (change add-business-logo, design D6). */
 	public boolean ticketLogo() {

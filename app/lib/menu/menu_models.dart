@@ -23,7 +23,7 @@ class MenuItemData {
   final int id;
   final String name;
 
-  /// CHF as delivered by the backend, e.g. "4.50" (no floating point).
+  /// Amount in the installation currency as delivered by the backend, e.g. "4.50" (no floating point).
   final String price;
   final String? description;
   final String? imageUrl;
@@ -38,13 +38,15 @@ class MenuItemData {
 class MenuCategoryData {
   MenuCategoryData({required this.id, required this.name, required this.items});
 
-  factory MenuCategoryData.fromJson(Map<String, dynamic> json) => MenuCategoryData(
-    id: json['id'] as int,
-    name: json['name'] as String,
-    items: [
-      for (final item in json['items'] as List) MenuItemData.fromJson(item as Map<String, dynamic>),
-    ],
-  );
+  factory MenuCategoryData.fromJson(Map<String, dynamic> json) =>
+      MenuCategoryData(
+        id: json['id'] as int,
+        name: json['name'] as String,
+        items: [
+          for (final item in json['items'] as List)
+            MenuItemData.fromJson(item as Map<String, dynamic>),
+        ],
+      );
 
   final int id;
   final String name;

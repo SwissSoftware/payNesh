@@ -49,6 +49,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _vat = false;
   bool _logoOnReceipts = false;
   bool _logoOnTickets = false;
+  String _currency = 'CHF';
   String? _logoError;
   bool _logoBusy = false;
   Map<String, String> _errors = const {};
@@ -92,6 +93,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _vat = s.vatEnabled;
     _logoOnReceipts = s.logoOnReceipts;
     _logoOnTickets = s.logoOnTickets;
+    _currency = s.currency;
   }
 
   Future<void> _save() async {
@@ -105,14 +107,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
         'vatEnabled': _vat,
         'logoOnReceipts': _logoOnReceipts,
         'logoOnTickets': _logoOnTickets,
+        'currency': _currency,
       });
       widget.controller.update(saved);
       if (!mounted) return;
       setState(() => _fill(saved));
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Settings saved')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Settings saved')));
     } on ApiError catch (e) {
       if (!mounted) return;
-      setState(() => _errors = e.fieldErrors.isEmpty ? {'businessName': e.message} : e.fieldErrors);
+      setState(
+        () => _errors = e.fieldErrors.isEmpty
+            ? {'businessName': e.message}
+            : e.fieldErrors,
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -129,7 +137,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final saved = await change();
       widget.controller.update(saved);
     } on ApiError catch (e) {
-      if (mounted) setState(() => _logoError = e.fieldErrors['file'] ?? e.message);
+      if (mounted)
+        setState(() => _logoError = e.fieldErrors['file'] ?? e.message);
     } finally {
       if (mounted) setState(() => _logoBusy = false);
     }
@@ -191,7 +200,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             if (url != null)
               TextButton(
                 key: const Key('logo-remove'),
-                onPressed: _logoBusy ? null : () => _changeLogo(widget.api.removeLogo),
+                onPressed: _logoBusy
+                    ? null
+                    : () => _changeLogo(widget.api.removeLogo),
                 child: const Text('Remove'),
               ),
           ],
@@ -199,7 +210,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         if (_logoError != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(_logoError!, key: const Key('logo-error'), style: TextStyle(color: colors.error)),
+            child: Text(
+              _logoError!,
+              key: const Key('logo-error'),
+              style: TextStyle(color: colors.error),
+            ),
           ),
         SwitchListTile(
           key: const Key('settings-logoOnTickets'),
@@ -217,7 +232,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             key: const Key('settings-logoOnReceipts'),
             contentPadding: EdgeInsets.zero,
             title: const Text('Logo on receipts'),
-            subtitle: const Text('Invoice receipts print the logo above the business name.'),
+            subtitle: const Text(
+              'Invoice receipts print the logo above the business name.',
+            ),
             value: _logoOnReceipts,
             onChanged: (v) => setState(() => _logoOnReceipts = v),
           ),
@@ -232,7 +249,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           title: Text(title),
           content: Text(message),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
             FilledButton(
               key: const Key('settings-confirm'),
               onPressed: () => Navigator.pop(context, true),
@@ -275,6 +295,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (ok) await _apply(() => widget.api.applyTemplate(template));
   }
 
+  Future<void> _selectCurrency() async {
+    final selected = await showDialog<CurrencyOption>(
+      context: context,
+      builder: (_) => _CurrencyPickerDialog(
+        options: _settings.currencyOptions,
+        selected: _currency,
+      ),
+    );
+    if (selected != null) setState(() => _currency = selected.code);
+  }
+
   /// Switching off asks first and explains that the data is kept (spec
   /// business-features, "Switching features with existing data").
   Future<void> _toggle(Feature feature, bool on) async {
@@ -304,7 +335,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
       widget.controller.update(saved);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Terms saved')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Terms saved')));
     } on ApiError catch (e) {
       if (mounted) setState(() => _termErrors = e.fieldErrors);
     }
@@ -316,7 +348,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!_settings.has(feature) && needed != null && !_settings.has(needed)) {
       return 'Needs ${needed.label.toLowerCase()}';
     }
-    final dependent = Feature.values.where((f) => f.requires == feature && _settings.has(f));
+    final dependent = Feature.values.where(
+      (f) => f.requires == feature && _settings.has(f),
+    );
     if (_settings.has(feature) && dependent.isNotEmpty) {
       return 'Switch off ${dependent.first.label.toLowerCase()} first';
     }
@@ -371,7 +405,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: Text(feature.label),
             subtitle: Text(_blocked(feature) ?? _featureHelp[feature]!),
             value: _settings.has(feature),
-            onChanged: _busy || _blocked(feature) != null ? null : (on) => _toggle(feature, on),
+            onChanged: _busy || _blocked(feature) != null
+                ? null
+                : (on) => _toggle(feature, on),
           ),
         if (_featureError != null)
           Padding(
@@ -384,7 +420,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         const SizedBox(height: 24),
         Text('Terms', style: text.titleMedium),
-        Text('How the apps name these things. Stored roles do not change.', style: text.bodySmall),
+        Text(
+          'How the apps name these things. Stored roles do not change.',
+          style: text.bodySmall,
+        ),
         const SizedBox(height: 8),
         for (final (key, label, controller) in [
           ('waiter', 'Waiter role', _waiterTerm),
@@ -410,6 +449,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
             key: const Key('terms-save'),
             onPressed: _saveTerms,
             child: const Text('Save terms'),
+          ),
+        ),
+        const SizedBox(height: 24),
+        Text('Currency', style: text.titleMedium),
+        Text(
+          _settings.currencyChangeAllowed
+              ? 'Used throughout the app, invoices, receipts, and reports. Amounts use two decimal places; no currency conversion is performed.'
+              : 'Locked after the first order is sent to protect existing orders and invoices.',
+          key: const Key('settings-currency-help'),
+          style: text.bodySmall,
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          key: const Key('settings-currency'),
+          onPressed: !_settings.currencyChangeAllowed || _busy
+              ? null
+              : _selectCurrency,
+          icon: const Icon(Icons.currency_exchange),
+          label: Text(
+            '${_settings.currencyOptions.where((option) => option.code == _currency).firstOrNull?.name ?? _currency} ($_currency)',
           ),
         ),
         const SizedBox(height: 24),
@@ -465,6 +524,74 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _CurrencyPickerDialog extends StatefulWidget {
+  const _CurrencyPickerDialog({required this.options, required this.selected});
+
+  final List<CurrencyOption> options;
+  final String selected;
+
+  @override
+  State<_CurrencyPickerDialog> createState() => _CurrencyPickerDialogState();
+}
+
+class _CurrencyPickerDialogState extends State<_CurrencyPickerDialog> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final query = _query.trim().toLowerCase();
+    final options = widget.options
+        .where(
+          (option) =>
+              query.isEmpty ||
+              option.code.toLowerCase().contains(query) ||
+              option.name.toLowerCase().contains(query),
+        )
+        .toList();
+    return AlertDialog(
+      title: const Text('Choose currency'),
+      content: SizedBox(
+        width: 420,
+        height: 480,
+        child: Column(
+          children: [
+            TextField(
+              key: const Key('currency-search'),
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Search currencies',
+                prefixIcon: Icon(Icons.search),
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (value) => setState(() => _query = value),
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: options.isEmpty
+                  ? const Center(child: Text('No currencies found'))
+                  : ListView.builder(
+                      itemCount: options.length,
+                      itemBuilder: (context, index) {
+                        final option = options[index];
+                        return ListTile(
+                          key: Key('currency-option-${option.code}'),
+                          title: Text(option.name),
+                          subtitle: Text(option.code),
+                          trailing: option.code == widget.selected
+                              ? const Icon(Icons.check)
+                              : null,
+                          onTap: () => Navigator.of(context).pop(option),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

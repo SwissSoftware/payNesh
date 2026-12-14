@@ -12,42 +12,60 @@ Future<AppHarness> start(
   bool admin = false,
   bool printer = true,
   bool counterSale = false,
+  String currency = 'CHF',
 }) async {
   final app = AppHarness(tester);
   final b = app.backend;
   b.addStaff('anna', 'waiter', '4711', displayName: 'Anna');
   b.addStaff('boss', 'admin', '1111', displayName: 'Boss');
   b.salon.useSalon();
+  b.salon.settings = {...b.salon.settings, 'currency': currency};
   if (printer) b.addPrinter('Counter', tickets: false, receipts: true);
   final laura = b.salon.addCustomer('Laura', 'Meier');
   final peter = b.salon.addCustomer('Peter', 'Meili');
-  Map<String, dynamic> invoice(int id, String number, int? customer, String? name, String date,
-          String status) =>
+  Map<String, dynamic> invoice(
+    int id,
+    String number,
+    int? customer,
+    String? name,
+    String date,
+    String status,
+  ) => {
+    'id': id,
+    'number': number,
+    'orderId': id + 100,
+    'customerId': customer,
+    'customerName': name,
+    'date': date,
+    'status': status,
+    'lines': <Map<String, dynamic>>[
       {
-        'id': id,
-        'number': number,
-        'orderId': id + 100,
-        'customerId': customer,
-        'customerName': name,
-        'date': date,
-        'status': status,
-        'lines': <Map<String, dynamic>>[
-          {'qty': 1, 'name': 'Facial', 'unitPrice': '120.00', 'vatRate': '8.1', 'amount': '120.00',
-           'note': null},
-        ],
-        'total': '120.00',
-        'vatEnabled': false,
-        'vatUid': null,
-        'vat': <Object>[],
-        'cancelReason': status == 'cancelled' ? 'duplicate' : null,
-        'cancelledBy': status == 'cancelled' ? 'Boss' : null,
-        'paymentHistory': <Map<String, dynamic>>[
-          if (status == 'paid')
-            {'method': 'card', 'paidOn': date, 'recordedBy': 'Anna', 'removedBy': null,
-             'removeReason': null},
-        ],
-        'receipt': {'kind': 'normal', 'printer': 'Counter', 'status': 'printed'},
-      };
+        'qty': 1,
+        'name': 'Facial',
+        'unitPrice': '120.00',
+        'vatRate': '8.1',
+        'amount': '120.00',
+        'note': null,
+      },
+    ],
+    'total': '120.00',
+    'vatEnabled': false,
+    'vatUid': null,
+    'vat': <Object>[],
+    'cancelReason': status == 'cancelled' ? 'duplicate' : null,
+    'cancelledBy': status == 'cancelled' ? 'Boss' : null,
+    'paymentHistory': <Map<String, dynamic>>[
+      if (status == 'paid')
+        {
+          'method': 'card',
+          'paidOn': date,
+          'recordedBy': 'Anna',
+          'removedBy': null,
+          'removeReason': null,
+        },
+    ],
+    'receipt': {'kind': 'normal', 'printer': 'Counter', 'status': 'printed'},
+  };
   b.salon.invoices.addAll([
     invoice(1, '2026-0001', laura, 'Laura Meier', '2026-10-30', 'open'),
     invoice(2, '2026-0002', laura, 'Laura Meier', '2026-11-02', 'open'),
@@ -58,7 +76,12 @@ Future<AppHarness> start(
   ]);
   await app.start();
   await app.login(admin ? 'boss' : 'anna', admin ? '1111' : '4711');
-  await tester.tap(find.descendant(of: find.byType(NavigationRail), matching: find.text('Invoices')));
+  await tester.tap(
+    find.descendant(
+      of: find.byType(NavigationRail),
+      matching: find.text('Invoices'),
+    ),
+  );
   await tester.pumpAndSettle();
   return app;
 }
@@ -72,21 +95,35 @@ Future<void> openInvoiceTile(WidgetTester tester, String number) async {
 
 void main() {
   group('list', () {
-    testWidgets('shows the current month, newest first, and other months', (tester) async {
+    testWidgets('shows the current month, newest first, and other months', (
+      tester,
+    ) async {
       // The screen starts at the real current month; go to November 2026 explicitly.
       await start(tester);
       final now = DateTime.now();
       final months = (2026 - now.year) * 12 + 11 - now.month;
       for (var i = 0; i < months.abs(); i++) {
-        await tester.tap(find.byKey(Key(months > 0 ? 'invoices-next-month' : 'invoices-prev-month')));
+        await tester.tap(
+          find.byKey(
+            Key(months > 0 ? 'invoices-next-month' : 'invoices-prev-month'),
+          ),
+        );
         await tester.pumpAndSettle();
       }
       expect(find.text('November 2026'), findsOneWidget);
       final shown = tester
-          .widgetList<ListTile>(find.byWidgetPredicate((w) => w is ListTile && '${w.key}'.contains('invoice-2026')))
+          .widgetList<ListTile>(
+            find.byWidgetPredicate(
+              (w) => w is ListTile && '${w.key}'.contains('invoice-2026'),
+            ),
+          )
           .map((t) => (t.title as Text).data)
           .toList();
-      expect(shown, ['2026-0004 · Peter Meili', '2026-0003 · Peter Meili', '2026-0002 · Laura Meier']);
+      expect(shown, [
+        '2026-0004 · Peter Meili',
+        '2026-0003 · Peter Meili',
+        '2026-0002 · Laura Meier',
+      ]);
 
       await tester.tap(find.byKey(const Key('invoices-filter-open')));
       await tester.pumpAndSettle();
@@ -114,7 +151,11 @@ void main() {
       final now = DateTime.now();
       final months = (2026 - now.year) * 12 + 11 - now.month;
       for (var i = 0; i < months.abs(); i++) {
-        await tester.tap(find.byKey(Key(months > 0 ? 'invoices-next-month' : 'invoices-prev-month')));
+        await tester.tap(
+          find.byKey(
+            Key(months > 0 ? 'invoices-next-month' : 'invoices-prev-month'),
+          ),
+        );
         await tester.pumpAndSettle();
       }
     }
@@ -123,30 +164,47 @@ void main() {
       final app = await start(tester);
       await goToNovember(tester);
       await openInvoiceTile(tester, '2026-0002');
-      expect(find.byKey(const Key('invoice-cancel')), findsNothing, reason: 'admins only');
+      expect(
+        find.byKey(const Key('invoice-cancel')),
+        findsNothing,
+        reason: 'admins only',
+      );
       await tester.tap(find.byKey(const Key('invoice-pay')));
       await tester.pumpAndSettle();
-      final save = tester.widget<FilledButton>(find.byKey(const Key('payment-save')));
+      final save = tester.widget<FilledButton>(
+        find.byKey(const Key('payment-save')),
+      );
       expect(save.onPressed, isNull, reason: 'a method is required');
       await tester.tap(find.byKey(const Key('payment-twint')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('payment-save')));
       await tester.pumpAndSettle();
 
-      final payment = (app.backend.salon.invoice(2)['paymentHistory'] as List).single as Map;
+      final payment =
+          (app.backend.salon.invoice(2)['paymentHistory'] as List).single
+              as Map;
       expect(payment['method'], 'twint');
       expect(find.byKey(const Key('invoice-payment')), findsOneWidget);
       expect(find.textContaining('by TWINT'), findsOneWidget);
     });
 
-    testWidgets('admins cancel open invoices and undo payments', (tester) async {
+    testWidgets('admins cancel open invoices and undo payments', (
+      tester,
+    ) async {
       final app = await start(tester, admin: true);
       await goToNovember(tester);
       await openInvoiceTile(tester, '2026-0003');
-      expect(find.byKey(const Key('invoice-cancel')), findsNothing, reason: 'paid');
+      expect(
+        find.byKey(const Key('invoice-cancel')),
+        findsNothing,
+        reason: 'paid',
+      );
       await tester.tap(find.byKey(const Key('invoice-undo-payment')));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const Key('dialog-text')), 'wrong invoice marked');
+      await tester.enterText(
+        find.byKey(const Key('dialog-text')),
+        'wrong invoice marked',
+      );
       await tester.tap(find.byKey(const Key('dialog-submit')));
       await tester.pumpAndSettle();
       expect(app.backend.salon.invoice(3)['status'], 'open');
@@ -154,7 +212,10 @@ void main() {
 
       await tester.tap(find.byKey(const Key('invoice-cancel')));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const Key('dialog-text')), 'wrong service');
+      await tester.enterText(
+        find.byKey(const Key('dialog-text')),
+        'wrong service',
+      );
       await tester.tap(find.byKey(const Key('dialog-submit')));
       await tester.pumpAndSettle();
       expect(app.backend.salon.invoice(3)['status'], 'cancelled');
@@ -181,39 +242,55 @@ void main() {
       expect(find.text('Receipt printed'), findsOneWidget);
     });
 
-    testWidgets('shows the receipt status of each receipt printer', (tester) async {
+    testWidgets('shows the receipt status of each receipt printer', (
+      tester,
+    ) async {
       final app = await start(tester);
       app.backend.salon.invoice(2)['receipts'] = [
         {'kind': 'normal', 'printer': 'Counter', 'status': 'printed'},
-        {'kind': 'normal', 'printer': 'Office', 'status': 'unclear', 'error': 'no answer'},
+        {
+          'kind': 'normal',
+          'printer': 'Office',
+          'status': 'unclear',
+          'error': 'no answer',
+        },
       ];
       await goToNovember(tester);
       await openInvoiceTile(tester, '2026-0002');
 
       expect(find.text('Counter: Receipt printed'), findsOneWidget);
       expect(
-        find.text('Office: Receipt unclear: check the receipt and print a copy if needed'),
+        find.text(
+          'Office: Receipt unclear: check the receipt and print a copy if needed',
+        ),
         findsOneWidget,
       );
     });
 
-    testWidgets('without a receipt printer the invoice says no receipt was printed', (tester) async {
-      final app = await start(tester, printer: false);
-      app.backend.salon.invoice(2)
-        ..['receipt'] = null
-        ..['receipts'] = <Object>[];
-      await goToNovember(tester);
-      await openInvoiceTile(tester, '2026-0002');
+    testWidgets(
+      'without a receipt printer the invoice says no receipt was printed',
+      (tester) async {
+        final app = await start(tester, printer: false);
+        app.backend.salon.invoice(2)
+          ..['receipt'] = null
+          ..['receipts'] = <Object>[];
+        await goToNovember(tester);
+        await openInvoiceTile(tester, '2026-0002');
 
-      expect(find.byKey(const Key('invoice-receipt-none')), findsOneWidget);
-      expect(find.text('No receipt printed: no printer has receipts switched on'), findsOneWidget);
-    });
+        expect(find.byKey(const Key('invoice-receipt-none')), findsOneWidget);
+        expect(
+          find.text('No receipt printed: no printer has receipts switched on'),
+          findsOneWidget,
+        );
+      },
+    );
 
     testWidgets('downloads the PDF', (tester) async {
       final saver = RecordingFileSaver.install();
-      await start(tester);
+      await start(tester, currency: 'USD');
       await goToNovember(tester);
       await openInvoiceTile(tester, '2026-0002');
+      expect(find.text('Total USD'), findsOneWidget);
       await tester.tap(find.byKey(const Key('invoice-pdf')));
       await tester.pumpAndSettle();
       expect(saver.saved.single.name, 'Rechnung-2026-0002.pdf');
@@ -221,17 +298,26 @@ void main() {
       expect(find.text('Saved Rechnung-2026-0002.pdf'), findsOneWidget);
     });
 
-    testWidgets('an invoice without customer shows "Ohne Kunde" and no recipient', (tester) async {
-      await start(tester, counterSale: true);
-      await goToNovember(tester);
-      expect(
-        find.descendant(of: listed('2026-0005'), matching: find.text('2026-0005 · Ohne Kunde')),
-        findsOneWidget,
-      );
-      await openInvoiceTile(tester, '2026-0005');
-      expect(find.byKey(const Key('invoice-without-customer')), findsOneWidget);
-      expect(find.textContaining('Customer no.'), findsNothing);
-      expect(find.text('120.00'), findsWidgets);
-    });
+    testWidgets(
+      'an invoice without customer shows "Ohne Kunde" and no recipient',
+      (tester) async {
+        await start(tester, counterSale: true);
+        await goToNovember(tester);
+        expect(
+          find.descendant(
+            of: listed('2026-0005'),
+            matching: find.text('2026-0005 · Ohne Kunde'),
+          ),
+          findsOneWidget,
+        );
+        await openInvoiceTile(tester, '2026-0005');
+        expect(
+          find.byKey(const Key('invoice-without-customer')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Customer no.'), findsNothing);
+        expect(find.text('120.00'), findsWidgets);
+      },
+    );
   });
 }

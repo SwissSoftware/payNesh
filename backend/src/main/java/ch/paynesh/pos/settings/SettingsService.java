@@ -71,12 +71,20 @@ public class SettingsService {
 	}
 
 	/**
-	 * The input of {@link #updateDetails}; blank strings count as not set. A null {@code logoOnReceipts} or
-	 * {@code logoOnTickets} keeps the current value, so older apps do not reset them (change add-business-logo, D2).
+	 * The input of {@link #updateDetails}; blank strings count as not set. Null {@code logoOnReceipts},
+	 * {@code logoOnTickets}, or {@code currency} keeps the current value, so older apps do not reset them (change
+	 * add-business-logo, D2).
 	 */
 	public record DetailsInput(String businessName, String street, String postalCode, String city, String phone,
 			String email, String website, String iban, String accountHolder, boolean vatEnabled, String vatUid,
-			Boolean logoOnReceipts, Boolean logoOnTickets) {
+			Boolean logoOnReceipts, Boolean logoOnTickets, String currency) {
+
+		public DetailsInput(String businessName, String street, String postalCode, String city, String phone, String email,
+				String website, String iban, String accountHolder, boolean vatEnabled, String vatUid,
+				Boolean logoOnReceipts, Boolean logoOnTickets) {
+			this(businessName, street, postalCode, city, phone, email, website, iban, accountHolder, vatEnabled, vatUid,
+					logoOnReceipts, logoOnTickets, null);
+		}
 	}
 
 	@Transactional
@@ -91,6 +99,10 @@ public class SettingsService {
 		String email = text(in.email(), "email", 120, errors);
 		String website = text(in.website(), "website", 120, errors);
 		String accountHolder = text(in.accountHolder(), "accountHolder", 80, errors);
+		String currency = in.currency() == null ? current.currency() : in.currency().trim();
+		if (!CurrencyOptions.contains(currency)) {
+			errors.put("currency", "Choose a valid ISO 4217 currency");
+		}
 		if (name == null) {
 			errors.putIfAbsent("businessName", "Business name is required");
 		}
@@ -130,11 +142,19 @@ public class SettingsService {
 		if (!errors.isEmpty()) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "Validation failed", errors);
 		}
+		if (!current.currency().equals(currency) && repository.hasOrders()) {
+			throw ApiException.conflict("Currency cannot be changed after the first order is sent")
+				.with("code", "currency_locked");
+		}
 		repository.updateDetails(new Settings(current.features(), current.template(), current.terms(), name, street,
 				postalCode, city, phone, email, website, iban, accountHolder, in.vatEnabled(), uid, current.logoRef(),
 				in.logoOnReceipts() != null ? in.logoOnReceipts() : current.logoOnReceipts(),
-				in.logoOnTickets() != null ? in.logoOnTickets() : current.logoOnTickets()), clock.instant());
+				in.logoOnTickets() != null ? in.logoOnTickets() : current.logoOnTickets(), currency), clock.instant());
 		return repository.get();
+	}
+
+	public boolean currencyChangeAllowed() {
+		return !repository.hasOrders();
 	}
 
 	/**

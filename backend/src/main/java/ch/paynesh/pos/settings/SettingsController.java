@@ -2,6 +2,7 @@ package ch.paynesh.pos.settings;
 
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -35,16 +36,22 @@ public class SettingsController {
 		this.service = service;
 	}
 
+	private SettingsView view(Settings settings) {
+		return SettingsView.of(settings, service.currencyChangeAllowed());
+	}
+
 	/**
 	 * {@code features} maps every feature key (e.g. {@code sales-report}) to whether it is on. {@code logoUrl} is
-	 * {@code /logos/<ref>} or null.
+	 * {@code /logos/<ref>} or null. Currency options are the available ISO codes; changes are locked after the first
+	 * order is sent.
 	 */
 	public record SettingsView(Map<String, Boolean> features, Template template, Terms terms, String businessName,
 			String street, String postalCode, String city, String phone, String email, String website, String iban,
 			String accountHolder, boolean vatEnabled, String vatUid, String logoUrl, boolean logoOnReceipts,
-			boolean logoOnTickets) {
+			boolean logoOnTickets, String currency, boolean currencyChangeAllowed,
+			List<CurrencyOptions.Option> currencyOptions) {
 
-		static SettingsView of(Settings s) {
+		static SettingsView of(Settings s, boolean currencyChangeAllowed) {
 			Map<String, Boolean> features = new LinkedHashMap<>();
 			for (Feature f : Feature.values()) {
 				features.put(f.key(), s.has(f));
@@ -52,14 +59,14 @@ public class SettingsController {
 			return new SettingsView(features, s.template(), s.terms(), s.businessName(), s.street(), s.postalCode(),
 					s.city(), s.phone(), s.email(), s.website(), s.iban(), s.accountHolder(), s.vatEnabled(),
 					s.vatUid(), s.logoRef() == null ? null : "/logos/" + s.logoRef(), s.logoOnReceipts(),
-					s.logoOnTickets());
+					s.logoOnTickets(), s.currency(), currencyChangeAllowed, CurrencyOptions.all());
 		}
 
 	}
 
 	public record UpdateSettingsRequest(String businessName, String street, String postalCode, String city,
 			String phone, String email, String website, String iban, String accountHolder, @NotNull Boolean vatEnabled,
-			String vatUid, Boolean logoOnReceipts, Boolean logoOnTickets) {
+			String vatUid, Boolean logoOnReceipts, Boolean logoOnTickets, String currency) {
 	}
 
 	public record ApplyTemplateRequest(@NotNull Template template) {
@@ -70,18 +77,19 @@ public class SettingsController {
 			description = "Readable by every logged-in user. The apps build their navigation from the features and "
 					+ "use the terms as labels.")
 	public SettingsView get() {
-		return SettingsView.of(service.get());
+		return view(service.get());
 	}
 
 	@PutMapping("/admin/settings")
-	@Operation(summary = "Save the business details, the VAT setting, and the logo print switches",
+	@Operation(summary = "Save business details, currency, VAT, and logo print switches",
 			description = "Street, postal code, and city are required while invoices are on. Turning VAT on requires "
 					+ "a valid UID (CHE-123.456.789 MWST). The IBAN must be Swiss or Liechtenstein. logoOnReceipts and "
-					+ "logoOnTickets are optional; a missing value keeps the current one. Neither depends on invoices.")
+					+ "logoOnTickets and currency are optional; missing values keep the current one. Currency changes are "
+					+ "locked after the first order is sent.")
 	public SettingsView update(@Valid @RequestBody UpdateSettingsRequest r) {
-		return SettingsView.of(service.updateDetails(new SettingsService.DetailsInput(r.businessName(), r.street(),
+		return view(service.updateDetails(new SettingsService.DetailsInput(r.businessName(), r.street(),
 				r.postalCode(), r.city(), r.phone(), r.email(), r.website(), r.iban(), r.accountHolder(),
-				r.vatEnabled(), r.vatUid(), r.logoOnReceipts(), r.logoOnTickets())));
+				r.vatEnabled(), r.vatUid(), r.logoOnReceipts(), r.logoOnTickets(), r.currency())));
 	}
 
 	@PostMapping(path = "/admin/settings/logo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -90,14 +98,14 @@ public class SettingsController {
 					+ "most 1200 px. Applies to invoices and tickets created from now on; a rejected file keeps the "
 					+ "current logo.")
 	public SettingsView uploadLogo(@RequestPart("file") MultipartFile file) throws IOException {
-		return SettingsView.of(service.replaceLogo(file.getBytes()));
+		return view(service.replaceLogo(file.getBytes()));
 	}
 
 	@DeleteMapping("/admin/settings/logo")
 	@Operation(summary = "Remove the company logo",
 			description = "Invoices and tickets created from now on have no logo. Existing invoices keep theirs.")
 	public SettingsView removeLogo() {
-		return SettingsView.of(service.removeLogo());
+		return view(service.removeLogo());
 	}
 
 	@PutMapping("/admin/settings/features")
@@ -105,21 +113,21 @@ public class SettingsController {
 			description = "Takes every feature key with true or false. invoices needs customers, sales-report needs "
 					+ "invoices (400 otherwise). Switching a feature off keeps its data.")
 	public SettingsView updateFeatures(@RequestBody Map<String, Boolean> features) {
-		return SettingsView.of(service.updateFeatures(parse(features)));
+		return view(service.updateFeatures(parse(features)));
 	}
 
 	@PutMapping("/admin/settings/terms")
 	@Operation(summary = "Rename the waiter role, menu items, and sending an order",
 			description = "Each term 1 to 30 characters.")
 	public SettingsView updateTerms(@RequestBody Terms terms) {
-		return SettingsView.of(service.updateTerms(terms));
+		return view(service.updateTerms(terms));
 	}
 
 	@PostMapping("/admin/settings/template")
 	@Operation(summary = "Apply a business template",
 			description = "Sets features and terms of event, restaurant, salon, or counter. Other data is unchanged.")
 	public SettingsView applyTemplate(@Valid @RequestBody ApplyTemplateRequest r) {
-		return SettingsView.of(service.applyTemplate(r.template()));
+		return view(service.applyTemplate(r.template()));
 	}
 
 	/** Requires every feature key exactly once, so a client cannot switch a feature off by forgetting it. */

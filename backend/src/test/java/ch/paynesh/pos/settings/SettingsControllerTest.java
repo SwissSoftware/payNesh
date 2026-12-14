@@ -50,7 +50,43 @@ class SettingsControllerTest extends IntegrationTest {
 			.andExpect(jsonPath("$.features.invoices").value(false))
 			.andExpect(jsonPath("$.features['sales-report']").value(false))
 			.andExpect(jsonPath("$.terms.waiter").value("Waiter"))
-			.andExpect(jsonPath("$.vatEnabled").value(false));
+			.andExpect(jsonPath("$.vatEnabled").value(false))
+			.andExpect(jsonPath("$.currency").value("CHF"))
+			.andExpect(jsonPath("$.currencyChangeAllowed").value(true))
+			.andExpect(jsonPath("$.currencyOptions[?(@.code == 'USD')].code").isNotEmpty());
+	}
+
+	@Test
+	void currencyCanBeChangedBeforeOrdersAndOlderRequestsKeepIt() throws Exception {
+		String admin = adminToken();
+		save(admin, """
+				{"businessName":"Festival","vatEnabled":false,"currency":"USD"}""")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.currency").value("USD"));
+		save(admin, """
+				{"businessName":"Festival updated","vatEnabled":false}""")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.currency").value("USD"));
+		save(admin, """
+				{"businessName":"Festival","vatEnabled":false,"currency":"ZZZ"}""")
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.errors.currency").value("Choose a valid ISO 4217 currency"));
+		assertThat(settingsService.get().currency()).isEqualTo("USD");
+	}
+
+	@Test
+	void currencyCannotBeChangedAfterAnOrderExists() throws Exception {
+		String admin = adminToken();
+		long staff = jdbc.sql("SELECT id FROM staff").query(Long.class).single();
+		jdbc.sql("INSERT INTO orders (table_label, sent_by, sent_at) VALUES ('12', ?, now())").param(staff).update();
+		save(admin, """
+				{"businessName":"Festival","vatEnabled":false,"currency":"USD"}""")
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("currency_locked"));
+		mvc.perform(get("/settings").header(HttpHeaders.AUTHORIZATION, bearer(admin)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.currency").value("CHF"))
+			.andExpect(jsonPath("$.currencyChangeAllowed").value(false));
 	}
 
 	@Test

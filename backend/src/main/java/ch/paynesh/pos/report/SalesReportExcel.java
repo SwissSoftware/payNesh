@@ -34,15 +34,15 @@ public class SalesReportExcel {
 		return "Rapport_" + report.from() + "_" + report.to() + ".xlsx";
 	}
 
-	public byte[] write(SalesReport r) {
+	public byte[] write(SalesReport r, String currency) {
 		try (var wb = new XSSFWorkbook(); var out = new ByteArrayOutputStream()) {
 			var s = new Styles(wb);
-			overview(wb.createSheet("Übersicht"), s, r);
-			days(wb.createSheet("Tage"), s, r);
-			services(wb.createSheet("Dienstleistungen"), s, r);
-			customers(wb.createSheet("Kunden"), s, r);
-			invoices(wb.createSheet("Rechnungen"), s, r);
-			lines(wb.createSheet("Positionen"), s, r);
+			overview(wb.createSheet("Übersicht"), s, r, currency);
+			days(wb.createSheet("Tage"), s, r, currency);
+			services(wb.createSheet("Dienstleistungen"), s, r, currency);
+			customers(wb.createSheet("Kunden"), s, r, currency);
+			invoices(wb.createSheet("Rechnungen"), s, r, currency);
+			lines(wb.createSheet("Positionen"), s, r, currency);
 			wb.write(out);
 			return out.toByteArray();
 		}
@@ -51,30 +51,30 @@ public class SalesReportExcel {
 		}
 	}
 
-	private static void overview(Sheet sh, Styles s, SalesReport r) {
+	private static void overview(Sheet sh, Styles s, SalesReport r, String currency) {
 		header(sh, s, 30, 16, "Kennzahl", "Wert");
 		int i = 1;
 		i = dateRow(sh, s, i, "Von", r.from());
 		i = dateRow(sh, s, i, "Bis", r.to());
-		i = amountRow(sh, s, i, "Umsatz CHF", r.summary().revenueRappen());
+		i = amountRow(sh, s, i, "Umsatz " + currency, r.summary().revenueRappen());
 		Row count = sh.createRow(i++);
 		count.createCell(0).setCellValue("Anzahl Rechnungen");
 		count.createCell(1).setCellValue(r.summary().invoiceCount());
-		i = amountRow(sh, s, i, "Bezahlt CHF", r.summary().paidRappen());
-		i = amountRow(sh, s, i, "Offen CHF", r.summary().openRappen());
+		i = amountRow(sh, s, i, "Bezahlt " + currency, r.summary().paidRappen());
+		i = amountRow(sh, s, i, "Offen " + currency, r.summary().openRappen());
 		for (var m : r.summary().byMethod()) {
-			i = amountRow(sh, s, i, "Bezahlt mit " + METHOD.get(m.method()) + " CHF", m.rappen());
+			i = amountRow(sh, s, i, "Bezahlt mit " + METHOD.get(m.method()) + " " + currency, m.rappen());
 		}
 		for (var v : r.summary().vat()) {
 			String rate = VatRates.format(v.ratePermille()) + "%";
-			i = amountRow(sh, s, i, "MWST " + rate + " Brutto CHF", v.grossRappen());
-			i = amountRow(sh, s, i, "MWST " + rate + " Netto CHF", v.netRappen());
-			i = amountRow(sh, s, i, "MWST " + rate + " Steuer CHF", v.vatRappen());
+			i = amountRow(sh, s, i, "MWST " + rate + " Brutto " + currency, v.grossRappen());
+			i = amountRow(sh, s, i, "MWST " + rate + " Netto " + currency, v.netRappen());
+			i = amountRow(sh, s, i, "MWST " + rate + " Steuer " + currency, v.vatRappen());
 		}
 	}
 
-	private static void days(Sheet sh, Styles s, SalesReport r) {
-		header(sh, s, 14, 16, 18, "Datum", "Umsatz CHF", "Anzahl Rechnungen");
+	private static void days(Sheet sh, Styles s, SalesReport r, String currency) {
+		header(sh, s, 14, 16, 18, "Datum", "Umsatz " + currency, "Anzahl Rechnungen");
 		int i = 1;
 		for (var d : r.days()) {
 			Row row = sh.createRow(i++);
@@ -84,8 +84,8 @@ public class SalesReportExcel {
 		}
 	}
 
-	private static void services(Sheet sh, Styles s, SalesReport r) {
-		header(sh, s, 36, 10, 16, "Dienstleistung", "Anzahl", "Umsatz CHF");
+	private static void services(Sheet sh, Styles s, SalesReport r, String currency) {
+		header(sh, s, 36, 10, 16, "Dienstleistung", "Anzahl", "Umsatz " + currency);
 		int i = 1;
 		for (var x : r.services()) {
 			Row row = sh.createRow(i++);
@@ -95,8 +95,8 @@ public class SalesReportExcel {
 		}
 	}
 
-	private static void customers(Sheet sh, Styles s, SalesReport r) {
-		header(sh, s, 12, 30, 18, 16, "Kunden-Nr.", "Name", "Anzahl Rechnungen", "Umsatz CHF");
+	private static void customers(Sheet sh, Styles s, SalesReport r, String currency) {
+		header(sh, s, 12, 30, 18, 16, "Kunden-Nr.", "Name", "Anzahl Rechnungen", "Umsatz " + currency);
 		int i = 1;
 		for (var c : r.customers()) {
 			Row row = sh.createRow(i++);
@@ -107,9 +107,9 @@ public class SalesReportExcel {
 		}
 	}
 
-	private static void invoices(Sheet sh, Styles s, SalesReport r) {
-		header(sh, s, 14, 12, 12, 30, 14, 12, 12, 14, 14, "Rechnung", "Datum", "Kunden-Nr.", "Kunde", "Total CHF",
-				"MWST CHF", "Status", "Zahlungsart", "Bezahlt am");
+	private static void invoices(Sheet sh, Styles s, SalesReport r, String currency) {
+		header(sh, s, 14, 12, 12, 30, 14, 12, 12, 14, 14, "Rechnung", "Datum", "Kunden-Nr.", "Kunde",
+				"Total " + currency, "MWST " + currency, "Status", "Zahlungsart", "Bezahlt am");
 		int i = 1;
 		for (var x : r.invoices()) {
 			Row row = sh.createRow(i++);
@@ -129,9 +129,9 @@ public class SalesReportExcel {
 		}
 	}
 
-	private static void lines(Sheet sh, Styles s, SalesReport r) {
+	private static void lines(Sheet sh, Styles s, SalesReport r, String currency) {
 		header(sh, s, 14, 12, 12, 30, 30, 20, 10, 14, 10, 14, "Rechnung", "Datum", "Kunden-Nr.", "Kunde",
-				"Dienstleistung", "Kategorie", "Anzahl", "Preis CHF", "MWST %", "Betrag CHF");
+				"Dienstleistung", "Kategorie", "Anzahl", "Preis " + currency, "MWST %", "Betrag " + currency);
 		int i = 1;
 		for (var l : r.lines()) {
 			Row row = sh.createRow(i++);

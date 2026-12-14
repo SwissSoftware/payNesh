@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import ch.paynesh.pos.common.ApiException;
 import ch.paynesh.pos.printing.PrintJob;
 import ch.paynesh.pos.printing.PrintJobs;
+import ch.paynesh.pos.settings.SettingsService;
 
 /**
  * Invoice receipts through the print outbox (spec invoicing, "Receipt on the receipt printer"; ticket-printing,
@@ -26,16 +27,21 @@ public class InvoiceReceipts {
 
 	private final InvoiceRepository invoices;
 
-	public InvoiceReceipts(PrintJobs printJobs, ReceiptRenderer renderer, InvoiceRepository invoices) {
+	private final SettingsService settings;
+
+	public InvoiceReceipts(PrintJobs printJobs, ReceiptRenderer renderer, InvoiceRepository invoices,
+			SettingsService settings) {
 		this.printJobs = printJobs;
 		this.renderer = renderer;
 		this.invoices = invoices;
+		this.settings = settings;
 	}
 
 	/** Queues the receipt of a newly issued invoice; called inside the issuing transaction. */
 	void issued(Invoice invoice) {
-		printJobs.queueReceipt(invoice.id(), PrintJob.Kind.NORMAL, paper -> renderer.render(invoice, false, paper),
-				invoice.lines().size());
+		String currency = settings.get().currency();
+		printJobs.queueReceipt(invoice.id(), PrintJob.Kind.NORMAL,
+				paper -> renderer.render(invoice, false, paper, currency), invoice.lines().size());
 	}
 
 	/**
@@ -50,8 +56,9 @@ public class InvoiceReceipts {
 			throw ApiException.conflict("The receipt is still being printed");
 		}
 		printJobs.resolveUnclearReceipts(invoiceId);
-		return printJobs.queueReceipt(invoiceId, PrintJob.Kind.COPY, paper -> renderer.render(invoice, true, paper),
-				invoice.lines().size());
+		String currency = settings.get().currency();
+		return printJobs.queueReceipt(invoiceId, PrintJob.Kind.COPY,
+				paper -> renderer.render(invoice, true, paper, currency), invoice.lines().size());
 	}
 
 	/** The latest receipt job of the invoice, if any. */

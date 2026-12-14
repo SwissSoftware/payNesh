@@ -66,8 +66,8 @@ void main() {
     expect(tester.widget<Text>(find.byKey(const Key('report-revenue'))).data, '530.00');
     expect(tester.widget<Text>(find.byKey(const Key('report-paid'))).data, '290.00');
     expect(tester.widget<Text>(find.byKey(const Key('report-open'))).data, '240.00');
-    expect(find.text('Paid by: Cash 120.00 · Card 120.00 · TWINT 50.00'), findsOneWidget);
-    expect(find.text('VAT 8.1 %: 8.99 (net 111.01, gross 120.00)'), findsOneWidget);
+    expect(find.text('Paid by: Cash CHF 120.00 · Card CHF 120.00 · TWINT CHF 50.00'), findsOneWidget);
+    expect(find.text('VAT 8.1 %: CHF 8.99 (net CHF 111.01, gross CHF 120.00)'), findsOneWidget);
 
     expect(find.text('01.10.2026'), findsOneWidget);
     expect(find.text('02.10.2026'), findsOneWidget, reason: 'days without revenue are listed');

@@ -2,7 +2,7 @@ package ch.paynesh.pos.common;
 
 import java.util.regex.Pattern;
 
-/** CHF amounts are integer Rappen internally and "0.00" strings at the API boundary (design D6). */
+/** Monetary amounts use integer hundredths internally and "0.00" strings at the API boundary (design D6). */
 public final class Money {
 
 	private static final Pattern FORMAT = Pattern.compile("(\\d{1,5})(?:\\.(\\d{1,2}))?");

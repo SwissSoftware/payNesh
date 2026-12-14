@@ -34,6 +34,18 @@ enum BusinessTemplate {
   final String label;
 }
 
+class CurrencyOption {
+  const CurrencyOption({required this.code, required this.name});
+
+  factory CurrencyOption.fromJson(Map<String, dynamic> json) => CurrencyOption(
+    code: json['code'] as String,
+    name: json['name'] as String,
+  );
+
+  final String code;
+  final String name;
+}
+
 /// Features, template, terms, and business details (GET /settings).
 class AppSettings {
   AppSettings({
@@ -54,6 +66,11 @@ class AppSettings {
     this.logoUrl,
     this.logoOnReceipts = false,
     this.logoOnTickets = false,
+    this.currency = 'CHF',
+    this.currencyChangeAllowed = true,
+    this.currencyOptions = const [
+      CurrencyOption(code: 'CHF', name: 'Swiss franc'),
+    ],
   });
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
@@ -63,7 +80,9 @@ class AppSettings {
         for (final f in Feature.values)
           if (features[f.key] == true) f,
       },
-      template: BusinessTemplate.values.byName(json['template'] as String? ?? 'custom'),
+      template: BusinessTemplate.values.byName(
+        json['template'] as String? ?? 'custom',
+      ),
       terms: Terms.fromJson(json['terms'] as Map<String, dynamic>?),
       businessName: json['businessName'] as String?,
       street: json['street'] as String?,
@@ -79,6 +98,16 @@ class AppSettings {
       logoUrl: json['logoUrl'] as String?,
       logoOnReceipts: json['logoOnReceipts'] as bool? ?? false,
       logoOnTickets: json['logoOnTickets'] as bool? ?? false,
+      currency: json['currency'] as String? ?? 'CHF',
+      currencyChangeAllowed: json['currencyChangeAllowed'] as bool? ?? true,
+      currencyOptions:
+          (json['currencyOptions'] as List<dynamic>?)
+              ?.map(
+                (option) =>
+                    CurrencyOption.fromJson(option as Map<String, dynamic>),
+              )
+              .toList() ??
+          const [CurrencyOption(code: 'CHF', name: 'Swiss franc')],
     );
   }
 
@@ -106,6 +135,12 @@ class AppSettings {
   /// Kitchen, bar, and STORNO tickets print the logo below their number.
   /// Off by default.
   final bool logoOnTickets;
+
+  final String currency;
+
+  final bool currencyChangeAllowed;
+
+  final List<CurrencyOption> currencyOptions;
 
   bool has(Feature feature) => features.contains(feature);
 }
@@ -136,9 +171,14 @@ class Terms {
 
   /// One menu item: an English plural loses its "s" ("Services" -> "Service");
   /// other words, such as "Menu", read "Item".
-  String get item => items.length > 1 && items.endsWith('s') && !items.endsWith('ss')
+  String get item =>
+      items.length > 1 && items.endsWith('s') && !items.endsWith('ss')
       ? items.substring(0, items.length - 1)
       : 'Item';
 
-  Map<String, dynamic> toJson() => {'waiter': waiter, 'items': items, 'send': send};
+  Map<String, dynamic> toJson() => {
+    'waiter': waiter,
+    'items': items,
+    'send': send,
+  };
 }

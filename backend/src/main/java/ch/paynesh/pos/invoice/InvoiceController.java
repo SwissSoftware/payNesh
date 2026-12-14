@@ -26,6 +26,7 @@ import ch.paynesh.pos.common.VatRates;
 import ch.paynesh.pos.printing.TicketView;
 import ch.paynesh.pos.settings.Feature;
 import ch.paynesh.pos.settings.RequiresFeature;
+import ch.paynesh.pos.settings.SettingsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -44,10 +45,14 @@ public class InvoiceController {
 
 	private final InvoicePdf pdf;
 
-	public InvoiceController(InvoiceService service, InvoiceReceipts receipts, InvoicePdf pdf) {
+	private final SettingsService settings;
+
+	public InvoiceController(InvoiceService service, InvoiceReceipts receipts, InvoicePdf pdf,
+			SettingsService settings) {
 		this.service = service;
 		this.receipts = receipts;
 		this.pdf = pdf;
+		this.settings = settings;
 	}
 
 	private InvoiceView view(Invoice invoice) {
@@ -162,7 +167,7 @@ public class InvoiceController {
 			.contentType(MediaType.APPLICATION_PDF)
 			.header(HttpHeaders.CONTENT_DISPOSITION,
 					ContentDisposition.attachment().filename(InvoicePdf.fileName(invoice)).build().toString())
-			.body(pdf.render(invoice));
+			.body(pdf.render(invoice, settings.get().currency()));
 	}
 
 	@PostMapping("/invoices/{id}/receipt")

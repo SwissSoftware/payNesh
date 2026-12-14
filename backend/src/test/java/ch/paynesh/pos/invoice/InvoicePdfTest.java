@@ -21,7 +21,7 @@ class InvoicePdfTest extends InvoiceTestSupport {
 	void pdfIsA4AndContainsTheInvoice() throws Exception {
 		settingsService.updateDetails(new SettingsService.DetailsInput("Kosmetik Aurora", "Bahnhofstrasse 1", "8001",
 				"Zürich", "044 123 45 67", null, null, "CH93 0076 2011 6238 5295 7", "Aurora GmbH", true,
-				"CHE-116.281.710 MWST", null, null));
+				"CHE-116.281.710 MWST", null, null, "USD"));
 		long zoe = customer("Zoë", "Müller", "Seestrasse 7", "8002", "Zürich");
 		long invoice = issued(confirm(zoe, json("menuItemId", facial, "qty", 1, "note", "empfindliche Haut"),
 				line(tint, 2)));
@@ -32,7 +32,7 @@ class InvoicePdfTest extends InvoiceTestSupport {
 		assertThat(reader.getPageSize(1).getHeight()).isEqualTo(PageSize.A4.getHeight());
 		String text = new PdfTextExtractor(reader).getTextFromPage(1);
 		assertThat(text).contains("Rechnung 2026-0001", "Kosmetik Aurora", "Zürich", "Zoë Müller", "Seestrasse 7",
-				"Facial", "empfindliche Haut", "Eyebrow tint", "120.00", "50.00", "170.00", "Total CHF",
+				"Facial", "empfindliche Haut", "Eyebrow tint", "120.00", "50.00", "170.00", "Total USD",
 				"MWST-Nr. CHE-116.281.710 MWST", "8.1%", "12.74", "IBAN CH93 0076 2011 6238 5295 7")
 			.doesNotContain("STORNIERT");
 	}

@@ -29,16 +29,11 @@ public class ReceiptRenderer {
 		this.zone = zone;
 	}
 
-	/** The receipt on 80 mm paper. */
-	public Ticket render(Invoice invoice, boolean copy) {
-		return render(invoice, copy, Printer.PaperWidth.MM80);
-	}
-
 	/**
 	 * {@code copy} adds "KOPIE"; a cancelled invoice is always marked "STORNIERT". No row is longer than the
 	 * {@code paper}'s columns (large rows: half of them); longer texts continue on the next row.
 	 */
-	public Ticket render(Invoice invoice, boolean copy, Printer.PaperWidth paper) {
+	public Ticket render(Invoice invoice, boolean copy, Printer.PaperWidth paper, String currency) {
 		var t = new Rows(Ticket.builder(paper));
 		int width = paper.columns();
 		if (copy) {
@@ -91,7 +86,7 @@ public class ReceiptRenderer {
 			}
 		}
 		t.separator();
-		t.large(columns("Total CHF", Money.format(invoice.totalRappen()), width / 2));
+		t.large(columns("Total " + currency, Money.format(invoice.totalRappen()), width / 2));
 		if (invoice.vatEnabled()) {
 			t.normal("");
 			t.normal("MWST-Nr. " + invoice.vatUid());

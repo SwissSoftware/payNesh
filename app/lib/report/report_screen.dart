@@ -4,6 +4,7 @@ import '../api/api_client.dart';
 import '../customers/customer_models.dart';
 import '../invoices/invoice_models.dart';
 import '../invoices/invoices_screen.dart';
+import '../settings/currency_scope.dart';
 import '../ui/phone_theme.dart';
 import 'report_api.dart';
 
@@ -87,19 +88,22 @@ class _ReportScreenState extends State<ReportScreen> {
     try {
       final name = await widget.api.downloadExcel(_from, _to);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Saved $name')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Saved $name')));
       }
     } on ApiError catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
       }
     } finally {
       if (mounted) setState(() => _downloading = false);
     }
   }
 
-  String get _periodLabel =>
-      _monthMode ? monthLabel(_from) : '${swissDate(_iso(_from))} – ${swissDate(_iso(_to))}';
+  String get _periodLabel => _monthMode
+      ? monthLabel(_from)
+      : '${swissDate(_iso(_from))} – ${swissDate(_iso(_to))}';
 
   static String _iso(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -107,6 +111,7 @@ class _ReportScreenState extends State<ReportScreen> {
   @override
   Widget build(BuildContext context) {
     final report = _report;
+    final currency = CurrencyScope.of(context);
     return DefaultTabController(
       length: 3,
       child: Column(
@@ -151,7 +156,7 @@ class _ReportScreenState extends State<ReportScreen> {
           else if (report == null)
             const Expanded(child: Center(child: CircularProgressIndicator()))
           else ...[
-            _SummaryCard(summary: report.summary),
+            _SummaryCard(summary: report.summary, currency: currency),
             const TabBar(
               tabs: [
                 Tab(key: Key('report-tab-days'), text: 'Days'),
@@ -170,7 +175,7 @@ class _ReportScreenState extends State<ReportScreen> {
                           dense: !isPhone(context),
                           title: Text(swissDate(d.date)),
                           subtitle: Text('${d.invoiceCount} invoices'),
-                          trailing: Text('CHF ${d.revenue}'),
+                          trailing: Text('$currency ${d.revenue}'),
                         ),
                     ],
                   ),
@@ -182,7 +187,7 @@ class _ReportScreenState extends State<ReportScreen> {
                           dense: !isPhone(context),
                           title: Text(s.name),
                           subtitle: Text('${s.quantity} ×'),
-                          trailing: Text('CHF ${s.revenue}'),
+                          trailing: Text('$currency ${s.revenue}'),
                         ),
                     ],
                   ),
@@ -198,7 +203,7 @@ class _ReportScreenState extends State<ReportScreen> {
                                 ? '${c.invoiceCount} invoices'
                                 : 'No. ${c.number} · ${c.invoiceCount} invoices',
                           ),
-                          trailing: Text('CHF ${c.revenue}'),
+                          trailing: Text('$currency ${c.revenue}'),
                         ),
                     ],
                   ),
@@ -213,9 +218,10 @@ class _ReportScreenState extends State<ReportScreen> {
 }
 
 class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.summary});
+  const _SummaryCard({required this.summary, required this.currency});
 
   final ReportSummary summary;
+  final String currency;
 
   @override
   Widget build(BuildContext context) {
@@ -232,7 +238,10 @@ class _SummaryCard extends StatelessWidget {
     );
     final paidBy = summary.byMethod
         .where((m) => m.amount != '0.00')
-        .map((m) => '${PaymentMethodJson.parse(m.method).label} ${m.amount}');
+        .map(
+          (m) =>
+              '${PaymentMethodJson.parse(m.method).label} $currency ${m.amount}',
+        );
     return Card(
       key: const Key('report-summary'),
       margin: const EdgeInsets.all(16),
@@ -243,17 +252,20 @@ class _SummaryCard extends StatelessWidget {
           children: [
             Wrap(
               children: [
-                figure('Revenue CHF', summary.revenue, 'report-revenue'),
+                figure('Revenue $currency', summary.revenue, 'report-revenue'),
                 figure('Invoices', '${summary.invoiceCount}', 'report-count'),
-                figure('Paid CHF', summary.paid, 'report-paid'),
-                figure('Open CHF', summary.open, 'report-open'),
+                figure('Paid $currency', summary.paid, 'report-paid'),
+                figure('Open $currency', summary.open, 'report-open'),
               ],
             ),
             if (paidBy.isNotEmpty)
-              Text('Paid by: ${paidBy.join(' · ')}', key: const Key('report-methods')),
+              Text(
+                'Paid by: ${paidBy.join(' · ')}',
+                key: const Key('report-methods'),
+              ),
             for (final v in summary.vat)
               Text(
-                'VAT ${v.rate} %: ${v.vat} (net ${v.net}, gross ${v.gross})',
+                'VAT ${v.rate} %: $currency ${v.vat} (net $currency ${v.net}, gross $currency ${v.gross})',
                 style: text.bodySmall,
               ),
           ],

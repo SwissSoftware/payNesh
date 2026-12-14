@@ -137,7 +137,7 @@ public class MenuAdminController {
 	@PostMapping("/items")
 	@ResponseStatus(HttpStatus.CREATED)
 	@Operation(summary = "Create an item",
-			description = "price is CHF as a string, e.g. \"4.50\". vatRate is one of \"8.1\" (default), \"2.6\", "
+			description = "price is in the installation currency as a string, e.g. \"4.50\". vatRate is one of \"8.1\" (default), \"2.6\", "
 					+ "\"3.8\", \"0\".")
 	public ItemView createItem(@Valid @RequestBody ItemRequest r) {
 		return ItemView.of(service.createItem(r.toInput()));

@@ -11,11 +11,21 @@ Future<AppHarness> start(WidgetTester tester, {bool admin = false}) async {
   b.addStaff('anna', 'waiter', '4711', displayName: 'Anna');
   b.addStaff('boss', 'admin', '1111', displayName: 'Boss');
   b.salon.useSalon();
-  b.salon.addCustomer('Laura', 'Meier', phone: '079 555 12 34', email: 'laura@example.ch');
+  b.salon.addCustomer(
+    'Laura',
+    'Meier',
+    phone: '079 555 12 34',
+    email: 'laura@example.ch',
+  );
   b.salon.addCustomer('Peter', 'Meili');
   await app.start();
   await app.login(admin ? 'boss' : 'anna', admin ? '1111' : '4711');
-  await tester.tap(find.descendant(of: find.byType(NavigationRail), matching: find.text('Customers')));
+  await tester.tap(
+    find.descendant(
+      of: find.byType(NavigationRail),
+      matching: find.text('Customers'),
+    ),
+  );
   await tester.pumpAndSettle();
   return app;
 }
@@ -26,7 +36,11 @@ Future<void> search(WidgetTester tester, String text) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> fillCustomer(WidgetTester tester, String first, String last) async {
+Future<void> fillCustomer(
+  WidgetTester tester,
+  String first,
+  String last,
+) async {
   await tester.tap(find.byKey(const Key('customer-add')));
   await tester.pumpAndSettle();
   await tester.enterText(find.byKey(const Key('customer-firstName')), first);
@@ -53,50 +67,93 @@ void main() {
     expect(find.text('No invoices yet.'), findsOneWidget);
   });
 
-  testWidgets('warns about a possible duplicate and can create anyway', (tester) async {
+  testWidgets('warns about a possible duplicate and can create anyway', (
+    tester,
+  ) async {
     final app = await start(tester);
     await fillCustomer(tester, 'Laura', 'Meier');
     expect(find.byKey(const Key('customer-duplicates')), findsOneWidget);
-    expect(find.text('No. 1 · 079 555 12 34 · laura@example.ch'), findsOneWidget);
+    expect(
+      find.text('No. 1 · 079 555 12 34 · laura@example.ch'),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const Key('customer-create-anyway')));
     await tester.pumpAndSettle();
-    expect(app.backend.salon.customers.where((c) => c['lastName'] == 'Meier'), hasLength(2));
+    expect(
+      app.backend.salon.customers.where((c) => c['lastName'] == 'Meier'),
+      hasLength(2),
+    );
   });
 
   testWidgets('picking the existing customer creates nothing', (tester) async {
     final app = await start(tester);
     await fillCustomer(tester, 'Laura', 'Meier');
-    await tester.tap(find.byKey(Key('duplicate-${app.backend.salon.customers.first['id']}')));
+    await tester.tap(
+      find.byKey(Key('duplicate-${app.backend.salon.customers.first['id']}')),
+    );
     await tester.pumpAndSettle();
     expect(app.backend.salon.customers, hasLength(2));
     expect(find.text('Customer no. 1'), findsOneWidget);
   });
 
-  testWidgets('history lists invoices newest first with the revenue', (tester) async {
+  testWidgets('history lists invoices newest first with the revenue', (
+    tester,
+  ) async {
     final app = AppHarness(tester);
     final b = app.backend;
     b.addStaff('anna', 'waiter', '4711', displayName: 'Anna');
     b.salon.useSalon();
+    b.salon.settings = {...b.salon.settings, 'currency': 'USD'};
     final laura = b.salon.addCustomer('Laura', 'Meier');
     b.salon.invoices.addAll([
-      {'id': 1, 'number': '2026-0001', 'customerId': laura, 'date': '2026-11-01', 'total': '120.00', 'status': 'paid'},
-      {'id': 2, 'number': '2026-0002', 'customerId': laura, 'date': '2026-11-05', 'total': '50.00', 'status': 'open'},
-      {'id': 3, 'number': '2026-0003', 'customerId': laura, 'date': '2026-11-10', 'total': '80.00', 'status': 'cancelled'},
+      {
+        'id': 1,
+        'number': '2026-0001',
+        'customerId': laura,
+        'date': '2026-11-01',
+        'total': '120.00',
+        'status': 'paid',
+      },
+      {
+        'id': 2,
+        'number': '2026-0002',
+        'customerId': laura,
+        'date': '2026-11-05',
+        'total': '50.00',
+        'status': 'open',
+      },
+      {
+        'id': 3,
+        'number': '2026-0003',
+        'customerId': laura,
+        'date': '2026-11-10',
+        'total': '80.00',
+        'status': 'cancelled',
+      },
     ]);
     await app.start();
     await app.login('anna', '4711');
-    await tester.tap(find.descendant(of: find.byType(NavigationRail), matching: find.text('Customers')));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationRail),
+        matching: find.text('Customers'),
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Laura Meier'));
     await tester.pumpAndSettle();
 
     final numbers = tester
-        .widgetList<ListTile>(find.byWidgetPredicate((w) => w is ListTile && '${w.key}'.contains('customer-invoice')))
+        .widgetList<ListTile>(
+          find.byWidgetPredicate(
+            (w) => w is ListTile && '${w.key}'.contains('customer-invoice'),
+          ),
+        )
         .map((t) => (t.title as Text).data)
         .toList();
     expect(numbers, ['2026-0003', '2026-0002', '2026-0001']);
-    expect(find.text('Revenue CHF 170.00'), findsOneWidget);
-    expect(find.text('CHF 80.00 · cancelled'), findsOneWidget);
+    expect(find.text('Revenue USD 170.00'), findsOneWidget);
+    expect(find.text('USD 80.00 · cancelled'), findsOneWidget);
   });
 
   testWidgets('delete is only offered to admins', (tester) async {
@@ -106,7 +163,9 @@ void main() {
     expect(find.byKey(const Key('customer-admin-menu')), findsNothing);
   });
 
-  testWidgets('admin deactivates, exports, and deletes a customer', (tester) async {
+  testWidgets('admin deactivates, exports, and deletes a customer', (
+    tester,
+  ) async {
     final saver = RecordingFileSaver.install();
     final app = await start(tester, admin: true);
     await tester.tap(find.text('Peter Meili'));

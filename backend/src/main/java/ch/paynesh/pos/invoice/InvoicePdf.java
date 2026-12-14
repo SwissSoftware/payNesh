@@ -73,7 +73,7 @@ public class InvoicePdf {
 		return "Rechnung-" + invoice.number() + ".pdf";
 	}
 
-	public byte[] render(Invoice invoice) {
+	public byte[] render(Invoice invoice, String currency) {
 		var out = new ByteArrayOutputStream();
 		// The first page starts its content below the address window; later pages use the normal margin.
 		var doc = new Document(PageSize.A4, MARGIN, MARGIN, BODY_TOP, MARGIN);
@@ -136,7 +136,7 @@ public class InvoicePdf {
 			doc.add(cancelled);
 		}
 
-		doc.add(lines(invoice, normal, small, bold));
+		doc.add(lines(invoice, normal, small, bold, currency));
 		if (invoice.vatEnabled()) {
 			doc.add(vat(invoice, normal, bold));
 		}
@@ -174,7 +174,7 @@ public class InvoicePdf {
 		}
 	}
 
-	private static PdfPTable lines(Invoice invoice, Font normal, Font small, Font bold) {
+	private static PdfPTable lines(Invoice invoice, Font normal, Font small, Font bold, String currency) {
 		boolean vat = invoice.vatEnabled();
 		var table = new PdfPTable(vat ? new float[] { 8, 52, 14, 10, 16 } : new float[] { 8, 62, 14, 16 });
 		table.setWidthPercentage(100);
@@ -196,7 +196,7 @@ public class InvoicePdf {
 			}
 			table.addCell(cell(Money.format(l.amountRappen()), normal, Element.ALIGN_RIGHT, false));
 		}
-		var label = cell("Total CHF", bold, Element.ALIGN_LEFT, true);
+		var label = cell("Total " + currency, bold, Element.ALIGN_LEFT, true);
 		label.setColspan(vat ? 4 : 3);
 		table.addCell(label);
 		table.addCell(cell(Money.format(invoice.totalRappen()), bold, Element.ALIGN_RIGHT, true));

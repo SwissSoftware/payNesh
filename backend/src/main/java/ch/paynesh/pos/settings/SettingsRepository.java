@@ -18,7 +18,7 @@ public class SettingsRepository {
 
 	private static final String COLUMNS = FEATURE_COLUMNS + """
 			, template, term_waiter, term_items, term_send, business_name, street, postal_code, city, phone, email,
-			website, iban, account_holder, vat_enabled, vat_uid, logo_ref, logo_on_receipts, logo_on_tickets""";
+			website, iban, account_holder, vat_enabled, vat_uid, logo_ref, logo_on_receipts, logo_on_tickets, currency""";
 
 	private final JdbcClient jdbc;
 
@@ -37,6 +37,10 @@ public class SettingsRepository {
 			.single();
 	}
 
+	public boolean hasOrders() {
+		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM orders)").query(Boolean.class).single();
+	}
+
 	/**
 	 * Shared lock taken by every order send: many sends at once, but never together with a feature change (design
 	 * D3).
@@ -51,11 +55,11 @@ public class SettingsRepository {
 		jdbc.sql("""
 				UPDATE installation_settings SET business_name = ?, street = ?, postal_code = ?, city = ?, phone = ?,
 				    email = ?, website = ?, iban = ?, account_holder = ?, vat_enabled = ?, vat_uid = ?,
-				    logo_on_receipts = ?, logo_on_tickets = ?, updated_at = ?
+				    logo_on_receipts = ?, logo_on_tickets = ?, currency = ?, updated_at = ?
 				WHERE id = 1""")
 			.params(s.businessName(), s.street(), s.postalCode(), s.city(), s.phone(), s.email(), s.website(),
 					s.iban(), s.accountHolder(), s.vatEnabled(), s.vatUid(), s.logoOnReceipts(), s.logoOnTickets(),
-					Timestamp.from(now))
+					s.currency(), Timestamp.from(now))
 			.update();
 	}
 
@@ -86,7 +90,7 @@ public class SettingsRepository {
 				rs.getString("city"), rs.getString("phone"), rs.getString("email"), rs.getString("website"),
 				rs.getString("iban"), rs.getString("account_holder"), rs.getBoolean("vat_enabled"),
 				rs.getString("vat_uid"), rs.getString("logo_ref"), rs.getBoolean("logo_on_receipts"),
-				rs.getBoolean("logo_on_tickets"));
+				rs.getBoolean("logo_on_tickets"), rs.getString("currency"));
 	}
 
 	private static Set<Feature> features(ResultSet rs) throws SQLException {

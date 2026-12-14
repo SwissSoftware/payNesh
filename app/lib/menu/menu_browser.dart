@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+
+import '../settings/currency_scope.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ui/phone_theme.dart';
@@ -45,10 +48,13 @@ const itemFillColors = [
 /// position so neighbours differ. Unknown indexes (newer server) fall back to
 /// the position. Shared by the waiter view and the menu admin so both show the
 /// same colour (change mobile-menu-admin-tile-colors, design D7).
-Map<int, int> fillIndexes(Iterable<({int id, int? fillColor})> itemsInMenuOrder) => {
+Map<int, int> fillIndexes(
+  Iterable<({int id, int? fillColor})> itemsInMenuOrder,
+) => {
   for (final (i, item) in itemsInMenuOrder.indexed)
     item.id: switch (item.fillColor) {
-      final int chosen when chosen >= 0 && chosen < itemFillColors.length => chosen,
+      final int chosen when chosen >= 0 && chosen < itemFillColors.length =>
+        chosen,
       _ => i % itemFillColors.length,
     },
 };
@@ -59,7 +65,12 @@ const itemTextColor = Colors.black87;
 /// Image tiles for the active menu with a category filter. Order taking
 /// (task 4.9) reuses this through [onItemTap].
 class MenuBrowser extends StatefulWidget {
-  const MenuBrowser({super.key, required this.categories, required this.imageUrl, this.onItemTap});
+  const MenuBrowser({
+    super.key,
+    required this.categories,
+    required this.imageUrl,
+    this.onItemTap,
+  });
 
   final List<MenuCategoryData> categories;
   final String Function(String path) imageUrl;
@@ -83,8 +94,14 @@ class _MenuBrowserState extends State<MenuBrowser> {
   }
 
   Future<void> _restoreProductsPerRow() async {
-    final stored = (await SharedPreferences.getInstance()).getInt(_columnsPreferenceKey);
-    if (!mounted || _columnSelectionChanged || stored == null || stored < 1 || stored > 4) {
+    final stored = (await SharedPreferences.getInstance()).getInt(
+      _columnsPreferenceKey,
+    );
+    if (!mounted ||
+        _columnSelectionChanged ||
+        stored == null ||
+        stored < 1 ||
+        stored > 4) {
       return;
     }
     setState(() => _productsPerRow = stored);
@@ -118,7 +135,8 @@ class _MenuBrowserState extends State<MenuBrowser> {
     final items = [for (final c in shown) ...c.items];
     // By the index in the full list, so a category keeps its colour when it is filtered.
     final colorOf = {
-      for (final (i, c) in categories.indexed) c.id: categoryColors[i % categoryColors.length],
+      for (final (i, c) in categories.indexed)
+        c.id: categoryColors[i % categoryColors.length],
     };
     final colors = [
       for (final c in shown)
@@ -129,7 +147,9 @@ class _MenuBrowserState extends State<MenuBrowser> {
       for (final c in categories)
         for (final item in c.items) (id: item.id, fillColor: item.fillColor),
     ]);
-    final fillOf = {for (final e in fills.entries) e.key: itemFillColors[e.value]};
+    final fillOf = {
+      for (final e in fills.entries) e.key: itemFillColors[e.value],
+    };
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -138,7 +158,10 @@ class _MenuBrowserState extends State<MenuBrowser> {
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
           child: Row(
-            children: [_chip('All', null), for (final c in categories) _chip(c.name, c.id)],
+            children: [
+              _chip('All', null),
+              for (final c in categories) _chip(c.name, c.id),
+            ],
           ),
         ),
         Padding(
@@ -183,7 +206,9 @@ class _MenuBrowserState extends State<MenuBrowser> {
             builder: (context, constraints) {
               final width = constraints.maxWidth - 2 * _padding;
               // As SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 180).
-              final columns = _productsPerRow ?? max(1, (width / (_maxTileWidth + _gap)).ceil());
+              final columns =
+                  _productsPerRow ??
+                  max(1, (width / (_maxTileWidth + _gap)).ceil());
               final tileWidth = (width - _gap * (columns - 1)) / columns;
               final rows = (items.length / columns).ceil();
               return ListView.builder(
@@ -193,16 +218,23 @@ class _MenuBrowserState extends State<MenuBrowser> {
                 itemBuilder: (context, row) {
                   final start = row * columns;
                   final end = min(start + columns, items.length);
-                  final withImage = items.sublist(start, end).any((i) => i.imageUrl != null);
+                  final withImage = items
+                      .sublist(start, end)
+                      .any((i) => i.imageUrl != null);
                   final imageRowHeight = tileWidth / _imageAspectRatio;
                   return Padding(
-                    padding: EdgeInsets.only(bottom: row == rows - 1 ? 0 : _gap),
+                    padding: EdgeInsets.only(
+                      bottom: row == rows - 1 ? 0 : _gap,
+                    ),
                     child: SizedBox(
                       height: withImage
                           ? _productsPerRow == null
                                 ? imageRowHeight
                                 : imageRowHeight
-                                      .clamp(_minFixedImageRowHeight, _maxFixedImageRowHeight)
+                                      .clamp(
+                                        _minFixedImageRowHeight,
+                                        _maxFixedImageRowHeight,
+                                      )
                                       .toDouble()
                           : compactTileHeight(
                               Theme.of(context).textTheme,
@@ -266,7 +298,9 @@ double compactTileHeight(TextTheme text, TextScaler scaler) {
     return scaler.scale(size) * (style?.height ?? 1.43);
   }
 
-  return (2 * line(text.titleSmall) + line(text.bodyMedium) + _compactTilePadding.vertical)
+  return (2 * line(text.titleSmall) +
+          line(text.bodyMedium) +
+          _compactTilePadding.vertical)
       .roundToDouble();
 }
 
@@ -297,13 +331,16 @@ class MenuTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final currency = CurrencyScope.of(context);
     final compact = item.imageUrl == null;
     final price = Text(
       item.durationMin == null
-          ? 'CHF ${item.price}'
-          : 'CHF ${item.price} · ${item.durationMin} min',
+          ? '$currency ${item.price}'
+          : '$currency ${item.price} · ${item.durationMin} min',
       key: Key('menu-tile-price-${item.id}'),
-      style: compact ? text.bodyMedium?.copyWith(color: itemTextColor) : text.bodyMedium,
+      style: compact
+          ? text.bodyMedium?.copyWith(color: itemTextColor)
+          : text.bodyMedium,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
     );
@@ -351,7 +388,8 @@ class MenuTile extends StatelessWidget {
                           // the browser and Flutter's image cache.
                           imageUrl(item.imageUrl!),
                           fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => ItemPlaceholder(item: item),
+                          errorBuilder: (_, _, _) =>
+                              ItemPlaceholder(item: item),
                         ),
                       ],
                     ),

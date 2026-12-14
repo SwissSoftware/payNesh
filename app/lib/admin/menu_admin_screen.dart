@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../api/api_client.dart';
-import '../menu/menu_browser.dart' show fillIndexes, itemFillColors, itemTextColor;
+import '../settings/currency_scope.dart';
+import '../menu/menu_browser.dart'
+    show fillIndexes, itemFillColors, itemTextColor;
 import '../settings/settings_models.dart';
 import 'menu_admin_api.dart';
 
@@ -52,7 +54,10 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
 
   Future<void> _load() async {
     try {
-      final results = await Future.wait([widget.api.categories(), widget.api.items()]);
+      final results = await Future.wait([
+        widget.api.categories(),
+        widget.api.items(),
+      ]);
       if (!mounted) return;
       setState(() {
         _categories = results[0] as List<AdminCategory>;
@@ -114,15 +119,20 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
   Future<void> _editItem([AdminItem? item]) async {
     final saved = await showDialog<bool>(
       context: context,
-      builder: (_) => ItemDialog(
-        api: widget.api,
-        categories: _categories!,
-        categoryId: item?.categoryId ?? _selectedId!,
-        item: item,
-        pickImage: widget.pickImage,
-        terms: widget.terms,
-        vatEnabled: widget.vatEnabled,
-        automaticFill: item == null ? null : _fillIndexes(automatic: true)[item.id],
+      builder: (_) => CurrencyScope.wrap(
+        context,
+        ItemDialog(
+          api: widget.api,
+          categories: _categories!,
+          categoryId: item?.categoryId ?? _selectedId!,
+          item: item,
+          pickImage: widget.pickImage,
+          terms: widget.terms,
+          vatEnabled: widget.vatEnabled,
+          automaticFill: item == null
+              ? null
+              : _fillIndexes(automatic: true)[item.id],
+        ),
       ),
     );
     if (saved == true) await _load();
@@ -140,7 +150,10 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
           'This is only possible if it was never ordered.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
           FilledButton(
             key: const Key('item-delete-confirm'),
             onPressed: () => Navigator.pop(context, true),
@@ -171,7 +184,10 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
         content: Text(message),
         actions: item.active
             ? [
-                TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+                TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: const Text('Cancel'),
+                ),
                 FilledButton(
                   key: const Key('item-deactivate-instead'),
                   onPressed: () => Navigator.pop(context, true),
@@ -179,7 +195,10 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
                 ),
               ]
             : [
-                FilledButton(onPressed: () => Navigator.pop(context, false), child: const Text('OK')),
+                FilledButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: const Text('OK'),
+                ),
               ],
       ),
     );
@@ -206,7 +225,8 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
   Widget build(BuildContext context) {
     if (_error != null) return Center(child: Text(_error!));
     final categories = _categories;
-    if (categories == null) return const Center(child: CircularProgressIndicator());
+    if (categories == null)
+      return const Center(child: CircularProgressIndicator());
 
     // Measures the space next to the shell's navigation (change
     // mobile-menu-admin-tile-colors, design D1).
@@ -222,7 +242,9 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
             ],
           );
         }
-        final selected = categories.where((c) => c.id == _selectedId).firstOrNull;
+        final selected = categories
+            .where((c) => c.id == _selectedId)
+            .firstOrNull;
         if (!_showItems || selected == null) return _categoryList(categories);
         return PopScope(
           canPop: false,
@@ -239,7 +261,10 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
                   icon: const Icon(Icons.arrow_back),
                   onPressed: () => setState(() => _showItems = false),
                 ),
-                title: Text(selected.name, style: Theme.of(context).textTheme.titleMedium),
+                title: Text(
+                  selected.name,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
               ),
               const Divider(height: 1),
               Expanded(child: _itemList()),
@@ -255,7 +280,10 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ListTile(
-          title: Text('Categories', style: Theme.of(context).textTheme.titleMedium),
+          title: Text(
+            'Categories',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           trailing: IconButton(
             key: const Key('category-add'),
             tooltip: 'Add category',
@@ -304,7 +332,8 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
   }
 
   Widget _itemList() {
-    if (_selectedId == null) return const Center(child: Text('Add a category to start.'));
+    if (_selectedId == null)
+      return const Center(child: Text('Add a category to start.'));
     final items = _items.where((i) => i.categoryId == _selectedId).toList();
     final fills = _fillIndexes();
     return Scaffold(
@@ -348,9 +377,13 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
                       item.name,
                       style: item.active
                           ? null
-                          : const TextStyle(decoration: TextDecoration.lineThrough),
+                          : const TextStyle(
+                              decoration: TextDecoration.lineThrough,
+                            ),
                     ),
-                    subtitle: Text('CHF ${item.price}${item.active ? '' : ' · inactive'}'),
+                    subtitle: Text(
+                      '${CurrencyScope.of(context)} ${item.price}${item.active ? '' : ' · inactive'}',
+                    ),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -358,7 +391,10 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
                           key: Key('item-menu-${item.id}'),
                           onSelected: (_) => _deleteItem(item),
                           itemBuilder: (_) => const [
-                            PopupMenuItem(value: 'delete', child: Text('Delete')),
+                            PopupMenuItem(
+                              value: 'delete',
+                              child: Text('Delete'),
+                            ),
                           ],
                         ),
                       ],
@@ -394,7 +430,9 @@ class _Thumbnail extends StatelessWidget {
                     : itemFillColors[fill!],
                 child: Icon(
                   Icons.image_outlined,
-                  color: fill == null ? Theme.of(context).colorScheme.onSurfaceVariant : itemTextColor,
+                  color: fill == null
+                      ? Theme.of(context).colorScheme.onSurfaceVariant
+                      : itemTextColor,
                 ),
               )
             : Image.network(
@@ -433,7 +471,10 @@ class _NameDialogState extends State<_NameDialog> {
         onSubmitted: (v) => Navigator.pop(context, v),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
         FilledButton(
           key: const Key('category-save'),
           onPressed: () => Navigator.pop(context, _name.text),
@@ -477,11 +518,15 @@ class ItemDialog extends StatefulWidget {
 class _ItemDialogState extends State<ItemDialog> {
   late final _name = TextEditingController(text: widget.item?.name);
   late final _price = TextEditingController(text: widget.item?.price);
-  late final _description = TextEditingController(text: widget.item?.description);
+  late final _description = TextEditingController(
+    text: widget.item?.description,
+  );
   late int _categoryId = widget.categoryId;
 
   late bool _active = widget.item?.active ?? true;
-  late final _duration = TextEditingController(text: widget.item?.durationMin?.toString());
+  late final _duration = TextEditingController(
+    text: widget.item?.durationMin?.toString(),
+  );
   late String _vatRate = widget.item?.vatRate ?? '8.1';
 
   /// Index into [itemFillColors]; null = automatic. Out-of-range values from a
@@ -586,7 +631,8 @@ class _ItemDialogState extends State<ItemDialog> {
         ),
       );
     }
-    final hasImage = _newImage != null || (!_removeImage && _saved?.imageUrl != null);
+    final hasImage =
+        _newImage != null || (!_removeImage && _saved?.imageUrl != null);
     return Row(
       children: [
         ClipRRect(
@@ -615,14 +661,20 @@ class _ItemDialogState extends State<ItemDialog> {
                         }),
                   child: const Text('Remove image'),
                 ),
-              Text('JPEG, PNG or WebP, max. 5 MB', style: Theme.of(context).textTheme.bodySmall),
+              Text(
+                'JPEG, PNG or WebP, max. 5 MB',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
               if (_fieldErrors['file'] != null)
                 Text(
                   _fieldErrors['file']!,
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               const SizedBox(height: 8),
-              Text('Tile colour without image', style: Theme.of(context).textTheme.bodySmall),
+              Text(
+                'Tile colour without image',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
               const SizedBox(height: 4),
               _FillColorPicker(
                 selected: _fillColor,
@@ -668,18 +720,25 @@ class _ItemDialogState extends State<ItemDialog> {
                 key: const Key('item-name'),
                 controller: _name,
                 maxLength: 80,
-                decoration: InputDecoration(labelText: 'Name', errorText: _fieldErrors['name']),
+                decoration: InputDecoration(
+                  labelText: 'Name',
+                  errorText: _fieldErrors['name'],
+                ),
               ),
               TextField(
                 key: const Key('item-price'),
                 controller: _price,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'^\d{0,5}(\.\d{0,2})?')),
+                  FilteringTextInputFormatter.allow(
+                    RegExp(r'^\d{0,5}(\.\d{0,2})?'),
+                  ),
                 ],
                 decoration: InputDecoration(
                   labelText: 'Price',
-                  prefixText: 'CHF ',
+                  prefixText: '${CurrencyScope.of(context)} ',
                   errorText: _fieldErrors['price'],
                 ),
               ),
@@ -703,7 +762,8 @@ class _ItemDialogState extends State<ItemDialog> {
                     errorText: _fieldErrors['vatRate'],
                   ),
                   items: [
-                    for (final r in vatRates) DropdownMenuItem(value: r, child: Text('$r %')),
+                    for (final r in vatRates)
+                      DropdownMenuItem(value: r, child: Text('$r %')),
                   ],
                   onChanged: (v) => setState(() => _vatRate = v ?? _vatRate),
                 ),
@@ -718,7 +778,8 @@ class _ItemDialogState extends State<ItemDialog> {
                   for (final c in widget.categories)
                     DropdownMenuItem(value: c.id, child: Text(c.name)),
                 ],
-                onChanged: (v) => setState(() => _categoryId = v ?? _categoryId),
+                onChanged: (v) =>
+                    setState(() => _categoryId = v ?? _categoryId),
               ),
               TextField(
                 key: const Key('item-description'),
@@ -761,7 +822,11 @@ class _ItemDialogState extends State<ItemDialog> {
 
 /// "Automatic" plus the palette of compact tile fills (design D5).
 class _FillColorPicker extends StatelessWidget {
-  const _FillColorPicker({required this.selected, required this.onChanged, this.automatic});
+  const _FillColorPicker({
+    required this.selected,
+    required this.onChanged,
+    this.automatic,
+  });
 
   final int? selected;
 
@@ -834,7 +899,9 @@ class _FillColorPicker extends StatelessWidget {
             label: 'Colour ${i + 1}',
             value: i,
             fill: fill,
-            child: selected == i ? const Icon(Icons.check, size: 16, color: itemTextColor) : null,
+            child: selected == i
+                ? const Icon(Icons.check, size: 16, color: itemTextColor)
+                : null,
           ),
       ],
     );
@@ -842,4 +909,5 @@ class _FillColorPicker extends StatelessWidget {
 }
 
 /// [i] if it is an index into [itemFillColors], else null (automatic).
-int? validFillColor(int? i) => i != null && i >= 0 && i < itemFillColors.length ? i : null;
+int? validFillColor(int? i) =>
+    i != null && i >= 0 && i < itemFillColors.length ? i : null;

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
+import '../settings/currency_scope.dart';
 import '../customers/customer_models.dart';
 import 'invoice_api.dart';
 import 'invoice_models.dart';
@@ -11,7 +12,12 @@ import 'invoice_screen.dart';
 /// Invoices of a month, newest first, filterable by status and searchable by
 /// number and customer (spec invoicing, "Invoice list").
 class InvoicesScreen extends StatefulWidget {
-  const InvoicesScreen({super.key, required this.api, required this.isAdmin, this.now});
+  const InvoicesScreen({
+    super.key,
+    required this.api,
+    required this.isAdmin,
+    this.now,
+  });
 
   final InvoiceApi api;
   final bool isAdmin;
@@ -78,6 +84,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
   @override
   Widget build(BuildContext context) {
     final invoices = _invoices;
+    final currency = CurrencyScope.of(context);
     return Column(
       children: [
         Padding(
@@ -150,7 +157,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text('CHF ${i.total}'),
+                            Text('$currency ${i.total}'),
                             const SizedBox(width: 8),
                             InvoiceStatusChip(i.status),
                           ],
@@ -181,7 +188,8 @@ const _months = [
 ];
 
 /// "November 2026".
-String monthLabel(DateTime month) => '${_months[month.month - 1]} ${month.year}';
+String monthLabel(DateTime month) =>
+    '${_months[month.month - 1]} ${month.year}';
 
 class InvoiceStatusChip extends StatelessWidget {
   const InvoiceStatusChip(this.status, {super.key});

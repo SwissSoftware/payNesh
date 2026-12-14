@@ -22,9 +22,13 @@ class ReceiptRenderingTest {
 	private static final Invoice.CustomerCopy LAURA = new Invoice.CustomerCopy(42, "Laura Meier", "Bahnhofstrasse 5",
 			"3000", "Bern");
 
+	private Ticket render(Invoice invoice, boolean copy) {
+		return renderer.render(invoice, copy, Printer.PaperWidth.MM80, "CHF");
+	}
+
 	@Test
 	void receiptWithoutVat() {
-		assertThat(renderer.render(invoice(false, Invoice.Status.OPEN), false).encode()).isEqualTo("""
+		assertThat(render(invoice(false, Invoice.Status.OPEN), false).encode()).isEqualTo("""
 				# Kosmetik Aurora
 				  Bahnhofstrasse 1
 				  3000 Bern
@@ -50,6 +54,13 @@ class ReceiptRenderingTest {
 				  Vielen Dank!""");
 	}
 
+	@Test
+	void receiptUsesTheSelectedCurrency() {
+		String text = renderer.render(invoice(false, Invoice.Status.OPEN), false, Printer.PaperWidth.MM80, "USD")
+			.encode();
+		assertThat(text).contains("# Total USD         170.00").doesNotContain("Total CHF");
+	}
+
 	/** Change invoices-without-customer, design D3: no recipient block, everything else unchanged. */
 	@Test
 	void receiptWithoutCustomerHasNoRecipient() {
@@ -58,16 +69,16 @@ class ReceiptRenderingTest {
 				withCustomer.invoiceDate(), withCustomer.issuedAt(), withCustomer.issuedByName(), withCustomer.business(),
 				null, false, null, withCustomer.totalRappen(), withCustomer.status(), null, null, null,
 				withCustomer.lines(), withCustomer.vat(), withCustomer.payments());
-		String text = renderer.render(without, false).encode();
+		String text = render(without, false).encode();
 		assertThat(text).contains("# Kosmetik Aurora", "# Rechnung 2026-0042", "Datum 13.11.2026", "1 x Facial",
 				"# Total CHF         170.00")
 			.doesNotContain("Kunde Nr.", "Laura Meier", "Bahnhofstrasse 5");
-		assertThat(text.lines().count()).isEqualTo(renderer.render(withCustomer, false).encode().lines().count() - 4);
+		assertThat(text.lines().count()).isEqualTo(render(withCustomer, false).encode().lines().count() - 4);
 	}
 
 	@Test
 	void receiptWithVatShowsUidAndRates() {
-		String text = renderer.render(invoice(true, Invoice.Status.OPEN), false).encode();
+		String text = render(invoice(true, Invoice.Status.OPEN), false).encode();
 		assertThat(text).contains("""
 				# Total CHF         170.00
 				 \s
@@ -79,13 +90,13 @@ class ReceiptRenderingTest {
 
 	@Test
 	void copyIsMarkedKopie() {
-		String text = renderer.render(invoice(false, Invoice.Status.PAID), true).encode();
+		String text = render(invoice(false, Invoice.Status.PAID), true).encode();
 		assertThat(text).startsWith("# *** KOPIE ***\n# Kosmetik Aurora\n");
 	}
 
 	@Test
 	void cancelledReceiptIsMarkedStorniertWithTheReason() {
-		String text = renderer.render(invoice(false, Invoice.Status.CANCELLED), true).encode();
+		String text = render(invoice(false, Invoice.Status.CANCELLED), true).encode();
 		assertThat(text).startsWith("# *** KOPIE ***\n# *** STORNIERT ***\n# Kosmetik Aurora\n");
 		assertThat(text).contains("  Storniert am 14.11.2026\n  Grund: wrong service\n");
 	}
@@ -97,24 +108,24 @@ class ReceiptRenderingTest {
 	@Test
 	void logoOnReceiptsPrintsTheLogoFirstAfterTheBanners() {
 		Invoice invoice = withBusiness(invoice(false, Invoice.Status.CANCELLED), LOGO, true);
-		assertThat(renderer.render(invoice, false).encode()).startsWith("# *** STORNIERT ***\n@ " + LOGO
+		assertThat(render(invoice, false).encode()).startsWith("# *** STORNIERT ***\n@ " + LOGO
 				+ "\n# Kosmetik Aurora\n");
-		assertThat(renderer.render(invoice, true).encode())
+		assertThat(render(invoice, true).encode())
 			.startsWith("# *** KOPIE ***\n# *** STORNIERT ***\n@ " + LOGO + "\n# Kosmetik Aurora\n");
-		assertThat(renderer.render(withBusiness(invoice(false, Invoice.Status.OPEN), LOGO, true), false).encode())
+		assertThat(render(withBusiness(invoice(false, Invoice.Status.OPEN), LOGO, true), false).encode())
 			.startsWith("@ " + LOGO + "\n# Kosmetik Aurora\n");
 	}
 
 	@Test
 	void logoIsNotPrintedWhileLogoOnReceiptsIsOff() {
-		String text = renderer.render(withBusiness(invoice(false, Invoice.Status.OPEN), LOGO, false), false).encode();
+		String text = render(withBusiness(invoice(false, Invoice.Status.OPEN), LOGO, false), false).encode();
 		assertThat(text).startsWith("# Kosmetik Aurora\n").doesNotContain("@ ");
 	}
 
 	@Test
 	void logoOnReceiptsWithoutLogoPrintsNoLogo() {
-		String text = renderer.render(withBusiness(invoice(false, Invoice.Status.OPEN), null, true), false).encode();
-		assertThat(text).isEqualTo(renderer.render(invoice(false, Invoice.Status.OPEN), false).encode());
+		String text = render(withBusiness(invoice(false, Invoice.Status.OPEN), null, true), false).encode();
+		assertThat(text).isEqualTo(render(invoice(false, Invoice.Status.OPEN), false).encode());
 	}
 
 	private static Invoice withBusiness(Invoice i, String logoRef, boolean logoOnReceipts) {
@@ -137,12 +148,12 @@ class ReceiptRenderingTest {
 	@Test
 	void receiptOn58mmPaperKeepsRowsWithin32CharactersAndPricesRightAligned() {
 		Invoice invoice = withLongAddress(invoice(true, Invoice.Status.OPEN));
-		List<Ticket.Row> rows = renderer.render(invoice, false, Printer.PaperWidth.MM58).rows();
+		List<Ticket.Row> rows = renderer.render(invoice, false, Printer.PaperWidth.MM58, "CHF").rows();
 
 		for (Ticket.Row row : rows) {
 			assertThat(row.text().length()).as(row.text()).isLessThanOrEqualTo(row.large() ? 16 : 32);
 		}
-		String text = renderer.render(invoice, false, Printer.PaperWidth.MM58).encode();
+		String text = renderer.render(invoice, false, Printer.PaperWidth.MM58, "CHF").encode();
 		assertThat(text).contains("""
 				  --------------------------------
 				  1 x Facial                120.00
@@ -159,8 +170,8 @@ class ReceiptRenderingTest {
 	@Test
 	void receiptOn80mmPaperIsUnchanged() {
 		Invoice invoice = invoice(true, Invoice.Status.OPEN);
-		assertThat(renderer.render(invoice, false, Printer.PaperWidth.MM80).encode())
-			.isEqualTo(renderer.render(invoice, false).encode());
+		assertThat(renderer.render(invoice, false, Printer.PaperWidth.MM80, "CHF").encode())
+			.isEqualTo(render(invoice, false).encode());
 	}
 
 	private static Invoice withLongAddress(Invoice i) {

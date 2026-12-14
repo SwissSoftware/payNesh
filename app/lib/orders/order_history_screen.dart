@@ -6,6 +6,7 @@ import '../api/api_client.dart';
 import '../export/export_api.dart';
 import '../export/export_dialog.dart';
 import '../invoices/invoice_api.dart';
+import '../settings/currency_scope.dart';
 import 'order_api.dart';
 import 'order_detail_screen.dart';
 import 'order_models.dart';
@@ -96,7 +97,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
   }
 
   bool get _hasFilters =>
-      _tableFilter.text.isNotEmpty || _timeFilter.text.isNotEmpty || _amountFilter.text.isNotEmpty;
+      _tableFilter.text.isNotEmpty ||
+      _timeFilter.text.isNotEmpty ||
+      _amountFilter.text.isNotEmpty;
 
   void _filterChanged(String _) => setState(() {});
 
@@ -104,7 +107,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
     final table = _tableFilter.text.trim().toLowerCase();
     final time = _timeFilter.text.trim();
     final amountText = _amountFilter.text.trim();
-    final amount = _moneyInRappen(amountText);
+    final amount = _amountInMinorUnits(amountText);
     return orders.where((order) {
       if (table.isNotEmpty) {
         final selected = _selectedTableNumber;
@@ -112,14 +115,16 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
           if (order.tableLabel?.toLowerCase() != selected.toLowerCase()) {
             return false;
           }
-        } else if (!(order.tableLabel?.toLowerCase().contains(table) ?? false)) {
+        } else if (!(order.tableLabel?.toLowerCase().contains(table) ??
+            false)) {
           return false;
         }
       }
       if (time.isNotEmpty && !formatTime(order.sentAt).contains(time)) {
         return false;
       }
-      if (amountText.isNotEmpty && (amount == null || _moneyInRappen(order.total) != amount)) {
+      if (amountText.isNotEmpty &&
+          (amount == null || _amountInMinorUnits(order.total) != amount)) {
         return false;
       }
       return true;
@@ -142,7 +147,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
       isScrollControlled: true,
       showDragHandle: true,
       useSafeArea: true,
-      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.8),
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+      ),
       builder: (_) => _HistoryTablePicker(
         api: api,
         groupPrefs: widget.groupPrefs,
@@ -156,10 +163,17 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
 
   Future<void> _openTimePicker() async {
     final now = DateTime.now();
-    final match = RegExp(r'^([01]\d|2[0-3]):([0-5]\d)$').firstMatch(_timeFilter.text.trim());
+    final match = RegExp(r'^([01]\d|2[0-3]):([0-5]\d)$')
+        .firstMatch(_timeFilter.text.trim());
     final initial = match == null
         ? now
-        : DateTime(now.year, now.month, now.day, int.parse(match[1]!), int.parse(match[2]!));
+        : DateTime(
+            now.year,
+            now.month,
+            now.day,
+            int.parse(match[1]!),
+            int.parse(match[2]!),
+          );
     var selected = initial;
     final picked = await showModalBottomSheet<DateTime>(
       context: context,
@@ -180,7 +194,10 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
                 ),
                 Expanded(
                   child: Center(
-                    child: Text('Select time', style: Theme.of(sheetContext).textTheme.titleMedium),
+                    child: Text(
+                      'Select time',
+                      style: Theme.of(sheetContext).textTheme.titleMedium,
+                    ),
                   ),
                 ),
                 IconButton(
@@ -235,18 +252,22 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
       builder: (_) => ExportDialog(api: api, initialDay: _shownDay),
     );
     if (file != null && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Downloaded $file')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Downloaded $file')));
     }
   }
 
   Future<void> _show(int orderId) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => OrderDetailScreen(
-          orderId: orderId,
-          orderApi: widget.orderApi,
-          isAdmin: widget.isAdmin,
-          invoiceApi: widget.invoiceApi,
+        builder: (_) => CurrencyScope.wrap(
+          context,
+          OrderDetailScreen(
+            orderId: orderId,
+            orderApi: widget.orderApi,
+            isAdmin: widget.isAdmin,
+            invoiceApi: widget.invoiceApi,
+          ),
         ),
       ),
     );
@@ -256,6 +277,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
   @override
   Widget build(BuildContext context) {
     final orders = _orders;
+    final currency = CurrencyScope.of(context);
     final filteredOrders = orders == null ? null : _filterOrders(orders);
     final day = _shownDay;
     return Column(
@@ -284,7 +306,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
                 key: const Key('history-next-day'),
                 tooltip: 'Next day',
                 icon: const Icon(Icons.chevron_right),
-                onPressed: _day == null ? null : () => _setDay(day.add(const Duration(days: 1))),
+                onPressed: _day == null
+                    ? null
+                    : () => _setDay(day.add(const Duration(days: 1))),
               ),
               if (widget.exportApi case final api?)
                 IconButton(
@@ -356,8 +380,13 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
                       key: const Key('history-filter-amount'),
                       controller: _amountFilter,
                       onChanged: _filterChanged,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(labelText: 'Amount (CHF)', isDense: true),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: 'Amount ($currency)',
+                        isDense: true,
+                      ),
                     ),
                   ),
                   if (_hasFilters)
@@ -463,7 +492,9 @@ class _HistoryTablePickerState extends State<_HistoryTablePicker> {
         _tables = tables;
         _groups = groups;
         _favoriteGroupId = favorite;
-        _selectedGroupId = shownGroups.any((group) => group.id == favorite) ? favorite : null;
+        _selectedGroupId = shownGroups.any((group) => group.id == favorite)
+            ? favorite
+            : null;
         _loading = false;
       });
     } on ApiError catch (error) {
@@ -538,7 +569,12 @@ class _HistoryTablePickerState extends State<_HistoryTablePicker> {
       right: false,
       child: Padding(
         key: const Key('history-table-picker'),
-        padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          0,
+          16,
+          16 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -548,13 +584,17 @@ class _HistoryTablePickerState extends State<_HistoryTablePicker> {
                 groups: groups,
                 selectedId: selectedGroup,
                 favoriteId: _favoriteGroupId,
-                onSelect: (groupId) => setState(() => _selectedGroupId = groupId),
+                onSelect: (groupId) =>
+                    setState(() => _selectedGroupId = groupId),
                 onFavorite: _setFavorite,
               ),
               const SizedBox(height: 12),
             ],
             if (tables.isEmpty)
-              const Padding(padding: EdgeInsets.all(16), child: Text('No active tables.'))
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Text('No active tables.'),
+              )
             else
               Flexible(
                 child: SingleChildScrollView(
@@ -573,7 +613,7 @@ class _HistoryTablePickerState extends State<_HistoryTablePicker> {
   }
 }
 
-int? _moneyInRappen(String value) {
+int? _amountInMinorUnits(String value) {
   final match = RegExp(r'^(\d+)(?:[.,](\d{0,2}))?$').firstMatch(value.trim());
   if (match == null) return null;
   final rappen = (match.group(2) ?? '').padRight(2, '0');
@@ -581,7 +621,11 @@ int? _moneyInRappen(String value) {
 }
 
 class _OrderTile extends StatelessWidget {
-  const _OrderTile({required this.order, required this.invoices, required this.onTap});
+  const _OrderTile({
+    required this.order,
+    required this.invoices,
+    required this.onTap,
+  });
 
   final OrderSummary order;
 
@@ -592,19 +636,23 @@ class _OrderTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final currency = CurrencyScope.of(context);
     final error = Theme.of(context).colorScheme.error;
     final voided = order.status == OrderStatus.voided;
     final problem = switch (order.printStatus) {
       TicketStatus.failed => 'Ticket failed: ${order.printError}',
       TicketStatus.unclear => 'Ticket unclear: ${order.printError}',
-      TicketStatus.pending when order.printError != null => 'Ticket waiting: ${order.printError}',
+      TicketStatus.pending when order.printError != null =>
+        'Ticket waiting: ${order.printError}',
       _ => null,
     };
     final alarming =
-        order.printStatus == TicketStatus.failed || order.printStatus == TicketStatus.unclear;
+        order.printStatus == TicketStatus.failed ||
+        order.printStatus == TicketStatus.unclear;
     final subtitle = [
       '${formatTime(order.sentAt)} · ${order.waiter}${voided ? ' · Voided' : ''}',
-      if ((invoices || order.invoice != null) && !voided) order.invoice?.label ?? 'not invoiced',
+      if ((invoices || order.invoice != null) && !voided)
+        order.invoice?.label ?? 'not invoiced',
       ?problem,
     ];
     return ListTile(
@@ -628,8 +676,10 @@ class _OrderTile extends StatelessWidget {
       ),
       isThreeLine: subtitle.length > 1,
       trailing: Text(
-        'CHF ${order.total}',
-        style: text.titleMedium?.copyWith(decoration: voided ? TextDecoration.lineThrough : null),
+        '$currency ${order.total}',
+        style: text.titleMedium?.copyWith(
+          decoration: voided ? TextDecoration.lineThrough : null,
+        ),
       ),
     );
   }
@@ -646,7 +696,9 @@ class _OrderTile extends StatelessWidget {
         child: Icon(Icons.help_outline, key: key, color: error, size: 18),
       ),
       TicketStatus.pending || TicketStatus.printing => Tooltip(
-        message: order.printError == null ? 'Printing' : 'Waiting: ${order.printError}',
+        message: order.printError == null
+            ? 'Printing'
+            : 'Waiting: ${order.printError}',
         child: Icon(Icons.hourglass_top, key: key, size: 18),
       ),
       TicketStatus.printed => Tooltip(

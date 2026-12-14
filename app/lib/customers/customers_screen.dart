@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
+import '../settings/currency_scope.dart';
 import 'customer_api.dart';
 import 'customer_form.dart';
 import 'customer_models.dart';
@@ -13,7 +14,12 @@ typedef OpenInvoice = void Function(BuildContext context, int invoiceId);
 /// The salon's customers: search, create, and open a customer's history
 /// (spec customer-management). Admins can also list inactive customers.
 class CustomersScreen extends StatefulWidget {
-  const CustomersScreen({super.key, required this.api, required this.isAdmin, this.openInvoice});
+  const CustomersScreen({
+    super.key,
+    required this.api,
+    required this.isAdmin,
+    this.openInvoice,
+  });
 
   final CustomerApi api;
   final bool isAdmin;
@@ -45,7 +51,10 @@ class _CustomersScreenState extends State<CustomersScreen> {
 
   Future<void> _load() async {
     try {
-      final list = await widget.api.search(_query.text, includeInactive: _inactive);
+      final list = await widget.api.search(
+        _query.text,
+        includeInactive: _inactive,
+      );
       if (mounted) {
         setState(() {
           _customers = list;
@@ -73,11 +82,14 @@ class _CustomersScreenState extends State<CustomersScreen> {
   Future<void> _open(CustomerData customer) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => CustomerDetailScreen(
-          api: widget.api,
-          customerId: customer.id,
-          isAdmin: widget.isAdmin,
-          openInvoice: widget.openInvoice,
+        builder: (_) => CurrencyScope.wrap(
+          context,
+          CustomerDetailScreen(
+            api: widget.api,
+            customerId: customer.id,
+            isAdmin: widget.isAdmin,
+            openInvoice: widget.openInvoice,
+          ),
         ),
       ),
     );
@@ -132,14 +144,20 @@ class _CustomersScreenState extends State<CustomersScreen> {
                       for (final c in customers)
                         ListTile(
                           key: Key('customer-${c.id}'),
-                          leading: CircleAvatar(child: Text('${c.number}', maxLines: 1)),
+                          leading: CircleAvatar(
+                            child: Text('${c.number}', maxLines: 1),
+                          ),
                           title: Text(
                             c.name,
                             style: c.active
                                 ? null
-                                : const TextStyle(decoration: TextDecoration.lineThrough),
+                                : const TextStyle(
+                                    decoration: TextDecoration.lineThrough,
+                                  ),
                           ),
-                          subtitle: Text(c.active ? (c.contact ?? '') : 'inactive'),
+                          subtitle: Text(
+                            c.active ? (c.contact ?? '') : 'inactive',
+                          ),
                           onTap: () => _open(c),
                         ),
                     ],
@@ -225,7 +243,10 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
           'contact details are removed, issued invoices keep their copy for the retention period.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
           FilledButton(
             key: const Key('customer-delete-confirm'),
             onPressed: () => Navigator.pop(context, true),
@@ -252,6 +273,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final d = _detail;
+    final currency = CurrencyScope.of(context);
     final text = Theme.of(context).textTheme;
     final c = d?.customer;
     return Scaffold(
@@ -271,7 +293,9 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
               onSelected: (action) => switch (action) {
                 'toggle' => _run(() => widget.api.setActive(c.id, !c.active)),
                 'delete' => _delete(c),
-                _ => _run(() async => _message('Saved ${await widget.api.export(c)}')),
+                _ => _run(
+                  () async => _message('Saved ${await widget.api.export(c)}'),
+                ),
               },
               itemBuilder: (_) => [
                 if (!c.anonymized)
@@ -301,7 +325,10 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Text('Customer no. ${c!.number}${c.active ? '' : ' · inactive'}', style: text.labelLarge),
+                Text(
+                  'Customer no. ${c!.number}${c.active ? '' : ' · inactive'}',
+                  style: text.labelLarge,
+                ),
                 for (final line in [
                   ?c.phone,
                   ?c.email,
@@ -316,7 +343,10 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                   children: [
                     Text('Invoices', style: text.titleMedium),
                     const Spacer(),
-                    Text('Revenue CHF ${d.revenue}', key: const Key('customer-revenue')),
+                    Text(
+                      'Revenue $currency ${d.revenue}',
+                      key: const Key('customer-revenue'),
+                    ),
                   ],
                 ),
                 if (d.invoices.isEmpty)
@@ -330,7 +360,9 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                     contentPadding: EdgeInsets.zero,
                     title: Text(i.number),
                     subtitle: Text(swissDate(i.date)),
-                    trailing: Text('CHF ${i.total} · ${invoiceStatusLabel(i.status)}'),
+                    trailing: Text(
+                      '$currency ${i.total} · ${invoiceStatusLabel(i.status)}',
+                    ),
                     onTap: widget.openInvoice == null
                         ? null
                         : () => widget.openInvoice!(context, i.id),

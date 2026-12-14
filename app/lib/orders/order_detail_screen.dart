@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/api_client.dart';
 import '../invoices/invoice_api.dart';
 import '../invoices/invoice_screen.dart';
+import '../settings/currency_scope.dart';
 import '../ui/phone_theme.dart';
 import 'order_api.dart';
 import 'order_history_screen.dart';
@@ -67,7 +68,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with Polling {
 
   Future<String?> _askReason(String title, String action) => showDialog<String>(
     context: context,
-    builder: (_) => TextDialog(title: title, label: 'Reason', action: action, required: true),
+    builder: (_) => TextDialog(
+      title: title,
+      label: 'Reason',
+      action: action,
+      required: true,
+    ),
   );
 
   Future<void> _run(Future<OrderData> Function() op) async {
@@ -78,7 +84,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with Polling {
     } on ApiError catch (e) {
       if (!mounted) return;
       if (e.isConnectionError) setState(() => _offline = true);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -87,9 +94,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with Polling {
   }
 
   Future<void> _cancel(OrderLineData line) async {
-    final reason = await _askReason('Cancel ${line.qty} × ${line.name}?', 'Cancel line');
+    final reason = await _askReason(
+      'Cancel ${line.qty} × ${line.name}?',
+      'Cancel line',
+    );
     if (reason == null) return;
-    await _run(() => widget.orderApi.cancelLine(widget.orderId, line.id, reason));
+    await _run(
+      () => widget.orderApi.cancelLine(widget.orderId, line.id, reason),
+    );
   }
 
   Future<void> _reprint(TicketData ticket) =>
@@ -100,13 +112,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with Polling {
   Future<void> _issue(OrderData order) async {
     setState(() => _busy = true);
     try {
-      final invoice = await widget.invoiceApi!.issue(order.id, newIdempotencyKey());
+      final invoice = await widget.invoiceApi!.issue(
+        order.id,
+        newIdempotencyKey(),
+      );
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Invoice ${invoice.number} issued')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Invoice ${invoice.number} issued')),
+      );
     } on ApiError catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -115,7 +132,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with Polling {
   }
 
   Future<void> _openInvoice(InvoiceRef invoice) async {
-    await openInvoice(context, widget.invoiceApi!, invoice.id, isAdmin: widget.isAdmin);
+    await openInvoice(
+      context,
+      widget.invoiceApi!,
+      invoice.id,
+      isAdmin: widget.isAdmin,
+    );
     await poll();
   }
 
@@ -135,9 +157,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with Polling {
   @override
   Widget build(BuildContext context) {
     final order = _order;
+    final currency = CurrencyScope.of(context);
     final text = Theme.of(context).textTheme;
     final canChange =
-        widget.isAdmin && !_busy && !_offline && order != null && order.status == OrderStatus.sent;
+        widget.isAdmin &&
+        !_busy &&
+        !_offline &&
+        order != null &&
+        order.status == OrderStatus.sent;
     final canReprint = !_busy && !_offline;
 
     Widget body;
@@ -171,7 +198,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with Polling {
             color: Theme.of(context).colorScheme.errorContainer,
             child: ListTile(
               leading: Icon(
-                t.status == TicketStatus.unclear ? Icons.help_outline : Icons.print_disabled,
+                t.status == TicketStatus.unclear
+                    ? Icons.help_outline
+                    : Icons.print_disabled,
               ),
               title: Text(
                 t.status == TicketStatus.unclear
@@ -195,8 +224,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with Polling {
           ListTile(
             key: const Key('order-invoice'),
             leading: const Icon(Icons.receipt),
-            title: Text(order.invoice == null ? 'Not invoiced' : 'Invoice ${order.invoice!.label}'),
-            trailing: order.invoice == null || order.invoice!.status == 'cancelled'
+            title: Text(
+              order.invoice == null
+                  ? 'Not invoiced'
+                  : 'Invoice ${order.invoice!.label}',
+            ),
+            trailing:
+                order.invoice == null || order.invoice!.status == 'cancelled'
                 ? FilledButton(
                     key: const Key('order-issue-invoice'),
                     onPressed: _busy || _offline ? null : () => _issue(order),
@@ -223,7 +257,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with Polling {
       ];
       final items = <Widget>[
         for (final line in order.lines)
-          _LineTile(line: line, onCancel: canChange ? () => _cancel(line) : null),
+          _LineTile(
+            line: line,
+            onCancel: canChange ? () => _cancel(line) : null,
+          ),
         if (order.tickets.isNotEmpty) ...[
           const Divider(),
           Padding(
@@ -251,7 +288,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with Polling {
                 // The amount stays whole on narrow phones with large text.
                 Expanded(child: Text('Total', style: text.titleMedium)),
                 const SizedBox(width: 8),
-                Text('CHF ${order.total}', key: const Key('order-total'), style: text.titleLarge),
+                Text(
+                  '$currency ${order.total}',
+                  key: const Key('order-total'),
+                  style: text.titleLarge,
+                ),
               ],
             ),
           ),
@@ -263,7 +304,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with Polling {
       appBar: AppBar(
         title: Text(order == null ? 'Order' : '${order.title} · #${order.id}'),
         actions: [
-          if (widget.isAdmin && order != null && order.status == OrderStatus.sent)
+          if (widget.isAdmin &&
+              order != null &&
+              order.status == OrderStatus.sent)
             TextButton.icon(
               key: const Key('order-void'),
               onPressed: canChange ? () => _void(order) : null,
@@ -294,7 +337,11 @@ String _ticketName(TicketData t) {
 }
 
 class _TicketTile extends StatelessWidget {
-  const _TicketTile({required this.ticket, required this.name, required this.onReprint});
+  const _TicketTile({
+    required this.ticket,
+    required this.name,
+    required this.onReprint,
+  });
 
   final TicketData ticket;
   final String name;
@@ -312,7 +359,8 @@ class _TicketTile extends StatelessWidget {
         'Waiting: ${ticket.waitingReason}',
         null,
       ),
-      TicketStatus.pending || TicketStatus.printing => (Icons.hourglass_top, 'Printing…', null),
+      TicketStatus.pending ||
+      TicketStatus.printing => (Icons.hourglass_top, 'Printing…', null),
       TicketStatus.printed => (Icons.check_circle_outline, 'Printed', null),
       TicketStatus.unclear => (
         Icons.help_outline,
@@ -368,7 +416,10 @@ class _LineTile extends StatelessWidget {
       title: Text(
         '${line.qty} × ${line.name}',
         style: cancelled
-            ? const TextStyle(decoration: TextDecoration.lineThrough, color: Colors.grey)
+            ? const TextStyle(
+                decoration: TextDecoration.lineThrough,
+                color: Colors.grey,
+              )
             : null,
       ),
       subtitle: subtitle.isEmpty ? null : Text(subtitle),

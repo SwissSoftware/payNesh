@@ -28,6 +28,7 @@ import '../report/report_api.dart';
 import '../report/report_screen.dart';
 import '../settings/settings_api.dart';
 import '../settings/settings_controller.dart';
+import '../settings/currency_scope.dart';
 import '../settings/settings_models.dart';
 import '../settings/settings_screen.dart';
 import '../station/station_api.dart';
@@ -39,7 +40,12 @@ import '../station/station_screen.dart';
 /// installation mode: tables and stations in event mode; customers, invoices,
 /// and the sales report in salon mode (spec venue-mode, "Functions per mode").
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key, required this.session, required this.stationDevices, this.bridge});
+  const HomeShell({
+    super.key,
+    required this.session,
+    required this.stationDevices,
+    this.bridge,
+  });
 
   final SessionController session;
   final StationDevices stationDevices;
@@ -129,7 +135,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           orderApi: _orderApi,
           isAdmin: me.isAdmin,
           tablesApi: settings.has(Feature.tables) ? _tablesApi : null,
-          groupPrefs: settings.has(Feature.tables) ? TableGroupPrefs(me.id) : null,
+          groupPrefs: settings.has(Feature.tables)
+              ? TableGroupPrefs(me.id)
+              : null,
           exportApi: me.isAdmin ? ExportApi(widget.session.api) : null,
           invoiceApi: invoices ? _invoiceApi : null,
         ),
@@ -157,7 +165,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         () => MenuScreen(menuApi: _menuApi),
       ),
       if (me.isAdmin && settings.has(Feature.salesReport))
-        _Section('Report', Icons.insights, () => ReportScreen(api: ReportApi(widget.session.api))),
+        _Section(
+          'Report',
+          Icons.insights,
+          () => ReportScreen(api: ReportApi(widget.session.api)),
+        ),
       if (me.isAdmin)
         _Section(
           '${terms.items} setup',
@@ -169,7 +181,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           ),
         ),
       if (me.isAdmin && settings.has(Feature.tables))
-        _Section('Tables', Icons.table_restaurant, () => TablesScreen(api: _tablesApi)),
+        _Section(
+          'Tables',
+          Icons.table_restaurant,
+          () => TablesScreen(api: _tablesApi),
+        ),
       if (me.isAdmin)
         _Section(
           'Printers',
@@ -179,7 +195,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             receipts: invoices,
             usbPort: widget.bridge?.port,
             bridgeStore: widget.bridge?.store,
-            onOpenBridge: () => Navigator.of(context).pushNamed(BridgeScreen.route),
+            onOpenBridge: () =>
+                Navigator.of(context).pushNamed(BridgeScreen.route),
           ),
         ),
       if (me.isAdmin)
@@ -207,13 +224,18 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _Section(
       'Station',
       Icons.print,
-      () => StationScreen(api: StationApi(widget.session.api), devices: widget.stationDevices),
+      () => StationScreen(
+        api: StationApi(widget.session.api),
+        devices: widget.stationDevices,
+      ),
     ),
   ];
 
   @override
-  Widget build(BuildContext context) =>
-      ListenableBuilder(listenable: _settings, builder: (context, _) => _build(context));
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _settings,
+    builder: (context, _) => _build(context),
+  );
 
   Widget _build(BuildContext context) {
     final me = widget.session.me!;
@@ -228,38 +250,46 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _selectedLabel = sections[index].label;
     final wide = MediaQuery.sizeOf(context).width >= 720;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: _title(sections[index].label),
-        actions: [
-          Center(child: Text(me.displayName, key: const Key('current-user'))),
-          IconButton(
-            key: const Key('logout'),
-            tooltip: 'Log out',
-            icon: const Icon(Icons.logout),
-            onPressed: widget.session.logout,
-          ),
-        ],
-      ),
-      body: Row(
-        children: [
-          if (wide && sections.length > 1)
-            NavigationRail(
-              selectedIndex: index,
-              labelType: NavigationRailLabelType.all,
-              onDestinationSelected: (i) => setState(() {
-                _index = i;
-                _selectedLabel = null;
-              }),
-              destinations: [
-                for (final s in sections)
-                  NavigationRailDestination(icon: Icon(s.icon), label: Text(s.label)),
-              ],
+    return CurrencyScope(
+      controller: _settings,
+      child: Scaffold(
+        appBar: AppBar(
+          title: _title(sections[index].label),
+          actions: [
+            Center(child: Text(me.displayName, key: const Key('current-user'))),
+            IconButton(
+              key: const Key('logout'),
+              tooltip: 'Log out',
+              icon: const Icon(Icons.logout),
+              onPressed: widget.session.logout,
             ),
-          Expanded(child: sections[index].build()),
-        ],
+          ],
+        ),
+        body: Row(
+          children: [
+            if (wide && sections.length > 1)
+              NavigationRail(
+                selectedIndex: index,
+                labelType: NavigationRailLabelType.all,
+                onDestinationSelected: (i) => setState(() {
+                  _index = i;
+                  _selectedLabel = null;
+                }),
+                destinations: [
+                  for (final s in sections)
+                    NavigationRailDestination(
+                      icon: Icon(s.icon),
+                      label: Text(s.label),
+                    ),
+                ],
+              ),
+            Expanded(child: sections[index].build()),
+          ],
+        ),
+        bottomNavigationBar: !wide && sections.length > 1
+            ? _bottomBar(sections, index)
+            : null,
       ),
-      bottomNavigationBar: !wide && sections.length > 1 ? _bottomBar(sections, index) : null,
     );
   }
 
@@ -294,7 +324,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(_settings.error!, key: const Key('settings-error')),
-                TextButton(onPressed: _settings.load, child: const Text('Retry')),
+                TextButton(
+                  onPressed: _settings.load,
+                  child: const Text('Retry'),
+                ),
               ],
             ),
     ),
@@ -322,7 +355,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         }
       },
       destinations: [
-        for (final s in inBar) NavigationDestination(icon: Icon(s.icon), label: s.label),
+        for (final s in inBar)
+          NavigationDestination(icon: Icon(s.icon), label: s.label),
         if (overflow)
           const NavigationDestination(
             key: Key('nav-more'),

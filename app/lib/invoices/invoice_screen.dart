@@ -3,18 +3,26 @@ import 'package:flutter/material.dart';
 import '../api/api_client.dart';
 import '../customers/customer_models.dart';
 import '../orders/text_dialog.dart';
+import '../settings/currency_scope.dart';
 import 'invoice_api.dart';
 import 'invoice_models.dart';
 import '../ui/phone_theme.dart';
 import 'invoices_screen.dart';
 
 /// Opens an invoice on its own page.
-Future<void> openInvoice(BuildContext context, InvoiceApi api, int id, {required bool isAdmin}) =>
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => InvoiceScreen(api: api, invoiceId: id, isAdmin: isAdmin),
-      ),
-    );
+Future<void> openInvoice(
+  BuildContext context,
+  InvoiceApi api,
+  int id, {
+  required bool isAdmin,
+}) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    builder: (_) => CurrencyScope.wrap(
+      context,
+      InvoiceScreen(api: api, invoiceId: id, isAdmin: isAdmin),
+    ),
+  ),
+);
 
 /// An invoice with its receipt status and actions (spec invoicing): print a
 /// copy, download the PDF, mark it paid; admins also cancel and undo payments.
@@ -81,7 +89,12 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
 
   Future<String?> _reason(String title, String action) => showDialog<String>(
     context: context,
-    builder: (_) => TextDialog(title: title, label: 'Reason', action: action, required: true),
+    builder: (_) => TextDialog(
+      title: title,
+      label: 'Reason',
+      action: action,
+      required: true,
+    ),
   );
 
   Future<void> _pay(InvoiceData invoice) async {
@@ -101,7 +114,10 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
   }
 
   Future<void> _cancel(InvoiceData invoice) async {
-    final reason = await _reason('Cancel invoice ${invoice.number}?', 'Cancel invoice');
+    final reason = await _reason(
+      'Cancel invoice ${invoice.number}?',
+      'Cancel invoice',
+    );
     if (reason == null) return;
     await _run(() async {
       await widget.api.cancel(invoice.id, reason);
@@ -110,7 +126,10 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
   }
 
   Future<void> _undo(InvoiceData invoice) async {
-    final reason = await _reason('Set ${invoice.number} back to open?', 'Undo payment');
+    final reason = await _reason(
+      'Set ${invoice.number} back to open?',
+      'Undo payment',
+    );
     if (reason == null) return;
     await _run(() async {
       await widget.api.undoPayment(invoice.id, reason);
@@ -122,7 +141,9 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
   Widget build(BuildContext context) {
     final i = _invoice;
     return Scaffold(
-      appBar: AppBar(title: Text(i == null ? 'Invoice' : 'Invoice ${i.number}')),
+      appBar: AppBar(
+        title: Text(i == null ? 'Invoice' : 'Invoice ${i.number}'),
+      ),
       body: _error != null && i == null
           ? Center(child: Text(_error!))
           : i == null
@@ -134,13 +155,19 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
   Widget _content(BuildContext context, InvoiceData i) {
     final text = Theme.of(context).textTheme;
     final error = Theme.of(context).colorScheme.error;
+    final currency = CurrencyScope.of(context);
     final receipts = i.receipts;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         Row(
           children: [
-            Expanded(child: Text('${i.number} · ${swissDate(i.date)}', style: text.titleLarge)),
+            Expanded(
+              child: Text(
+                '${i.number} · ${swissDate(i.date)}',
+                style: text.titleLarge,
+              ),
+            ),
             InvoiceStatusChip(i.status),
           ],
         ),
@@ -155,7 +182,11 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
           Text(i.customerLabel),
           for (final line in i.customerAddress) Text(line),
         ] else
-          Text(i.customerLabel, key: const Key('invoice-without-customer'), style: text.labelLarge),
+          Text(
+            i.customerLabel,
+            key: const Key('invoice-without-customer'),
+            style: text.labelLarge,
+          ),
         const Divider(height: 24),
         for (final l in i.lines)
           ListTile(
@@ -168,16 +199,23 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
         const Divider(),
         Row(
           children: [
-            Text('Total CHF', style: text.titleMedium),
+            Text('Total $currency', style: text.titleMedium),
             const Spacer(),
-            Text(i.total, key: const Key('invoice-total'), style: text.titleMedium),
+            Text(
+              i.total,
+              key: const Key('invoice-total'),
+              style: text.titleMedium,
+            ),
           ],
         ),
         if (i.vatEnabled) ...[
           const SizedBox(height: 8),
           Text('VAT no. ${i.vatUid}', style: text.bodySmall),
           for (final v in i.vat)
-            Text('VAT ${v.rate} %: ${v.vat} (net ${v.net})', style: text.bodySmall),
+            Text(
+              'VAT ${v.rate} %: ${v.vat} (net ${v.net})',
+              style: text.bodySmall,
+            ),
         ],
         const SizedBox(height: 16),
         if (i.payment != null)
@@ -205,7 +243,9 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
             padding: const EdgeInsets.only(top: 8),
             child: Text(
               receipt.textOn(withPrinter: receipts.length > 1),
-              key: Key(n == 0 ? 'invoice-receipt-status' : 'invoice-receipt-status-$n'),
+              key: Key(
+                n == 0 ? 'invoice-receipt-status' : 'invoice-receipt-status-$n',
+              ),
               style: receipt.needsAttention ? TextStyle(color: error) : null,
             ),
           ),
@@ -229,7 +269,9 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               key: const Key('invoice-pdf'),
               onPressed: _busy
                   ? null
-                  : () => _run(() async => 'Saved ${await widget.api.downloadPdf(i)}'),
+                  : () => _run(
+                      () async => 'Saved ${await widget.api.downloadPdf(i)}',
+                    ),
               icon: const Icon(Icons.picture_as_pdf),
               label: const Text('Download PDF'),
             ),
@@ -316,10 +358,15 @@ class _PaymentDialogState extends State<_PaymentDialog> {
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
         FilledButton(
           key: const Key('payment-save'),
-          onPressed: _method == null ? null : () => Navigator.pop(context, (_method!, _date)),
+          onPressed: _method == null
+              ? null
+              : () => Navigator.pop(context, (_method!, _date)),
           child: const Text('Save'),
         ),
       ],

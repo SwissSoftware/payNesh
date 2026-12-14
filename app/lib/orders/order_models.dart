@@ -48,8 +48,10 @@ class OrderSummary {
   final String total;
 
   /// "Table 12", the customer's name, both, or "Order 42" for a counter sale.
-  String get title =>
-      [if (tableLabel != null) 'Table $tableLabel', ?customerName].join(' · ').ifEmpty('Order $id');
+  String get title => [
+    if (tableLabel != null) 'Table $tableLabel',
+    ?customerName,
+  ].join(' · ').ifEmpty('Order $id');
 
   /// The state of the order's tickets, ignoring tickets that were reprinted:
   /// failed if any failed, else unclear if any may or may not have printed,
@@ -137,13 +139,15 @@ class TicketData {
   final bool reprinted;
 
   /// Waiting or at the printer, so it cannot be reprinted yet.
-  bool get inProgress => status == TicketStatus.pending || status == TicketStatus.printing;
+  bool get inProgress =>
+      status == TicketStatus.pending || status == TicketStatus.printing;
 
   /// Failed, or unclear and not yet resolved, and not replaced by a reprint:
   /// staff need to act.
   bool get needsAttention =>
       !reprinted &&
-      (status == TicketStatus.failed || (status == TicketStatus.unclear && resolution == null));
+      (status == TicketStatus.failed ||
+          (status == TicketStatus.unclear && resolution == null));
 }
 
 enum LineStatus { sent, cancelled }
@@ -229,7 +233,8 @@ class OrderData {
     voidedBy: json['voidedBy'] as String?,
     voidedAtStation: json['voidedAtStation'] as String?,
     lines: [
-      for (final l in json['lines'] as List) OrderLineData.fromJson(l as Map<String, dynamic>),
+      for (final l in json['lines'] as List)
+        OrderLineData.fromJson(l as Map<String, dynamic>),
     ],
     tickets: [
       for (final t in json['tickets'] as List? ?? const [])
@@ -254,8 +259,10 @@ class OrderData {
   bool get hasCustomer => customerId != null;
 
   /// "Table 12", the customer's name, both, or "Order 42" for a counter sale.
-  String get title =>
-      [if (tableLabel != null) 'Table $tableLabel', ?customerName].join(' · ').ifEmpty('Order $id');
+  String get title => [
+    if (tableLabel != null) 'Table $tableLabel',
+    ?customerName,
+  ].join(' · ').ifEmpty('Order $id');
 
   /// Sent back when voiding, so cancellations made meanwhile are not overlooked.
   final int version;
@@ -269,8 +276,11 @@ class OrderData {
 
 /// "Cancelled by Anna at Station Bar", "Cancelled by Boss", or just
 /// "Cancelled" when unknown.
-String withWhom(String action, String? who, String? station) =>
-    [action, if (who != null) 'by $who', if (station != null) 'at $station'].join(' ');
+String withWhom(String action, String? who, String? station) => [
+  action,
+  if (who != null) 'by $who',
+  if (station != null) 'at $station',
+].join(' ');
 
 /// A line of the order being built on this device. Nothing is stored on the
 /// server until the whole order is sent.
@@ -281,19 +291,27 @@ class DraftLine {
   int qty;
   String? note;
 
-  int get totalRappen => qty * rappen(item.price);
+  int get totalRappen => qty * amountInMinorUnits(item.price);
 
-  Map<String, dynamic> toJson() => {'menuItemId': item.id, 'qty': qty, 'note': note};
+  Map<String, dynamic> toJson() => {
+    'menuItemId': item.id,
+    'qty': qty,
+    'note': note,
+  };
 }
 
 /// "4.50" → 450.
-int rappen(String chf) {
-  final [francs, cents] = chf.contains('.') ? chf.split('.') : [chf, '0'];
-  return int.parse(francs) * 100 + int.parse(cents.padRight(2, '0'));
+int amountInMinorUnits(String amount) {
+  final [wholeUnits, fractionalUnits] = amount.contains('.')
+      ? amount.split('.')
+      : [amount, '0'];
+  return int.parse(wholeUnits) * 100 +
+      int.parse(fractionalUnits.padRight(2, '0'));
 }
 
 /// 450 → "4.50".
-String chf(int rappen) => '${rappen ~/ 100}.${(rappen % 100).toString().padLeft(2, '0')}';
+String formatAmount(int minorUnits) =>
+    '${minorUnits ~/ 100}.${(minorUnits % 100).toString().padLeft(2, '0')}';
 
 extension on String {
   String ifEmpty(String other) => isEmpty ? other : this;

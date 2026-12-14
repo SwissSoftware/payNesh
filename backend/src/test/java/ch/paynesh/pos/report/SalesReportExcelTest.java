@@ -25,6 +25,7 @@ class SalesReportExcelTest extends ReportTestSupport {
 
 	@Test
 	void octoberExportHasSixSheetsWithUsableValues() throws Exception {
+		jdbc.sql("UPDATE installation_settings SET currency = 'USD'").update();
 		byte[] file = mvc.perform(get("/admin/reports/sales.xlsx?from=2026-10-01&to=2026-10-31")
 			.header(HttpHeaders.AUTHORIZATION, bearer(boss)))
 			.andExpect(status().isOk())
@@ -55,13 +56,13 @@ class SalesReportExcelTest extends ReportTestSupport {
 			}
 
 			Sheet overview = wb.getSheet("Übersicht");
-			Row revenue = find(overview, "Umsatz CHF");
+			Row revenue = find(overview, "Umsatz USD");
 			BigDecimal total = BigDecimal.valueOf(revenue.getCell(1).getNumericCellValue());
 			assertThat(sumOfDays.setScale(2, RoundingMode.HALF_UP)).isEqualByComparingTo(total)
 				.isEqualByComparingTo(new BigDecimal((String) JsonPath.read(json, "$.summary.revenue")))
 				.isEqualByComparingTo("530.00");
-			assertThat(find(overview, "Bezahlt mit TWINT CHF").getCell(1).getNumericCellValue()).isEqualTo(50.0);
-			assertThat(find(overview, "MWST 8.1% Steuer CHF").getCell(1).getNumericCellValue()).isEqualTo(8.99);
+			assertThat(find(overview, "Bezahlt mit TWINT USD").getCell(1).getNumericCellValue()).isEqualTo(50.0);
+			assertThat(find(overview, "MWST 8.1% Steuer USD").getCell(1).getNumericCellValue()).isEqualTo(8.99);
 
 			Sheet services = wb.getSheet("Dienstleistungen");
 			assertThat(services.getRow(1).getCell(0).getStringCellValue()).isEqualTo("Facial");

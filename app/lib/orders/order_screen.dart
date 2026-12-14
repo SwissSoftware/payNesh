@@ -7,6 +7,7 @@ import '../customers/customer_api.dart';
 import '../customers/customer_models.dart';
 import '../customers/customer_picker.dart';
 import '../invoices/invoice_api.dart';
+import '../settings/currency_scope.dart';
 import '../menu/menu_api.dart';
 import '../menu/menu_browser.dart';
 import '../menu/menu_models.dart';
@@ -130,7 +131,8 @@ class _OrderScreenState extends State<OrderScreen> with Polling {
   /// Whether the main button also issues the invoice.
   /// Whether the main button also issues the invoice: with a customer (or where one is required). Without
   /// customer, invoicing is the secondary action (change invoices-without-customer, design D6).
-  bool get _invoiceOnSend => widget.invoiceApi != null && (_customerRequired || _customer != null);
+  bool get _invoiceOnSend =>
+      widget.invoiceApi != null && (_customerRequired || _customer != null);
 
   bool get _invoicing => widget.invoiceApi != null;
 
@@ -179,7 +181,8 @@ class _OrderScreenState extends State<OrderScreen> with Polling {
   void _dropHiddenGroup() {
     if (!_favoriteLoaded || !_tablesLoaded) return;
     final selected = _selectedGroupId;
-    if (selected != null && !_shownGroups.any((g) => g.id == selected)) _selectedGroupId = null;
+    if (selected != null && !_shownGroups.any((g) => g.id == selected))
+      _selectedGroupId = null;
   }
 
   /// The tab the picker opens on: the group of a chosen table outside the
@@ -237,8 +240,12 @@ class _OrderScreenState extends State<OrderScreen> with Polling {
     try {
       final menu = await widget.menuApi.load();
       // No table list while tables are off (spec business-features).
-      final tables = widget.tables ? await widget.tablesApi.active() : const <TableData>[];
-      final groups = widget.tables ? await widget.tablesApi.groups() : const <TableGroupData>[];
+      final tables = widget.tables
+          ? await widget.tablesApi.active()
+          : const <TableData>[];
+      final groups = widget.tables
+          ? await widget.tablesApi.groups()
+          : const <TableGroupData>[];
       if (mounted) {
         setState(() {
           _menu = menu;
@@ -276,11 +283,14 @@ class _OrderScreenState extends State<OrderScreen> with Polling {
     _edit(() {
       // Tapping a tile again raises the quantity of its line, unless that line
       // has a note (then it is a different request from the guest).
-      final existing = _lines.where((l) => l.item.id == item.id && l.note == null && l.qty < 99);
+      final existing = _lines.where(
+        (l) => l.item.id == item.id && l.note == null && l.qty < 99,
+      );
       if (existing.isEmpty) {
         _lines.add(DraftLine(item));
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (_linesScroll.hasClients) _linesScroll.jumpTo(_linesScroll.position.maxScrollExtent);
+          if (_linesScroll.hasClients)
+            _linesScroll.jumpTo(_linesScroll.position.maxScrollExtent);
         });
       } else {
         existing.first.qty++;
@@ -303,7 +313,8 @@ class _OrderScreenState extends State<OrderScreen> with Polling {
     if (from != null && _lines.isNotEmpty) {
       final choice = await showDialog<bool>(
         context: context,
-        builder: (context) => _SwitchTableDialog(from: from, to: target, count: _draft.itemCount),
+        builder: (context) =>
+            _SwitchTableDialog(from: from, to: target, count: _draft.itemCount),
       );
       if (choice == null || !mounted) return;
       takeAlong = choice;
@@ -338,7 +349,9 @@ class _OrderScreenState extends State<OrderScreen> with Polling {
       isScrollControlled: true,
       showDragHandle: true,
       useSafeArea: true,
-      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.8),
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+      ),
       builder: (sheetContext) => ValueListenableBuilder(
         valueListenable: _changes,
         builder: (context, _, _) {
@@ -429,7 +442,11 @@ class _OrderScreenState extends State<OrderScreen> with Polling {
     final customer = draft.customer;
     var valid = true;
     if (widget.tables && !_tableLabel.hasMatch(table)) {
-      setState(() => _tableError = table.isEmpty ? 'Choose a table' : '1 to 10 letters or digits');
+      setState(
+        () => _tableError = table.isEmpty
+            ? 'Choose a table'
+            : '1 to 10 letters or digits',
+      );
       valid = false;
       _openPicker();
     }
@@ -467,7 +484,10 @@ class _OrderScreenState extends State<OrderScreen> with Polling {
         return;
       }
       try {
-        final issued = await widget.invoiceApi!.issue(order.id, newIdempotencyKey());
+        final issued = await widget.invoiceApi!.issue(
+          order.id,
+          newIdempotencyKey(),
+        );
         if (!mounted) return;
         final receipt = issued.receipt;
         _message(
@@ -490,7 +510,9 @@ class _OrderScreenState extends State<OrderScreen> with Polling {
       if (!mounted) return;
       final inactive = (e.details['inactiveMenuItemIds'] as List?)?.cast<int>();
       if (inactive != null) {
-        _edit(() => draft.lines.removeWhere((l) => inactive.contains(l.item.id)));
+        _edit(
+          () => draft.lines.removeWhere((l) => inactive.contains(l.item.id)),
+        );
         await poll();
       }
       setState(() {
@@ -687,6 +709,7 @@ class _DraftPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final currency = CurrencyScope.of(context);
     final total = lines.fold(0, (sum, l) => sum + l.totalRappen);
     final count = lines.fold(0, (sum, l) => sum + l.qty);
     final tiles = [
@@ -707,9 +730,15 @@ class _DraftPanel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (customer != null)
-          Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), child: customer),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: customer,
+          ),
         if (tableLine != null)
-          Padding(padding: const EdgeInsets.fromLTRB(8, 4, 8, 0), child: tableLine),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+            child: tableLine,
+          ),
         if (!compact)
           Expanded(
             child: lines.isEmpty
@@ -718,7 +747,9 @@ class _DraftPanel extends StatelessWidget {
           )
         else if (expanded && lines.isNotEmpty)
           ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: maxLinesHeight ?? double.infinity),
+            constraints: BoxConstraints(
+              maxHeight: maxLinesHeight ?? double.infinity,
+            ),
             child: ListView(
               key: const Key('draft-lines'),
               controller: linesScroll,
@@ -743,7 +774,11 @@ class _DraftPanel extends StatelessWidget {
               children: [
                 Text('Total', style: text.titleMedium),
                 const Spacer(),
-                Text('CHF ${chf(total)}', key: const Key('order-total'), style: text.titleLarge),
+                Text(
+                  '$currency ${formatAmount(total)}',
+                  key: const Key('order-total'),
+                  style: text.titleLarge,
+                ),
               ],
             ),
           )
@@ -767,7 +802,11 @@ class _DraftPanel extends StatelessWidget {
                     ),
                   ),
                   Text(' · ', style: text.titleMedium),
-                  Text('CHF ${chf(total)}', key: const Key('order-total'), style: text.titleMedium),
+                  Text(
+                    '$currency ${formatAmount(total)}',
+                    key: const Key('order-total'),
+                    style: text.titleMedium,
+                  ),
                   const Spacer(),
                   Icon(
                     expanded ? Icons.expand_more : Icons.expand_less,
@@ -783,7 +822,9 @@ class _DraftPanel extends StatelessWidget {
             height: compact ? 48 : 52,
             child: FilledButton.icon(
               key: const Key('order-send'),
-              onPressed: !offline && !sending && lines.isNotEmpty ? onSend : null,
+              onPressed: !offline && !sending && lines.isNotEmpty
+                  ? onSend
+                  : null,
               icon: sending
                   ? const SizedBox.square(
                       dimension: 18,
@@ -807,9 +848,13 @@ class _DraftPanel extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: TextButton(
               key: const Key('order-confirm-only'),
-              onPressed: !offline && !sending && lines.isNotEmpty ? onSecondary : null,
+              onPressed: !offline && !sending && lines.isNotEmpty
+                  ? onSecondary
+                  : null,
               child: Text(
-                invoiceOnSend ? '$sendTerm only, invoice later' : '$sendTerm and invoice',
+                invoiceOnSend
+                    ? '$sendTerm only, invoice later'
+                    : '$sendTerm and invoice',
               ),
             ),
           ),
@@ -866,7 +911,9 @@ class _TableLine extends StatelessWidget {
             label,
             key: const Key('table-line-label'),
             style: number.isEmpty
-                ? theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.primary)
+                ? theme.textTheme.titleMedium?.copyWith(
+                    color: theme.colorScheme.primary,
+                  )
                 : theme.textTheme.titleMedium,
           ),
           subtitle: error == null
@@ -928,7 +975,12 @@ class _TableSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       key: const Key('table-sheet'),
-      padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        0,
+        16,
+        16 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -984,7 +1036,11 @@ class _TableSheet extends StatelessWidget {
 /// Asks whether the lines of table [from] go along to table [to] (true) or
 /// stay at [from] (false); dismissing returns null (design D2).
 class _SwitchTableDialog extends StatelessWidget {
-  const _SwitchTableDialog({required this.from, required this.to, required this.count});
+  const _SwitchTableDialog({
+    required this.from,
+    required this.to,
+    required this.count,
+  });
 
   final String from;
   final String to;
@@ -995,7 +1051,9 @@ class _SwitchTableDialog extends StatelessWidget {
     return AlertDialog(
       key: const Key('table-switch'),
       title: Text('Table $from has ${count == 1 ? '1 item' : '$count items'}'),
-      content: Text('Take them along to table $to, or leave them at table $from?'),
+      content: Text(
+        'Take them along to table $to, or leave them at table $from?',
+      ),
       actions: [
         TextButton(
           key: const Key('table-switch-leave'),
@@ -1039,7 +1097,11 @@ class _DraftLineTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final name = Text(line.item.name, maxLines: 2, overflow: TextOverflow.ellipsis);
+    final name = Text(
+      line.item.name,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+    );
     final note = line.note == null ? null : Text(line.note!);
     final qty = Text('${line.qty}', key: Key('line-qty-$index'));
     final buttons = [
@@ -1047,7 +1109,9 @@ class _DraftLineTile extends StatelessWidget {
         key: Key('line-dec-$index'),
         tooltip: 'One less',
         icon: const Icon(Icons.remove_circle_outline),
-        onPressed: enabled && line.qty > 1 ? () => onQty(line, line.qty - 1) : null,
+        onPressed: enabled && line.qty > 1
+            ? () => onQty(line, line.qty - 1)
+            : null,
       ),
       if (dense)
         ConstrainedBox(
@@ -1064,7 +1128,9 @@ class _DraftLineTile extends StatelessWidget {
         key: Key('line-inc-$index'),
         tooltip: 'One more',
         icon: const Icon(Icons.add_circle_outline),
-        onPressed: enabled && line.qty < 99 ? () => onQty(line, line.qty + 1) : null,
+        onPressed: enabled && line.qty < 99
+            ? () => onQty(line, line.qty + 1)
+            : null,
       ),
       IconButton(
         key: Key('line-note-$index'),
@@ -1101,7 +1167,11 @@ class _DraftLineTile extends StatelessWidget {
               ),
               child: note,
             ),
-          Row(mainAxisAlignment: MainAxisAlignment.end, spacing: 4, children: buttons),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            spacing: 4,
+            children: buttons,
+          ),
         ],
       ),
     );
@@ -1146,7 +1216,9 @@ class _CustomerField extends StatelessWidget {
           border: const OutlineInputBorder(),
         ),
         child: Text(
-          customer == null ? 'Choose a customer' : '${customer!.name} (No. ${customer!.number})',
+          customer == null
+              ? 'Choose a customer'
+              : '${customer!.name} (No. ${customer!.number})',
         ),
       ),
     );

@@ -16,6 +16,7 @@ import ch.paynesh.pos.common.Money;
 import ch.paynesh.pos.common.VatRates;
 import ch.paynesh.pos.settings.Feature;
 import ch.paynesh.pos.settings.RequiresFeature;
+import ch.paynesh.pos.settings.SettingsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
@@ -31,9 +32,12 @@ public class ReportController {
 
 	private final SalesReportExcel excel;
 
-	public ReportController(ReportService service, SalesReportExcel excel) {
+	private final SettingsService settings;
+
+	public ReportController(ReportService service, SalesReportExcel excel, SettingsService settings) {
 		this.service = service;
 		this.excel = excel;
+		this.settings = settings;
 	}
 
 	public record SummaryView(String revenue, int invoiceCount, String paid, String open, List<MethodView> byMethod,
@@ -108,7 +112,7 @@ public class ReportController {
 			.contentType(MediaType.parseMediaType(XLSX))
 			.header(HttpHeaders.CONTENT_DISPOSITION,
 					ContentDisposition.attachment().filename(SalesReportExcel.fileName(report)).build().toString())
-			.body(excel.write(report));
+			.body(excel.write(report, settings.get().currency()));
 	}
 
 }
