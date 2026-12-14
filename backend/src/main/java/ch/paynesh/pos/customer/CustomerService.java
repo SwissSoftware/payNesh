@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,7 +41,7 @@ public class CustomerService {
 	}
 
 	public Customer get(long id) {
-		return customers.findById(id).orElseThrow(() -> ApiException.notFound("Customer"));
+		return customers.findById(id).orElseThrow(() -> ApiException.notFound("customer"));
 	}
 
 	public List<Customer> possibleDuplicates(Input in, Long exceptId) {
@@ -60,7 +59,7 @@ public class CustomerService {
 	public Customer update(long id, Input in) {
 		Customer current = lockExisting(id);
 		if (current.anonymized()) {
-			throw ApiException.conflict("This customer was deleted and cannot be edited");
+			throw ApiException.conflict("error.customer.deletedNotEditable");
 		}
 		customers.update(id, fields(in, true), clock.instant());
 		return get(id);
@@ -70,7 +69,7 @@ public class CustomerService {
 	public Customer setActive(long id, boolean active) {
 		Customer current = lockExisting(id);
 		if (current.anonymized() && active) {
-			throw ApiException.conflict("This customer was deleted and cannot be reactivated");
+			throw ApiException.conflict("error.customer.deletedNotReactivatable");
 		}
 		customers.setActive(id, active, clock.instant());
 		return get(id);
@@ -114,11 +113,11 @@ public class CustomerService {
 	}
 
 	private Customer lockExisting(long id) {
-		return customers.lock(id).orElseThrow(() -> ApiException.notFound("Customer"));
+		return customers.lock(id).orElseThrow(() -> ApiException.notFound("customer"));
 	}
 
 	private static CustomerRepository.Fields fields(Input in, boolean validate) {
-		Map<String, String> errors = new LinkedHashMap<>();
+		Map<String, ApiException.Text> errors = new LinkedHashMap<>();
 		String first = text(in.firstName(), "firstName", 60, errors);
 		String last = text(in.lastName(), "lastName", 60, errors);
 		String phone = text(in.phone(), "phone", 30, errors);
@@ -128,21 +127,21 @@ public class CustomerService {
 		String city = text(in.city(), "city", 60, errors);
 		String note = text(in.note(), "note", 500, errors);
 		if (first == null && last == null) {
-			errors.putIfAbsent("lastName", "First name or last name is required");
+			errors.putIfAbsent("lastName", new ApiException.Text("validation.customer.nameRequired"));
 		}
 		if (email != null && !EMAIL.matcher(email).matches()) {
-			errors.putIfAbsent("email", "Not a valid email address");
+			errors.putIfAbsent("email", new ApiException.Text("validation.email.invalid"));
 		}
 		if (validate && !errors.isEmpty()) {
-			throw new ApiException(HttpStatus.BAD_REQUEST, "Validation failed", errors);
+			throw ApiException.validation(errors);
 		}
 		return new CustomerRepository.Fields(first, last, phone, email, street, postalCode, city, note);
 	}
 
-	private static String text(String value, String field, int max, Map<String, String> errors) {
+	private static String text(String value, String field, int max, Map<String, ApiException.Text> errors) {
 		String v = value == null || value.isBlank() ? null : value.trim();
 		if (v != null && v.length() > max) {
-			errors.put(field, "At most " + max + " characters");
+			errors.put(field, new ApiException.Text("validation.maxLength", max));
 		}
 		return v;
 	}

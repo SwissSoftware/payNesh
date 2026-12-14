@@ -75,7 +75,7 @@ class SalesReportTest extends ReportTestSupport {
 	@Test
 	void rangeOfMoreThan366DaysIsRejected() throws Exception {
 		report(boss, "?from=2025-01-01&to=2026-02-04").andExpect(status().isBadRequest())
-			.andExpect(jsonPath("$.errors.to").value("The period must be at most 366 days"));
+			.andExpect(jsonPath("$.errors.to").value("Der Zeitraum darf höchstens 366 Tage umfassen"));
 		report(boss, "?from=2026-10-31&to=2026-10-01").andExpect(status().isBadRequest());
 	}
 

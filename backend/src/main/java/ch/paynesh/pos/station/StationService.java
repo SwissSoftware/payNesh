@@ -71,7 +71,7 @@ public class StationService {
 	/** Rejects printers the station is not assigned to (spec staff-access, "Station limited to its printers"). */
 	public void requireAssigned(AuthenticatedStaff station, long printerId) {
 		if (!shows(station, printerId)) {
-			throw new ApiException(HttpStatus.FORBIDDEN, "This station does not show that printer");
+			throw ApiException.of(HttpStatus.FORBIDDEN, "error.station.printerNotShown");
 		}
 	}
 

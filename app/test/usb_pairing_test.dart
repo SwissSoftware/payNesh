@@ -4,6 +4,7 @@ import 'package:paynesh_pos/admin/printers_api.dart';
 import 'package:paynesh_pos/admin/printers_screen.dart';
 import 'package:paynesh_pos/api/api_client.dart';
 import 'package:paynesh_pos/auth/token_store.dart';
+import 'package:paynesh_pos/l10n/app_localizations.dart';
 import 'package:paynesh_pos/bridge/bridge_store.dart';
 
 import 'support/fake_backend.dart';
@@ -29,6 +30,8 @@ void main() {
   Future<void> show(WidgetTester tester, FakeUsbPort port) async {
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: PrintersScreen(
           api: PrintersApi(
             ApiClient(baseUrl: 'http://backend', tokenStore: InMemoryTokenStore()..token = 't', httpClient: backend.client),

@@ -125,7 +125,7 @@ class ReceiptPrintingTest extends InvoiceTestSupport {
 		counter.paperEnd(true);
 		long invoice = issued(confirm(laura, line(facial, 1)));
 		as(staff, post("/invoices/" + invoice + "/receipt")).andExpect(status().isConflict())
-			.andExpect(jsonPath("$.detail").value("The receipt is still being printed"));
+			.andExpect(jsonPath("$.detail").value("Die Quittung wird noch gedruckt"));
 	}
 
 	@Test

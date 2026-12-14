@@ -12,6 +12,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import ch.paynesh.pos.common.ApiException;
+import ch.paynesh.pos.settings.Language;
+import ch.paynesh.pos.support.TestTexts;
 import ch.paynesh.pos.printing.DiscoveryNetwork.Target;
 
 /**
@@ -39,7 +41,7 @@ class DiscoveryNetworkTest {
 	@ValueSource(strings = { "8.8.8.8", "172.32.0.1", "192.169.1.1", "300.1.1.1", "fe80::1" })
 	void anUnknownDeviceNetworkAsksForTheNetwork(String client) {
 		assertThatThrownBy(() -> resolve(null, null, client)).isInstanceOfSatisfying(ApiException.class,
-				e -> assertThat(e.fieldErrors().get("network")).isEqualTo(DiscoveryNetwork.UNKNOWN));
+				e -> assertThat(e.fieldErrors().get("network").key()).isEqualTo(DiscoveryNetwork.UNKNOWN));
 	}
 
 	@ParameterizedTest
@@ -47,7 +49,7 @@ class DiscoveryNetworkTest {
 			"10.0.0.1.5" })
 	void anEnteredNetworkOrAddressMustBePrivate(String given) {
 		assertThatThrownBy(() -> resolve(given, "192.168.1.23", null)).isInstanceOfSatisfying(ApiException.class,
-				e -> assertThat(e.fieldErrors().get("network")).isEqualTo(DiscoveryNetwork.INVALID)
+				e -> assertThat(TestTexts.texts().current(e.fieldErrors().get("network").key()))
 					.contains("private network"));
 	}
 
@@ -80,8 +82,8 @@ class DiscoveryNetworkTest {
 	void withSeveralServerNetworksTheAdminChooses() {
 		assertThatThrownBy(() -> DiscoveryNetwork.resolve(null, null, "127.0.0.1", () -> List.of("192.168.1", "10.0.5")))
 			.isInstanceOfSatisfying(ApiException.class, e -> {
-				assertThat(e.fieldErrors().get("network"))
-					.isEqualTo("Enter the network to search, e.g. 192.168.1 or 10.0.5");
+				assertThat(TestTexts.texts().get(Language.EN, e.fieldErrors().get("network")))
+					.isEqualTo("Enter the network to search, e.g. 192.168.1 / 10.0.5");
 				assertThat(e.properties()).containsEntry("networks", List.of("192.168.1", "10.0.5"));
 			});
 	}
@@ -90,7 +92,7 @@ class DiscoveryNetworkTest {
 	void withoutServerNetworkTheAdminIsAsked() {
 		assertThatThrownBy(() -> DiscoveryNetwork.resolve(null, null, "127.0.0.1", List::of))
 			.isInstanceOfSatisfying(ApiException.class,
-					e -> assertThat(e.fieldErrors().get("network")).isEqualTo(DiscoveryNetwork.UNKNOWN));
+					e -> assertThat(e.fieldErrors().get("network").key()).isEqualTo(DiscoveryNetwork.UNKNOWN));
 	}
 
 }

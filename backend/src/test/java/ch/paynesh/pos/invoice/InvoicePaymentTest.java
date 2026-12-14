@@ -44,26 +44,26 @@ class InvoicePaymentTest extends InvoiceTestSupport {
 	@Test
 	void futureDateIsRejected() throws Exception {
 		pay(staff, json("method", "cash", "paidOn", "2026-11-14")).andExpect(status().isBadRequest())
-			.andExpect(jsonPath("$.errors.paidOn").value("The payment date must not be in the future"));
+			.andExpect(jsonPath("$.errors.paidOn").value("Das Zahlungsdatum darf nicht in der Zukunft liegen"));
 	}
 
 	@Test
 	void dateBeforeTheInvoiceIsRejected() throws Exception {
 		pay(staff, json("method", "cash", "paidOn", "2026-11-12")).andExpect(status().isBadRequest())
-			.andExpect(jsonPath("$.errors.paidOn").value("The payment date must not be before the invoice date"));
+			.andExpect(jsonPath("$.errors.paidOn").value("Das Zahlungsdatum darf nicht vor dem Rechnungsdatum liegen"));
 	}
 
 	@Test
 	void unknownMethodIsRejected() throws Exception {
 		pay(staff, json("method", "bitcoin")).andExpect(status().isBadRequest())
-			.andExpect(jsonPath("$.errors.method").value("Method must be cash, card, twint, or bank_transfer"));
+			.andExpect(jsonPath("$.errors.method").value("Die Zahlungsart muss cash, card, twint oder bank_transfer sein"));
 	}
 
 	@Test
 	void cancelledInvoiceCannotBePaid() throws Exception {
 		postJson(boss, "/admin/invoices/" + invoice + "/cancel", json("reason", "wrong")).andExpect(status().isOk());
 		pay(staff, json("method", "cash")).andExpect(status().isConflict())
-			.andExpect(jsonPath("$.detail").value("A cancelled invoice cannot be paid"));
+			.andExpect(jsonPath("$.detail").value("Eine stornierte Rechnung kann nicht bezahlt werden"));
 	}
 
 	@Test

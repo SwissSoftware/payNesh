@@ -19,8 +19,14 @@ As admin, open **Settings** and tap under **Business template**:
 
 An event can switch on **Invoices** and **Sales report** under **Features** as well, also without **Customers**.
 
-Both templates name waiters **Waiter**, menu items **Menu**, and sending **Send**. Installations that ran in event
-mode before this version start with the Event template.
+Both templates name waiters **Waiter**, menu items **Menu**, and sending **Send** in English (German: *Kellner*,
+*Menü*, *Senden*). Installations that ran in event mode before this version start with the Event template.
+
+## Language
+
+Under **Settings → Business details → Language** an admin picks the language of the apps and of the kitchen and bar
+tickets (German by default). Set it before the event: tickets keep the language they were printed in, also when
+reprinted. Details in [operations.md](operations.md), *Language*.
 
 ## Logo on tickets (optional)
 

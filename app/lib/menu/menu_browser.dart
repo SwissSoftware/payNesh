@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/language.dart';
 import '../settings/currency_scope.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -132,7 +133,7 @@ class _MenuBrowserState extends State<MenuBrowser> {
   Widget build(BuildContext context) {
     final categories = widget.categories;
     if (categories.isEmpty) {
-      return const Center(child: Text('The menu is empty.'));
+      return Center(child: Text(context.l10n.menuEmpty));
     }
     final selected = categories.where((c) => c.id == _categoryId).toList();
     final shown = selected.isEmpty ? categories : selected;
@@ -170,7 +171,7 @@ class _MenuBrowserState extends State<MenuBrowser> {
                   padding: const EdgeInsets.fromLTRB(_padding, 0, 4, 0),
                   child: Row(
                     children: [
-                      _chip('All', null),
+                      _chip(context.l10n.menuAll, null),
                       for (final c in categories) _chip(c.name, c.id),
                     ],
                   ),
@@ -179,13 +180,13 @@ class _MenuBrowserState extends State<MenuBrowser> {
               PopupMenuButton<int>(
                 key: const Key('menu-columns-selector'),
                 icon: const Icon(Icons.grid_view),
-                tooltip: 'Products per row',
+                tooltip: context.l10n.menuProductsPerRow,
                 initialValue: _productsPerRow ?? 0,
                 onSelected: (value) =>
                     _selectProductsPerRow(value == 0 ? null : value),
                 itemBuilder: (context) => [
                   for (final (label, value) in [
-                    ('Auto', 0),
+                    (context.l10n.menuAuto, 0),
                     ('1', 1),
                     ('2', 2),
                     ('3', 3),
@@ -358,7 +359,7 @@ class MenuTile extends StatelessWidget {
         : '$currency ${item.price}';
     final duration = item.durationMin == null
         ? null
-        : '${item.durationMin} min';
+        : context.l10n.menuDuration('${item.durationMin}');
     // Image tiles on the order screen show only the duration, if any.
     final priceText = forOrdering && !compact
         ? duration

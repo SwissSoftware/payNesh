@@ -11,15 +11,15 @@ import com.fasterxml.jackson.annotation.JsonValue;
  */
 public enum Feature {
 
-	TABLES("tables", "Tables are switched off", null),
+	TABLES("tables", "error.feature.off.tables", null),
 
-	STATIONS("stations", "Stations are switched off", null),
+	STATIONS("stations", "error.feature.off.stations", null),
 
-	CUSTOMERS("customers", "Customers are switched off", null),
+	CUSTOMERS("customers", "error.feature.off.customers", null),
 
-	INVOICES("invoices", "Invoices are switched off", null),
+	INVOICES("invoices", "error.feature.off.invoices", null),
 
-	SALES_REPORT("sales-report", "The sales report is switched off", INVOICES);
+	SALES_REPORT("sales-report", "error.feature.off.salesReport", INVOICES);
 
 	private final String key;
 
@@ -39,7 +39,10 @@ public enum Feature {
 		return key;
 	}
 
-	/** What a request for this feature is told while it is off (spec business-features, "Functions follow ..."). */
+	/**
+	 * The message key of what a request for this feature is told while it is off (spec business-features, "Functions
+	 * follow ...").
+	 */
 	public String offMessage() {
 		return offMessage;
 	}

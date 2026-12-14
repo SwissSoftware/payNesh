@@ -221,7 +221,7 @@ class UpgradeMigrationTest {
 				    || feature_invoices || ':' || feature_sales_report FROM installation_settings"""))
 			.isEqualTo("event:true:true:false:false:false");
 		assertThat(one("SELECT term_waiter || '/' || term_items || '/' || term_send FROM installation_settings"))
-			.isEqualTo("Waiter/Menu/Send");
+			.isEqualTo("Kellner/Menü/Senden");
 		assertThat(one("SELECT table_label FROM orders")).isEqualTo("12");
 		assertThat(rows("SELECT number FROM dining_table")).containsExactly("12");
 		jdbc.sql("DROP SCHEMA " + SCHEMA + " CASCADE").update();
@@ -249,7 +249,7 @@ class UpgradeMigrationTest {
 				    || feature_invoices || ':' || feature_sales_report FROM installation_settings"""))
 			.isEqualTo("salon:false:false:true:true:true");
 		assertThat(one("SELECT term_waiter || '/' || term_items || '/' || term_send FROM installation_settings"))
-			.isEqualTo("Staff/Services/Confirm");
+			.isEqualTo("Mitarbeiter/Leistungen/Bestätigen");
 		assertThat(one("SELECT business_name FROM installation_settings")).isEqualTo("Aurora");
 		assertThat(one("SELECT customer_id::text FROM orders")).isEqualTo("1");
 		// Counter sales and table orders with a customer are now possible (design D3).
@@ -355,6 +355,70 @@ class UpgradeMigrationTest {
 			.isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
 		jdbc.sql("SET search_path TO public").update();
 		in(SCHEMA, "INSERT INTO printer (name, address, connection) VALUES ('Counter', NULL, 'usb');");
+		jdbc.sql("DROP SCHEMA " + SCHEMA + " CASCADE").update();
+	}
+
+	/** Change add-multilanguage-support, design D6: restaurant with English default terms becomes German. */
+	@Test
+	void languageMigrationMovesRestaurantDefaultTermsToGermanAndKeepsInvoicesGerman() {
+		jdbc.sql("DROP SCHEMA IF EXISTS " + SCHEMA + " CASCADE").update();
+		flyway("24").migrate();
+		in(SCHEMA, """
+				UPDATE installation_settings SET template = 'restaurant', feature_tables = TRUE, feature_stations = TRUE,
+				    feature_customers = TRUE, feature_invoices = TRUE, feature_sales_report = TRUE,
+				    term_waiter = 'Waiter', term_items = 'Menu', term_send = 'Send';
+				INSERT INTO staff (id, username, display_name, role, pin_hash) OVERRIDING SYSTEM VALUE
+				    VALUES (1, 'anna', 'Anna', 'waiter', 'h');
+				INSERT INTO orders (id, sent_by, sent_at) OVERRIDING SYSTEM VALUE VALUES (1, 1, now());
+				INSERT INTO invoice (number, year, seq, order_id, customer_id, invoice_date, issued_at, issued_by,
+				                     business, customer, vat_enabled, total_rappen)
+				    VALUES ('2026-0001', 2026, 1, 1, NULL, DATE '2026-11-27', now(), 1, '{}', NULL, false, 900);
+				""");
+
+		assertThat(flyway(null).migrate().success).isTrue();
+
+		assertThat(one("SELECT language FROM installation_settings")).isEqualTo("de");
+		assertThat(one("SELECT term_waiter || '/' || term_items || '/' || term_send FROM installation_settings"))
+			.isEqualTo("Kellner/Menü/Senden");
+		assertThat(one("SELECT language FROM invoice")).isEqualTo("de");
+		org.assertj.core.api.Assertions
+			.assertThatThrownBy(() -> in(SCHEMA, "UPDATE installation_settings SET language = 'pt';"))
+			.isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+		jdbc.sql("SET search_path TO public").update();
+		jdbc.sql("DROP SCHEMA " + SCHEMA + " CASCADE").update();
+	}
+
+	/** Design D6: a salon keeps a renamed term and gets the German defaults for the others. */
+	@Test
+	void languageMigrationKeepsRenamedSalonTerm() {
+		jdbc.sql("DROP SCHEMA IF EXISTS " + SCHEMA + " CASCADE").update();
+		flyway("24").migrate();
+		in(SCHEMA, """
+				UPDATE installation_settings SET template = 'salon', feature_customers = TRUE, feature_invoices = TRUE,
+				    term_waiter = 'Staff', term_items = 'Behandlungen', term_send = 'Confirm';
+				""");
+
+		assertThat(flyway(null).migrate().success).isTrue();
+
+		assertThat(one("SELECT term_waiter || '/' || term_items || '/' || term_send FROM installation_settings"))
+			.isEqualTo("Mitarbeiter/Behandlungen/Bestätigen");
+		jdbc.sql("DROP SCHEMA " + SCHEMA + " CASCADE").update();
+	}
+
+	/** Design D6: a custom installation is compared with the Event/Restaurant defaults. */
+	@Test
+	void languageMigrationTreatsCustomLikeEvent() {
+		jdbc.sql("DROP SCHEMA IF EXISTS " + SCHEMA + " CASCADE").update();
+		flyway("24").migrate();
+		in(SCHEMA, """
+				UPDATE installation_settings SET template = 'custom', term_waiter = 'Server', term_items = 'Menu',
+				    term_send = 'Send';
+				""");
+
+		assertThat(flyway(null).migrate().success).isTrue();
+
+		assertThat(one("SELECT term_waiter || '/' || term_items || '/' || term_send FROM installation_settings"))
+			.isEqualTo("Server/Menü/Senden");
 		jdbc.sql("DROP SCHEMA " + SCHEMA + " CASCADE").update();
 	}
 

@@ -30,6 +30,10 @@ class FakeStaff {
 class FakeBackend {
   /// Answered by `GET /installation`; [suspended] answers 503 instead.
   String businessName = 'Restaurant Bären';
+
+  /// The business language in `GET /installation` (change
+  /// add-multilanguage-support); the settings carry their own.
+  String language = 'en';
   bool suspended = false;
 
   /// False for a hosted installation (change cloud-hosting, design D5).
@@ -1121,7 +1125,7 @@ class FakeBackend {
     // Business name for the app's code check (change cloud-hosting).
     if (r.method == 'GET' && path == '/installation') {
       if (suspended) return _problem(503, 'Not available');
-      return _json(200, {'businessName': businessName});
+      return _json(200, {'businessName': businessName, 'language': language});
     }
 
     if (r.method == 'POST' && path == '/auth/login') {

@@ -40,6 +40,8 @@ abstract class ReportTestSupport extends IntegrationTest {
 	void setUpData() throws Exception {
 		boss = adminToken();
 		staff = waiterToken();
+		// The Excel export is checked in German, the language existing installations keep.
+		setLanguage(ch.paynesh.pos.settings.Language.DE);
 		settingsService.applyTemplate(Template.SALON);
 		staffId = staffRepository.findByUsername("anna").orElseThrow().id();
 		long category = jdbc.sql("INSERT INTO category (name) VALUES ('Face') RETURNING id").query(Long.class).single();

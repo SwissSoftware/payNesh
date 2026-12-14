@@ -14,9 +14,9 @@ import ch.paynesh.pos.common.ApiException;
 @Component
 public class DirectPrinting {
 
-	static final String TEST_PRINT_OFF = "Printing needs a device in the restaurant";
+	static final String TEST_PRINT_OFF = "error.directPrinting.testPrintOff";
 
-	static final String SEARCH_OFF = "Searching for printers is only available on a device in the restaurant";
+	static final String SEARCH_OFF = "error.directPrinting.searchOff";
 
 	private final boolean enabled;
 
@@ -28,10 +28,10 @@ public class DirectPrinting {
 		return enabled;
 	}
 
-	/** Rejects the request with 409 and {@code message} while direct printing is off. */
-	void require(String message) {
+	/** Rejects the request with 409 and the message {@code key} while direct printing is off. */
+	void require(String key) {
 		if (!enabled) {
-			throw ApiException.conflict(message);
+			throw ApiException.conflict(key);
 		}
 	}
 

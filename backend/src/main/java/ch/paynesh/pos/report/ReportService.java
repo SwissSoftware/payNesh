@@ -55,10 +55,10 @@ public class ReportService {
 		LocalDate start = from != null ? from : (to != null ? to.withDayOfMonth(1) : today.withDayOfMonth(1));
 		LocalDate end = to != null ? to : start.withDayOfMonth(start.lengthOfMonth());
 		if (end.isBefore(start)) {
-			throw ApiException.validation("to", "The end date must not be before the start date");
+			throw ApiException.validation("to", "validation.period.endBeforeStart");
 		}
 		if (ChronoUnit.DAYS.between(start, end) + 1 > MAX_DAYS) {
-			throw ApiException.validation("to", "The period must be at most " + MAX_DAYS + " days");
+			throw ApiException.validation("to", "validation.period.tooLong", MAX_DAYS);
 		}
 		var days = days(start, end);
 		long revenue = days.stream().mapToLong(SalesReport.Day::revenueRappen).sum();

@@ -6,6 +6,7 @@ import 'package:paynesh_pos/auth/session.dart';
 import 'package:paynesh_pos/auth/token_store.dart';
 import 'package:paynesh_pos/bridge/bridge_screen.dart';
 import 'package:paynesh_pos/bridge/bridge_store.dart';
+import 'package:paynesh_pos/l10n/language_controller.dart';
 import 'package:paynesh_pos/main.dart';
 import 'package:paynesh_pos/station/station_devices.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -37,7 +38,8 @@ class FakeStationDevices implements AlertSound, KeepAwake {
 class AppHarness {
   /// Starts with empty device storage (favorite table groups); it survives
   /// [start] being called again, like an app restart.
-  AppHarness(this.tester, {this.bridgeClient}) {
+  AppHarness(this.tester, {this.bridgeClient, List<Locale> deviceLocales = const [Locale('en')]})
+      : language = LanguageController(deviceLocales: deviceLocales) {
     SharedPreferences.setMockInitialValues({});
   }
 
@@ -46,6 +48,10 @@ class AppHarness {
   final backend = FakeBackend();
   final tokens = InMemoryTokenStore();
   final station = FakeStationDevices();
+
+  /// The app language; the device language is English unless a test says
+  /// otherwise (change add-multilanguage-support).
+  final LanguageController language;
 
   /// The device's bridge tokens and USB printers (change add-escpos-printers).
   final bridgeStore = InMemoryBridgeStore();
@@ -62,6 +68,7 @@ class AppHarness {
       session: session,
       stationDevices: station.devices,
       bridge: BridgeSetup(store: bridgeStore, port: usbPort, httpClient: bridgeClient ?? backend.client),
+      language: language,
     ));
     await session.restore();
     await tester.pumpAndSettle();

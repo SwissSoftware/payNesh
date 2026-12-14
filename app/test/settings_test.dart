@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:paynesh_pos/admin/menu_admin_api.dart';
 import 'package:paynesh_pos/api/api_client.dart';
 import 'package:paynesh_pos/auth/token_store.dart';
+import 'package:paynesh_pos/l10n/language.dart';
 import 'package:paynesh_pos/settings/settings_api.dart';
 import 'package:paynesh_pos/settings/settings_controller.dart';
 import 'package:paynesh_pos/settings/settings_models.dart';
@@ -38,6 +39,8 @@ Future<FakeBackend> pumpLogoSettings(
   String template = 'event',
   ImagePicker? picker,
   bool currencyChangeAllowed = true,
+  bool isAdmin = true,
+  String language = 'en',
 }) async {
   tester.view.physicalSize = const Size(1400, 4000);
   tester.view.devicePixelRatio = 1;
@@ -46,16 +49,20 @@ Future<FakeBackend> pumpLogoSettings(
   backend.salon.settings = {
     ...backend.salon.settings,
     'currencyChangeAllowed': currencyChangeAllowed,
+    'language': language,
   };
   final controller = SettingsController(api);
   await controller.load();
   await tester.pumpWidget(
     MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
         body: SettingsScreen(
           api: api,
           controller: controller,
           pickImage: picker ?? () async => null,
+          isAdmin: isAdmin,
         ),
       ),
     ),
@@ -592,7 +599,8 @@ void main() {
       find.byKey(const Key('settings-businessName')),
       'Festival',
     );
-    await scrollTo(tester, const Key('settings-currency'));
+    // The currency sits above the business details.
+    await scrollTo(tester, const Key('settings-currency'), up: true);
     await tester.tap(find.byKey(const Key('settings-currency')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('currency-search')), 'USD');
@@ -649,5 +657,54 @@ void main() {
     expect(find.byType(SettingsScreen), findsOneWidget);
     expectMinFontSize(tester, 14);
     expect(tester.takeException(), isNull);
+  });
+
+  // Change add-multilanguage-support, task 6.5.
+  group('business language', () {
+    testWidgets('admin picks French, saves, and settings switch to French', (
+      tester,
+    ) async {
+      final app = await start(tester, user: 'boss', template: 'salon');
+      await openSettings(tester);
+      await scrollTo(tester, const Key('language-picker'));
+      await tester.tap(find.byKey(const Key('language-picker')));
+      await tester.pumpAndSettle();
+      // Names stay in their own language.
+      expect(find.text('Deutsch'), findsWidgets);
+      await tester.tap(find.byKey(const Key('language-fr')).last);
+      await tester.pumpAndSettle();
+      await scrollTo(tester, const Key('settings-save'));
+      await tester.tap(find.byKey(const Key('settings-save')));
+      await tester.pumpAndSettle();
+
+      expect(app.backend.salon.lastSettingsBody?['language'], 'fr');
+      expect(app.backend.salon.settings['language'], 'fr');
+      expect(find.text('Paramètres enregistrés'), findsOneWidget);
+      await scrollTo(tester, const Key('settings-street'), up: true);
+      expect(find.text('Rue'), findsOneWidget);
+      expect(find.text('Street'), findsNothing);
+    });
+
+    testWidgets('without a change the current language is sent again', (
+      tester,
+    ) async {
+      final backend = await pumpLogoSettings(tester, language: 'de');
+      await tester.tap(find.byKey(const Key('settings-save')));
+      await tester.pumpAndSettle();
+      expect(backend.salon.lastSettingsBody?['language'], 'de');
+    });
+
+    testWidgets('a waiter sees the language without a picker', (tester) async {
+      await pumpLogoSettings(tester, isAdmin: false, language: 'fr');
+      expect(find.byKey(const Key('language-picker')), findsNothing);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('language-current'))).data,
+        'Français',
+      );
+      expect(
+        find.text('Only an admin can change the language.'),
+        findsOneWidget,
+      );
+    });
   });
 }

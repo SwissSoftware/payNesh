@@ -20,14 +20,21 @@ import jakarta.servlet.http.HttpServletRequest;
 @RestController
 public class ProblemErrorController implements ErrorController {
 
+	private final Texts texts;
+
+	public ProblemErrorController(Texts texts) {
+		this.texts = texts;
+	}
+
 	@RequestMapping("${server.error.path:${error.path:/error}}")
 	ResponseEntity<ProblemDetail> error(HttpServletRequest request) {
 		if (request.getDispatcherType() != DispatcherType.ERROR) {
-			return problem(HttpStatus.NOT_FOUND, HttpStatus.NOT_FOUND.getReasonPhrase());
+			return problem(HttpStatus.NOT_FOUND, texts.current("error.http.notFound"));
 		}
 		HttpStatus status = request.getAttribute(RequestDispatcher.ERROR_STATUS_CODE) instanceof Integer code
 				&& HttpStatus.resolve(code) != null ? HttpStatus.resolve(code) : HttpStatus.INTERNAL_SERVER_ERROR;
-		return problem(status, status.is5xxServerError() ? "Unexpected server error" : status.getReasonPhrase());
+		return problem(status, status.is5xxServerError() ? texts.current("error.unexpected")
+				: status == HttpStatus.NOT_FOUND ? texts.current("error.http.notFound") : status.getReasonPhrase());
 	}
 
 	private static ResponseEntity<ProblemDetail> problem(HttpStatus status, String detail) {

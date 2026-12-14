@@ -9,7 +9,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 /**
- * The business name without login, so the app can confirm a business code before connecting (spec
+ * The business name and language without login, so the app can confirm a business code before connecting (spec
  * hosted-installations, "Business name for the app"; change cloud-hosting, design D6). Answers nothing else.
  */
 @RestController
@@ -25,17 +25,19 @@ public class InstallationController {
 		this.businessCode = businessCode;
 	}
 
-	public record InstallationView(String businessName) {
+	/** {@code language} lets the app show the login screen in the business language (design D8). */
+	public record InstallationView(String businessName, Language language) {
 	}
 
 	@GetMapping("/installation")
 	@SecurityRequirements
-	@Operation(summary = "The business name of this installation, without login",
+	@Operation(summary = "The business name and language of this installation, without login",
 			description = "The business name from the settings; while none is set, the business code of a hosted "
-					+ "installation, else an empty string.")
+					+ "installation, else an empty string. The language is the business language (en, de, fr, it, es).")
 	public InstallationView installation() {
-		String name = settings.get().businessName();
-		return new InstallationView(name != null && !name.isBlank() ? name : businessCode);
+		Settings s = settings.get();
+		String name = s.businessName();
+		return new InstallationView(name != null && !name.isBlank() ? name : businessCode, s.language());
 	}
 
 }

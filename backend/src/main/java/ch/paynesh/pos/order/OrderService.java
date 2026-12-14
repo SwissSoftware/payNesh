@@ -87,7 +87,7 @@ public class OrderService {
 	}
 
 	public OrderDetail detail(long orderId) {
-		Order order = orders.find(orderId).orElseThrow(() -> ApiException.notFound("Order"));
+		Order order = orders.find(orderId).orElseThrow(() -> ApiException.notFound("order"));
 		return new OrderDetail(order, orders.findLines(orderId), printJobs.findByOrder(orderId),
 				orders.shownInvoice(orderId).orElse(null));
 	}
@@ -113,30 +113,30 @@ public class OrderService {
 		String label = null;
 		if (tables) {
 			if (!hasLabel) {
-				throw ApiException.validation("tableLabel", "Table is required");
+				throw ApiException.validation("tableLabel", "validation.table.required");
 			}
-			label = TableLabels.normalize(tableLabel, "tableLabel", "Table");
+			label = TableLabels.normalize(tableLabel, "tableLabel", "validation.tableLabel.invalid");
 		}
 		else if (hasLabel) {
-			throw ApiException.validation("tableLabel", "Tables are switched off, so orders have no table");
+			throw ApiException.validation("tableLabel", "validation.table.featureOff");
 		}
 		Customer customer = null;
 		if (!withCustomers && customerId != null) {
-			throw ApiException.validation("customerId", "Customers are switched off, so orders have no customer");
+			throw ApiException.validation("customerId", "validation.customer.featureOff");
 		}
 		if (withCustomers && !tables && customerId == null) {
-			throw ApiException.validation("customerId", "Customer is required");
+			throw ApiException.validation("customerId", "validation.customer.required");
 		}
 		if (customerId != null) {
 			customer = customers.lockForOrder(customerId)
-				.orElseThrow(() -> ApiException.validation("customerId", "Customer does not exist"));
+				.orElseThrow(() -> ApiException.validation("customerId", "validation.customer.unknown"));
 			if (!customer.active()) {
-				throw ApiException.conflict(customer.displayName() + " is no longer active")
+				throw ApiException.conflict("error.customer.inactive", customer.displayName())
 					.with("inactiveCustomerId", customer.id());
 			}
 		}
 		if (lines == null || lines.isEmpty()) {
-			throw ApiException.validation("lines", "The order has no lines");
+			throw ApiException.validation("lines", "validation.order.noLines");
 		}
 		Map<Long, MenuItem> items = new HashMap<>();
 		List<MenuItem> inactive = new ArrayList<>();
@@ -157,14 +157,13 @@ public class OrderService {
 			}
 		}
 		if (!inactive.isEmpty() || !deleted.isEmpty()) {
-			List<String> parts = new ArrayList<>(inactive.stream().map(MenuItem::name).toList());
-			if (!deleted.isEmpty()) {
-				parts.add(inactive.isEmpty() ? "Deleted items" : "deleted items");
-			}
+			String names = String.join(", ", inactive.stream().map(MenuItem::name).toList());
 			List<Long> ids = new ArrayList<>(inactive.stream().map(MenuItem::id).toList());
 			ids.addAll(deleted);
-			throw ApiException.conflict(String.join(", ", parts) + " no longer available")
-				.with("inactiveMenuItemIds", ids);
+			ApiException ex = deleted.isEmpty() ? ApiException.conflict("error.order.itemsUnavailable", names)
+					: inactive.isEmpty() ? ApiException.conflict("error.order.deletedItemsUnavailable")
+							: ApiException.conflict("error.order.itemsAndDeletedUnavailable", names);
+			throw ex.with("inactiveMenuItemIds", ids);
 		}
 		long orderId = orders.insertSent(label, customer == null ? null : customer.id(), staff.id(), clock.instant());
 		for (NewLine line : lines) {
@@ -187,9 +186,9 @@ public class OrderService {
 	@Transactional
 	public OrderDetail cancelLine(long orderId, long lineId, String reason, long staffId, Long stationId) {
 		Order order = lockSent(orderId);
-		OrderLine line = orders.findLine(orderId, lineId).orElseThrow(() -> ApiException.notFound("Order line"));
+		OrderLine line = orders.findLine(orderId, lineId).orElseThrow(() -> ApiException.notFound("orderLine"));
 		if (line.status() == LineStatus.CANCELLED) {
-			throw ApiException.conflict("The line is already cancelled");
+			throw ApiException.conflict("error.orderLine.alreadyCancelled");
 		}
 		orders.cancelLine(lineId, reason.trim(), staffId, stationId, clock.instant());
 		orders.incrementVersion(orderId);
@@ -206,7 +205,7 @@ public class OrderService {
 	public OrderDetail voidOrder(long orderId, String reason, Integer version, long staffId, Long stationId) {
 		Order order = lockSent(orderId);
 		if (version != null && version != order.version()) {
-			throw ApiException.conflict("The order was changed meanwhile. Please check it and try again.");
+			throw ApiException.conflict("error.order.changedMeanwhile");
 		}
 		List<Long> toCancel = orders.findLines(orderId)
 			.stream()
@@ -224,16 +223,16 @@ public class OrderService {
 	// --- helpers
 
 	private Order lockSent(long orderId) {
-		Order order = orders.findForUpdate(orderId).orElseThrow(() -> ApiException.notFound("Order"));
+		Order order = orders.findForUpdate(orderId).orElseThrow(() -> ApiException.notFound("order"));
 		if (order.status() != OrderStatus.SENT) {
-			throw ApiException.conflict("The order is " + order.status().dbValue() + " and can no longer be changed")
+			throw ApiException.conflict("error.order.notChangeable." + order.status().dbValue())
 				.with("orderStatus", order.status().dbValue());
 		}
 		// An invoice is final, so its order stays as invoiced (spec invoicing, "Invoices are final"). Issuing takes
 		// the same order lock, so the two cannot overlap. Applies with or without customer (change
 		// invoices-without-customer, design D5).
 		orders.shownInvoice(orderId).filter(i -> !"cancelled".equals(i.status())).ifPresent(i -> {
-			throw ApiException.conflict("The order has invoice " + i.number() + ", cancel the invoice first")
+			throw ApiException.conflict("error.order.hasInvoice", i.number())
 				.with("invoiceId", i.id());
 		});
 		return order;

@@ -49,10 +49,10 @@ public class OrderExportController {
 			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
 			@RequestParam(defaultValue = "sent") String status, HttpServletResponse response) throws IOException {
 		if (from.isAfter(to)) {
-			throw ApiException.validation("from", "The start date must not be after the end date");
+			throw ApiException.validation("from", "validation.period.startAfterEnd");
 		}
 		if (!List.of("sent", "voided", "all").contains(status)) {
-			throw ApiException.validation("status", "Status must be sent, voided, or all");
+			throw ApiException.validation("status", "validation.export.status");
 		}
 		response.setContentType("text/csv; charset=UTF-8");
 		response.setHeader(HttpHeaders.CONTENT_DISPOSITION,

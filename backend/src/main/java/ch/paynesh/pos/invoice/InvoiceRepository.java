@@ -12,6 +12,7 @@ import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
+import ch.paynesh.pos.settings.Language;
 import tools.jackson.databind.json.JsonMapper;
 
 @Repository
@@ -26,7 +27,7 @@ public class InvoiceRepository {
 	private static final String SELECT = """
 			SELECT i.id, i.number, i.order_id, i.customer_id, i.invoice_date, i.issued_at, s.display_name AS issued_by_name,
 			       i.business::text AS business, i.customer::text AS customer, i.vat_enabled, i.vat_uid, i.total_rappen,
-			       %s AS status, i.cancelled_at, c.display_name AS cancelled_by_name, i.cancel_reason
+			       %s AS status, i.cancelled_at, c.display_name AS cancelled_by_name, i.cancel_reason, i.language
 			FROM invoice i
 			JOIN staff s ON s.id = i.issued_by
 			LEFT JOIN staff c ON c.id = i.cancelled_by""".formatted(STATUS_SQL);
@@ -57,7 +58,7 @@ public class InvoiceRepository {
 
 	public record NewInvoice(String number, int year, int seq, long orderId, Long customerId, LocalDate invoiceDate,
 			Instant issuedAt, long issuedBy, Invoice.Business business, Invoice.CustomerCopy customer,
-			boolean vatEnabled, String vatUid, long totalRappen) {
+			boolean vatEnabled, String vatUid, long totalRappen, Language language) {
 	}
 
 	public record NewLine(int position, long orderLineId, String name, String category, int qty, int unitPriceRappen,
@@ -67,12 +68,12 @@ public class InvoiceRepository {
 	public long insert(NewInvoice i, List<NewLine> lines, List<Vat.Row> vat) {
 		long id = jdbc.sql("""
 				INSERT INTO invoice (number, year, seq, order_id, customer_id, invoice_date, issued_at, issued_by,
-				                     business, customer, vat_enabled, vat_uid, total_rappen)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb, ?, ?, ?) RETURNING id""")
+				                     business, customer, vat_enabled, vat_uid, total_rappen, language)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb, ?, ?, ?, ?) RETURNING id""")
 			.params(i.number(), i.year(), i.seq(), i.orderId(), i.customerId(), i.invoiceDate(),
 					Timestamp.from(i.issuedAt()), i.issuedBy(), json.writeValueAsString(i.business()),
 					i.customer() == null ? null : json.writeValueAsString(i.customer()), i.vatEnabled(), i.vatUid(),
-					i.totalRappen())
+					i.totalRappen(), i.language().code())
 			.query(Long.class)
 			.single();
 		for (NewLine l : lines) {
@@ -207,7 +208,7 @@ public class InvoiceRepository {
 			.list();
 		return new Invoice(i.id(), i.number(), i.orderId(), i.customerId(), i.invoiceDate(), i.issuedAt(),
 				i.issuedByName(), i.business(), i.customer(), i.vatEnabled(), i.vatUid(), i.totalRappen(), i.status(),
-				i.cancelledAt(), i.cancelledByName(), i.cancelReason(), lines, vat, payments);
+				i.cancelledAt(), i.cancelledByName(), i.cancelReason(), lines, vat, payments, i.language());
 	}
 
 	private Invoice map(ResultSet rs, int row) throws SQLException {
@@ -219,7 +220,8 @@ public class InvoiceRepository {
 				customer == null ? null : json.readValue(customer, Invoice.CustomerCopy.class), rs.getBoolean("vat_enabled"),
 				rs.getString("vat_uid"), rs.getLong("total_rappen"),
 				Invoice.Status.valueOf(rs.getString("status").toUpperCase()), instant(rs, "cancelled_at"),
-				rs.getString("cancelled_by_name"), rs.getString("cancel_reason"), List.of(), List.of(), List.of());
+				rs.getString("cancelled_by_name"), rs.getString("cancel_reason"), List.of(), List.of(), List.of(),
+				Language.fromCode(rs.getString("language")));
 	}
 
 	private static Instant instant(ResultSet rs, String column) throws SQLException {

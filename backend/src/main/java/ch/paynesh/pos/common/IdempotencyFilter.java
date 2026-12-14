@@ -48,9 +48,12 @@ public class IdempotencyFilter extends OncePerRequestFilter {
 
 	private final Clock clock;
 
-	public IdempotencyFilter(IdempotencyRepository keys, Clock clock) {
+	private final Texts texts;
+
+	public IdempotencyFilter(IdempotencyRepository keys, Clock clock, Texts texts) {
 		this.keys = keys;
 		this.clock = clock;
+		this.texts = texts;
 	}
 
 	@Override
@@ -66,7 +69,7 @@ public class IdempotencyFilter extends OncePerRequestFilter {
 			throws ServletException, IOException {
 		String key = request.getHeader(HEADER).trim();
 		if (key.isEmpty() || key.length() > 100) {
-			Problems.write(response, HttpStatus.BAD_REQUEST, HEADER + " must be 1 to 100 characters");
+			Problems.write(response, HttpStatus.BAD_REQUEST, texts, "error.idempotency.keyLength", HEADER);
 			return;
 		}
 		if (!(SecurityContextHolder.getContext().getAuthentication()
@@ -109,14 +112,13 @@ public class IdempotencyFilter extends OncePerRequestFilter {
 		var stored = keys.find(staffId, key).orElse(null);
 		if (stored == null) {
 			// Released between the claim attempt and now (the first request failed); let the client retry.
-			Problems.write(response, HttpStatus.CONFLICT, "Please retry the request");
+			Problems.write(response, HttpStatus.CONFLICT, texts, "error.idempotency.retry");
 		}
 		else if (!stored.fingerprint().equals(fingerprint)) {
-			Problems.write(response, HttpStatus.UNPROCESSABLE_CONTENT,
-					HEADER + " was already used for a different request");
+			Problems.write(response, HttpStatus.UNPROCESSABLE_CONTENT, texts, "error.idempotency.reused", HEADER);
 		}
 		else if (stored.status() == null) {
-			Problems.write(response, HttpStatus.CONFLICT, "The same request is still being processed");
+			Problems.write(response, HttpStatus.CONFLICT, texts, "error.idempotency.inProgress");
 		}
 		else {
 			response.setStatus(stored.status());

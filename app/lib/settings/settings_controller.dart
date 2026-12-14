@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../api/api_client.dart';
+import '../l10n/language_controller.dart';
 import 'settings_api.dart';
 import 'settings_models.dart';
 
@@ -8,9 +9,12 @@ import 'settings_models.dart';
 /// and whenever the app comes back to the foreground, so a mode change by an
 /// admin reaches every device (add-salon-mode design D11).
 class SettingsController extends ChangeNotifier {
-  SettingsController(this.api);
+  SettingsController(this.api, {this.language});
 
   final SettingsApi api;
+
+  /// Follows the business language of the loaded or saved settings.
+  final LanguageController? language;
 
   AppSettings? settings;
   String? error;
@@ -19,6 +23,7 @@ class SettingsController extends ChangeNotifier {
     try {
       settings = await api.load();
       error = null;
+      language?.fromSettings(settings!.language);
     } on ApiError catch (e) {
       // Keep the last known settings; only show the error if there are none.
       error = e.message;
@@ -30,6 +35,7 @@ class SettingsController extends ChangeNotifier {
   void update(AppSettings value) {
     settings = value;
     error = null;
+    language?.fromSettings(value.language);
     notifyListeners();
   }
 }

@@ -8,7 +8,6 @@ import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -110,12 +109,11 @@ public class BridgeJobs {
 	public void report(long printerId, long jobId, int attempt, Outcome outcome, String reason) {
 		PrintJob job = jobs.findForUpdate(jobId)
 			.filter(j -> j.printerId() != null && j.printerId() == printerId)
-			.orElseThrow(() -> ApiException.notFound("Ticket"));
+			.orElseThrow(() -> ApiException.notFound("ticket"));
 		if (job.status() != PrintJob.Status.PRINTING || job.attempts() != attempt) {
 			log.warn("Print bridge of printer {} reported attempt {} of ticket {}, which is {} at attempt {}; ignored",
 					printerId, attempt, jobId, job.status(), job.attempts());
-			throw new ApiException(HttpStatus.CONFLICT, "The ticket is not being printed with this attempt",
-					java.util.Map.of());
+			throw ApiException.conflict("error.bridge.wrongAttempt");
 		}
 		PrintResult result = result(outcome, reason);
 		Instant now = clock.instant();

@@ -69,7 +69,7 @@ public class MenuAdminController {
 
 	/** A missing {@code fillColor} means automatic, like a missing description (design D4). */
 	public record ItemRequest(@NotNull Long categoryId, @NotBlank @Size(max = 80) String name,
-			@NotNull(message = "Price is required") String price, @Size(max = 200) String description,
+			@NotNull(message = "{validation.item.priceRequired}") String price, @Size(max = 200) String description,
 			Boolean active, Integer durationMin, String vatRate,
 			@Schema(description = FILL_COLOR_DESCRIPTION) Integer fillColor) {
 

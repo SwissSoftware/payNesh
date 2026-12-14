@@ -25,6 +25,7 @@ import jakarta.servlet.DispatcherType;
 import ch.paynesh.pos.common.IdempotencyFilter;
 import ch.paynesh.pos.common.IdempotencyRepository;
 import ch.paynesh.pos.common.Problems;
+import ch.paynesh.pos.common.Texts;
 import ch.paynesh.pos.printing.BridgeAuthenticationFilter;
 import ch.paynesh.pos.printing.BridgeTokens;
 
@@ -38,7 +39,7 @@ public class SecurityConfig {
 
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http, AuthService auth, IdempotencyRepository idempotencyKeys,
-			BridgeTokens bridgeTokens, Clock clock) throws Exception {
+			BridgeTokens bridgeTokens, Clock clock, Texts texts) throws Exception {
 		http.csrf(csrf -> csrf.disable()) // bearer tokens, no cookies
 			.cors(Customizer.withDefaults())
 			.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -49,7 +50,7 @@ public class SecurityConfig {
 			// Print bridges of USB printers (change add-escpos-printers, design D4).
 			.addFilterBefore(new BridgeAuthenticationFilter(bridgeTokens), AnonymousAuthenticationFilter.class)
 			// After authorization, so only permitted requests claim a key and keys are scoped per staff member.
-			.addFilterAfter(new IdempotencyFilter(idempotencyKeys, clock), AuthorizationFilter.class)
+			.addFilterAfter(new IdempotencyFilter(idempotencyKeys, clock, texts), AuthorizationFilter.class)
 			.authorizeHttpRequests(routes -> routes
 				// The original request was already authorized. The error dispatch only renders its response and
 				// carries no authentication (the token filter does not run again), so without this rule every
@@ -67,9 +68,10 @@ public class SecurityConfig {
 				.requestMatchers("/admin/**", "/exports/**").hasRole("ADMIN")
 				.anyRequest().hasRole("WAITER"))
 			.exceptionHandling(e -> e
-				.authenticationEntryPoint((req, res, ex) -> Problems.write(res, HttpStatus.UNAUTHORIZED,
-						"Authentication required"))
-				.accessDeniedHandler((req, res, ex) -> Problems.write(res, HttpStatus.FORBIDDEN, "Forbidden")));
+				.authenticationEntryPoint((req, res, ex) -> Problems.write(res, HttpStatus.UNAUTHORIZED, texts,
+						"error.authenticationRequired"))
+				.accessDeniedHandler(
+						(req, res, ex) -> Problems.write(res, HttpStatus.FORBIDDEN, texts, "error.forbidden")));
 		return http.build();
 	}
 

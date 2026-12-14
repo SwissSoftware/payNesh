@@ -8,6 +8,8 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import ch.paynesh.pos.settings.Language;
+
 
 /** Snapshots of the tickets an order produces (spec ticket-printing, "Route lines by category" and "Ticket content"). */
 class TicketRenderingTest extends PrintingTestSupport {
@@ -88,7 +90,7 @@ class TicketRenderingTest extends PrintingTestSupport {
 		assertThat(storno.ticketNo()).isEqualTo(2);
 		assertThat(storno.content()).isEqualTo("""
 				# BAR 0002
-				# *** STORNO ***
+				# *** VOID ***
 				# Table 12
 				# Order %d
 				# 29.10.2026 19:45
@@ -111,7 +113,7 @@ class TicketRenderingTest extends PrintingTestSupport {
 		assertThat(voidTickets).hasSize(2);
 		assertThat(voidTickets.get(0).content()).isEqualTo("""
 				# BAR 0003
-				# *** STORNO ***
+				# *** VOID ***
 				# Table 12
 				# Order %d voided
 				# 29.10.2026 20:00
@@ -154,9 +156,9 @@ class TicketRenderingTest extends PrintingTestSupport {
 		var none = new Printer(2, "Spare", OFFLINE, "local_printer", false, false, true);
 
 		assertThat(renderer.testTicket(both, List.of(new PrinterRepository.CategoryRef(1, "Beer"),
-				new PrinterRepository.CategoryRef(2, "Soft drinks")), null)
+				new PrinterRepository.CategoryRef(2, "Soft drinks")), null, Language.EN)
 			.encode()).contains("Prints tickets: Beer, Soft drinks").contains("Prints receipts");
-		assertThat(renderer.testTicket(none, List.of(), null).encode())
+		assertThat(renderer.testTicket(none, List.of(), null, Language.EN).encode())
 			.contains("Prints nothing (tickets and receipts are off)");
 	}
 
@@ -197,7 +199,7 @@ class TicketRenderingTest extends PrintingTestSupport {
 
 		PrintJob storno = jobs(id).getLast();
 		assertThat(storno.kind()).isEqualTo(PrintJob.Kind.STORNO);
-		assertThat(storno.content()).startsWith("# BAR 0002\n@ " + ref + "\n# *** STORNO ***\n");
+		assertThat(storno.content()).startsWith("# BAR 0002\n@ " + ref + "\n# *** VOID ***\n");
 	}
 
 	@Test
@@ -221,9 +223,9 @@ class TicketRenderingTest extends PrintingTestSupport {
 	@Test
 	void testTicketShowsTheLogoWhileEitherSwitchIsOn() {
 		var bar = new Printer(1, "Bar", OFFLINE, "local_printer", true, false, true);
-		assertThat(renderer.testTicket(bar, List.of(), "0123456789abcdef0123456789abcdef.png").encode())
+		assertThat(renderer.testTicket(bar, List.of(), "0123456789abcdef0123456789abcdef.png", Language.EN).encode())
 			.startsWith("@ 0123456789abcdef0123456789abcdef.png\n# Test print\n");
-		assertThat(renderer.testTicket(bar, List.of(), null).encode()).startsWith("# Test print\n");
+		assertThat(renderer.testTicket(bar, List.of(), null, Language.EN).encode()).startsWith("# Test print\n");
 	}
 
 	@Test

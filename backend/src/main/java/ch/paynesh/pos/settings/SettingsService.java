@@ -44,6 +44,11 @@ public class SettingsService {
 		return repository.get();
 	}
 
+	/** The business language (change add-multilanguage-support, design D1). */
+	public Language language() {
+		return repository.language();
+	}
+
 	/** The enabled features, read-only. */
 	public Set<Feature> features() {
 		Set<Feature> features = cachedFeatures;
@@ -72,25 +77,25 @@ public class SettingsService {
 
 	/**
 	 * The input of {@link #updateDetails}; blank strings count as not set. Null {@code logoOnReceipts},
-	 * {@code logoOnTickets}, or {@code currency} keeps the current value, so older apps do not reset them (change
-	 * add-business-logo, D2).
+	 * {@code logoOnTickets}, {@code currency}, or {@code language} keeps the current value, so older apps do not reset
+	 * them (change add-business-logo, D2).
 	 */
 	public record DetailsInput(String businessName, String street, String postalCode, String city, String phone,
 			String email, String website, String iban, String accountHolder, boolean vatEnabled, String vatUid,
-			Boolean logoOnReceipts, Boolean logoOnTickets, String currency) {
+			Boolean logoOnReceipts, Boolean logoOnTickets, String currency, String language) {
 
 		public DetailsInput(String businessName, String street, String postalCode, String city, String phone, String email,
 				String website, String iban, String accountHolder, boolean vatEnabled, String vatUid,
 				Boolean logoOnReceipts, Boolean logoOnTickets) {
 			this(businessName, street, postalCode, city, phone, email, website, iban, accountHolder, vatEnabled, vatUid,
-					logoOnReceipts, logoOnTickets, null);
+					logoOnReceipts, logoOnTickets, null, null);
 		}
 	}
 
 	@Transactional
 	public Settings updateDetails(DetailsInput in) {
 		Settings current = repository.lockForUpdate();
-		Map<String, String> errors = new LinkedHashMap<>();
+		Map<String, ApiException.Text> errors = new LinkedHashMap<>();
 		String name = text(in.businessName(), "businessName", 80, errors);
 		String street = text(in.street(), "street", 80, errors);
 		String postalCode = text(in.postalCode(), "postalCode", 10, errors);
@@ -101,31 +106,35 @@ public class SettingsService {
 		String accountHolder = text(in.accountHolder(), "accountHolder", 80, errors);
 		String currency = in.currency() == null ? current.currency() : in.currency().trim();
 		if (!CurrencyOptions.contains(currency)) {
-			errors.put("currency", "Choose a valid ISO 4217 currency");
+			errors.put("currency", text("validation.currency.invalid"));
+		}
+		Language language = in.language() == null ? current.language() : Language.parseOrNull(in.language().trim());
+		if (language == null) {
+			errors.put("language", text("validation.language.unsupported"));
 		}
 		if (name == null) {
-			errors.putIfAbsent("businessName", "Business name is required");
+			errors.putIfAbsent("businessName", text("validation.businessName.required"));
 		}
 		if (current.has(Feature.INVOICES)) {
 			if (street == null) {
-				errors.putIfAbsent("street", "Street is required while invoices are on");
+				errors.putIfAbsent("street", text("validation.street.requiredForInvoices"));
 			}
 			if (postalCode == null) {
-				errors.putIfAbsent("postalCode", "Postal code is required while invoices are on");
+				errors.putIfAbsent("postalCode", text("validation.postalCode.requiredForInvoices"));
 			}
 			if (city == null) {
-				errors.putIfAbsent("city", "City is required while invoices are on");
+				errors.putIfAbsent("city", text("validation.city.requiredForInvoices"));
 			}
 		}
 		if (email != null && !EMAIL.matcher(email).matches()) {
-			errors.putIfAbsent("email", "Not a valid email address");
+			errors.putIfAbsent("email", text("validation.email.invalid"));
 		}
 		String iban = null;
 		String ibanInput = blankToNull(in.iban());
 		if (ibanInput != null) {
 			iban = SwissIds.normalizeIban(ibanInput);
 			if (iban == null) {
-				errors.put("iban", "Not a valid Swiss or Liechtenstein IBAN");
+				errors.put("iban", text("validation.iban.invalid"));
 			}
 		}
 		String uid = null;
@@ -133,24 +142,36 @@ public class SettingsService {
 		if (uidInput != null) {
 			uid = SwissIds.normalizeVatUid(uidInput);
 			if (uid == null) {
-				errors.put("vatUid", "Not a valid VAT number, expected CHE-123.456.789 MWST");
+				errors.put("vatUid", text("validation.vatUid.invalid"));
 			}
 		}
 		if (in.vatEnabled() && uidInput == null) {
-			errors.put("vatUid", "A VAT number is required when VAT is turned on");
+			errors.put("vatUid", text("validation.vatUid.requiredForVat"));
 		}
 		if (!errors.isEmpty()) {
-			throw new ApiException(HttpStatus.BAD_REQUEST, "Validation failed", errors);
+			throw ApiException.validation(errors);
 		}
 		if (!current.currency().equals(currency) && repository.hasOrders()) {
-			throw ApiException.conflict("Currency cannot be changed after the first order is sent")
-				.with("code", "currency_locked");
+			throw ApiException.conflict("error.currency.locked").with("code", "currency_locked");
 		}
 		repository.updateDetails(new Settings(current.features(), current.template(), current.terms(), name, street,
 				postalCode, city, phone, email, website, iban, accountHolder, in.vatEnabled(), uid, current.logoRef(),
 				in.logoOnReceipts() != null ? in.logoOnReceipts() : current.logoOnReceipts(),
-				in.logoOnTickets() != null ? in.logoOnTickets() : current.logoOnTickets(), currency), clock.instant());
+				in.logoOnTickets() != null ? in.logoOnTickets() : current.logoOnTickets(), currency,
+				current.language()), clock.instant());
+		if (language != current.language()) {
+			repository.updateLanguageAndTerms(language, termsAfterLanguageChange(current, language), clock.instant());
+		}
 		return repository.get();
+	}
+
+	/**
+	 * Terms still equal to the active template's defaults in the old language get the defaults in the new one; renamed
+	 * terms stay (spec business-features, "Configurable terms"; change add-multilanguage-support, design D5).
+	 */
+	static Terms termsAfterLanguageChange(Settings current, Language language) {
+		Template template = current.template();
+		return current.terms().relabel(template.terms(current.language()), template.terms(language));
 	}
 
 	public boolean currencyChangeAllowed() {
@@ -198,11 +219,11 @@ public class SettingsService {
 	@Transactional
 	public Settings updateTerms(Terms requested) {
 		Settings current = repository.lockForUpdate();
-		Map<String, String> errors = new LinkedHashMap<>();
+		Map<String, ApiException.Text> errors = new LinkedHashMap<>();
 		Terms terms = new Terms(term(requested.waiter(), "waiter", errors), term(requested.items(), "items", errors),
 				term(requested.send(), "send", errors));
 		if (!errors.isEmpty()) {
-			throw new ApiException(HttpStatus.BAD_REQUEST, "Validation failed", errors);
+			throw ApiException.validation(errors);
 		}
 		if (!terms.equals(current.terms())) {
 			repository.updateFeaturesAndTerms(current.features(), current.template(), terms, clock.instant());
@@ -210,15 +231,18 @@ public class SettingsService {
 		return repository.get();
 	}
 
-	/** Sets features and terms from a template in one step (spec business-features, "Business templates"). */
+	/**
+	 * Sets features and terms from a template in one step (spec business-features, "Business templates"); the terms in
+	 * the business language (change add-multilanguage-support, design D5).
+	 */
 	@Transactional
 	public Settings applyTemplate(Template template) {
 		if (template == Template.CUSTOM) {
-			throw new ApiException(HttpStatus.BAD_REQUEST, "Validation failed",
-					Map.of("template", "Custom cannot be applied; change features or terms instead"));
+			throw ApiException.validation("template", "validation.template.custom");
 		}
-		repository.lockForUpdate();
-		repository.updateFeaturesAndTerms(template.features(), template, template.terms(), clock.instant());
+		Settings current = repository.lockForUpdate();
+		repository.updateFeaturesAndTerms(template.features(), template, template.terms(current.language()),
+				clock.instant());
 		refreshAfterCommit();
 		return repository.get();
 	}
@@ -236,11 +260,9 @@ public class SettingsService {
 		for (Feature feature : requested) {
 			Feature needed = feature.requires().orElse(null);
 			if (needed != null && !requested.contains(needed)) {
-				String message = current.contains(needed)
-						? "Switch off " + feature.key() + " first, because it needs " + needed.key()
-						: "The feature " + feature.key() + " needs " + needed.key() + "; switch on " + needed.key()
-								+ " as well";
-				throw new ApiException(HttpStatus.BAD_REQUEST, message, Map.of(feature.key(), message));
+				String key = current.contains(needed) ? "error.feature.switchOffFirst" : "error.feature.needs";
+				throw ApiException.of(HttpStatus.BAD_REQUEST, key, feature.key(), needed.key())
+					.field(feature.key(), key, feature.key(), needed.key());
 			}
 		}
 	}
@@ -263,23 +285,27 @@ public class SettingsService {
 		return features.isEmpty() ? EnumSet.noneOf(Feature.class) : features;
 	}
 
-	private static String term(String value, String field, Map<String, String> errors) {
+	private static String term(String value, String field, Map<String, ApiException.Text> errors) {
 		String v = blankToNull(value);
 		if (v == null) {
-			errors.put(field, "Required");
+			errors.put(field, text("validation.required"));
 		}
 		else if (v.length() > Terms.MAX_LENGTH) {
-			errors.put(field, "At most " + Terms.MAX_LENGTH + " characters");
+			errors.put(field, text("validation.maxLength", Terms.MAX_LENGTH));
 		}
 		return v;
 	}
 
-	private static String text(String value, String field, int max, Map<String, String> errors) {
+	private static String text(String value, String field, int max, Map<String, ApiException.Text> errors) {
 		String v = blankToNull(value);
 		if (v != null && v.length() > max) {
-			errors.put(field, "At most " + max + " characters");
+			errors.put(field, text("validation.maxLength", max));
 		}
 		return v;
+	}
+
+	private static ApiException.Text text(String key, Object... args) {
+		return new ApiException.Text(key, args);
 	}
 
 	private static String blankToNull(String s) {

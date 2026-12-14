@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show Locale;
 
+import '../l10n/language.dart';
 import 'bridge_api.dart';
 import 'bridge_store.dart';
 import 'escpos_status.dart';
@@ -11,13 +13,16 @@ import 'usb_printer_port.dart';
 /// What happened to a job or test print on the USB printer.
 typedef BridgePrintResult = ({BridgeOutcome outcome, String? reason});
 
+/// The last job or test print of a loop, for the bridge screen.
+typedef BridgeLastPrint = ({bool test, BridgePrintResult result, String time});
+
 /// What the bridge screen shows for one paired printer.
 class BridgeLoopState {
   const BridgeLoopState({
     this.status = PrinterStates.unknown,
     this.statusDetail,
     this.waiting = 0,
-    this.lastResult,
+    this.lastPrint,
     this.serverError,
     this.removed = false,
   });
@@ -29,11 +34,31 @@ class BridgeLoopState {
   /// The printer's jobs waiting or being printed, from the last poll.
   final int waiting;
 
-  /// e.g. "KITCHEN 0042: printed at 18:30" (set by the loop as text).
-  final String? lastResult;
+  /// The last job or test print and when it ended.
+  final BridgeLastPrint? lastPrint;
+
+  /// e.g. "Ticket printed at 18:30", in the language of [texts]; reasons the
+  /// bridge reports are shown in that language too.
+  String? lastResultText(AppLocalizations texts) {
+    final last = lastPrint;
+    if (last == null) return null;
+    final time = last.time;
+    final reason = bridgeReasonLabel(texts, last.result.reason ?? '');
+    return switch ((last.test, last.result.outcome)) {
+      (false, BridgeOutcome.printed) => texts.bridgeTicketPrinted(time),
+      (false, BridgeOutcome.notSent) => texts.bridgeTicketWaits(reason, time),
+      (false, BridgeOutcome.unclear) => texts.bridgeTicketUnclear(reason, time),
+      (true, BridgeOutcome.printed) => texts.bridgeTestPrinted(time),
+      (true, BridgeOutcome.notSent) => texts.bridgeTestWaits(reason, time),
+      (true, BridgeOutcome.unclear) => texts.bridgeTestUnclear(reason, time),
+    };
+  }
+
+  /// [lastResultText] in English, for logs and tests.
+  String? get lastResult => lastResultText(lookupAppLocalizations(const Locale('en')));
 
   /// Why the server could not be reached, while it cannot.
-  final String? serverError;
+  final BridgeServerError? serverError;
 
   /// The printer was deleted or paired with another device: the loop stopped.
   final bool removed;
@@ -43,15 +68,15 @@ class BridgeLoopState {
     String? statusDetail,
     bool clearDetail = false,
     int? waiting,
-    String? lastResult,
-    String? serverError,
+    BridgeLastPrint? lastPrint,
+    BridgeServerError? serverError,
     bool clearServerError = false,
     bool? removed,
   }) => BridgeLoopState(
     status: status ?? this.status,
     statusDetail: clearDetail ? null : statusDetail ?? this.statusDetail,
     waiting: waiting ?? this.waiting,
-    lastResult: lastResult ?? this.lastResult,
+    lastPrint: lastPrint ?? this.lastPrint,
     serverError: clearServerError ? null : serverError ?? this.serverError,
     removed: removed ?? this.removed,
   );
@@ -158,7 +183,7 @@ class BridgeLoop extends ChangeNotifier {
         return;
       } on BridgeServerError catch (e) {
         _failures++;
-        _set(_state.copyWith(status: status.state, statusDetail: status.detail, clearDetail: status.detail == null, serverError: e.message));
+        _set(_state.copyWith(status: status.state, statusDetail: status.detail, clearDetail: status.detail == null, serverError: e));
         return;
       }
       _failures = 0;
@@ -174,7 +199,7 @@ class BridgeLoop extends ChangeNotifier {
       final job = poll.job;
       if (job != null) {
         final result = await printData(job.data);
-        _set(_state.copyWith(lastResult: _describe('Ticket', result)));
+        _set(_state.copyWith(lastPrint: _last(test: false, result)));
         try {
           await api.jobResult(
             printer.token,
@@ -193,7 +218,7 @@ class BridgeLoop extends ChangeNotifier {
       final test = poll.test;
       if (test != null) {
         final result = await printData(test.data);
-        _set(_state.copyWith(lastResult: _describe('Test print', result)));
+        _set(_state.copyWith(lastPrint: _last(test: true, result)));
         try {
           await api.testResult(printer.token, test.id, outcome: result.outcome, reason: result.reason);
         } on BridgeUnauthorized {
@@ -209,14 +234,10 @@ class BridgeLoop extends ChangeNotifier {
     }
   }
 
-  String _describe(String what, BridgePrintResult r) {
+  BridgeLastPrint _last(BridgePrintResult r, {required bool test}) {
     final t = _now();
     final time = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-    return switch (r.outcome) {
-      BridgeOutcome.printed => '$what printed at $time',
-      BridgeOutcome.notSent => '$what waits: ${r.reason} ($time)',
-      BridgeOutcome.unclear => '$what unclear: ${r.reason} ($time)',
-    };
+    return (test: test, result: r, time: time);
   }
 
   Future<void> _stopRemoved() async {

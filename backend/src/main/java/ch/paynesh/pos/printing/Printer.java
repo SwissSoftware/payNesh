@@ -48,7 +48,7 @@ public record Printer(long id, String name, String address, String deviceId, boo
 					return c;
 				}
 			}
-			throw ApiException.validation("connection", "Choose epos, escpos, or usb");
+			throw ApiException.validation("connection", "validation.printer.connection");
 		}
 
 	}
@@ -95,7 +95,7 @@ public record Printer(long id, String name, String address, String deviceId, boo
 					return w;
 				}
 			}
-			throw ApiException.validation("paperWidth", "Choose 80 or 58 mm");
+			throw ApiException.validation("paperWidth", "validation.printer.paperWidth");
 		}
 
 	}

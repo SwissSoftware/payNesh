@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
+import '../l10n/language.dart';
+
 /// The server no longer accepts the bridge token: the printer was deleted or
 /// paired with another device (change add-escpos-printers, design D5).
 class BridgeUnauthorized implements Exception {
@@ -12,14 +14,20 @@ class BridgeUnauthorized implements Exception {
 
 /// The server could not be reached, or answered with an error.
 class BridgeServerError implements Exception {
-  BridgeServerError(this.status, this.message);
+  BridgeServerError(this.status, [this.detail]);
 
   /// 0 when the server could not be reached.
   final int status;
-  final String message;
+
+  /// The server's own message (already in the business language), if any.
+  final String? detail;
+
+  /// What went wrong, in the language of [texts] unless the server said it.
+  String message(AppLocalizations texts) =>
+      detail ?? (status == 0 ? texts.apiNoConnection : texts.bridgeServerErrorStatus('$status'));
 
   @override
-  String toString() => message;
+  String toString() => detail ?? (status == 0 ? 'no connection' : 'HTTP $status');
 }
 
 /// What the bridge reports about a job or a test print.
@@ -93,15 +101,15 @@ class BridgeApi {
         body: jsonEncode(body),
       );
     } catch (_) {
-      throw BridgeServerError(0, 'No connection to the server');
+      throw BridgeServerError(0);
     }
     if (response.statusCode == 401) throw BridgeUnauthorized();
     if (response.statusCode >= 400) {
-      String message = 'Server error ${response.statusCode}';
+      String? detail;
       try {
-        message = (jsonDecode(utf8.decode(response.bodyBytes)) as Map)['detail'] as String? ?? message;
+        detail = (jsonDecode(utf8.decode(response.bodyBytes)) as Map)['detail'] as String?;
       } catch (_) {}
-      throw BridgeServerError(response.statusCode, message);
+      throw BridgeServerError(response.statusCode, detail);
     }
     return response.body.isEmpty ? null : jsonDecode(utf8.decode(response.bodyBytes));
   }

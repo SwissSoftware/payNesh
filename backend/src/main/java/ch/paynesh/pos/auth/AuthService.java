@@ -90,7 +90,7 @@ public class AuthService {
 		}
 		if (account.role() == Role.STATION && !settings.enabled(Feature.STATIONS)) {
 			// No station view while stations are off (spec staff-access, "Station in a salon").
-			throw new ApiException(HttpStatus.FORBIDDEN, "Station accounts cannot log in while stations are off");
+			throw ApiException.of(HttpStatus.FORBIDDEN, "error.auth.stationOff");
 		}
 		sessions.deleteExpired(now);
 		String token = newToken();
@@ -163,10 +163,10 @@ public class AuthService {
 	}
 
 	private static ApiException invalidCredentials() {
-		return new ApiException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
+		return ApiException.of(HttpStatus.UNAUTHORIZED, "error.auth.invalidCredentials");
 	}
 
-	static final String WRONG_CONFIRMATION = "Wrong username or PIN";
+	static final String WRONG_CONFIRMATION = "validation.auth.wrongConfirmation";
 
 	private static ApiException wrongConfirmation() {
 		return ApiException.validation("pin", WRONG_CONFIRMATION);

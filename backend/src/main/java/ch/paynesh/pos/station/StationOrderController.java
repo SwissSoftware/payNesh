@@ -43,16 +43,16 @@ public class StationOrderController {
 		this.orders = orders;
 	}
 
-	public record ConfirmedCancelRequest(@NotBlank(message = "Username is required") String username,
-			@NotNull(message = "PIN is required") String pin,
-			@NotBlank(message = "A reason is required") @Size(max = 140,
-					message = "Reason must be at most 140 characters") String reason) {
+	public record ConfirmedCancelRequest(@NotBlank(message = "{validation.username.required}") String username,
+			@NotNull(message = "{validation.pin.required}") String pin,
+			@NotBlank(message = "{validation.reason.required}") @Size(max = 140,
+					message = "{validation.reason.maxLength}") String reason) {
 	}
 
-	public record ConfirmedVoidRequest(@NotBlank(message = "Username is required") String username,
-			@NotNull(message = "PIN is required") String pin,
-			@NotBlank(message = "A reason is required") @Size(max = 140,
-					message = "Reason must be at most 140 characters") String reason,
+	public record ConfirmedVoidRequest(@NotBlank(message = "{validation.username.required}") String username,
+			@NotNull(message = "{validation.pin.required}") String pin,
+			@NotBlank(message = "{validation.reason.required}") @Size(max = 140,
+					message = "{validation.reason.maxLength}") String reason,
 			Integer version) {
 	}
 

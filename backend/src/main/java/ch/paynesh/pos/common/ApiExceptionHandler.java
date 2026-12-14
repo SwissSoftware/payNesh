@@ -20,6 +20,9 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import ch.paynesh.pos.settings.Language;
+import ch.paynesh.pos.settings.SettingsService;
+
 /**
  * Turns errors into RFC 9457 problem responses. Validation errors carry an {@code errors} map of field to message.
  */
@@ -28,11 +31,24 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
 	private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
+	private final Texts texts;
+
+	private final SettingsService settings;
+
+	public ApiExceptionHandler(Texts texts, SettingsService settings) {
+		this.texts = texts;
+		this.settings = settings;
+	}
+
+	/** Resolves the detail and field errors in the business language (change add-multilanguage-support, D3). */
 	@ExceptionHandler(ApiException.class)
 	ResponseEntity<ProblemDetail> handleApiException(ApiException ex) {
-		ProblemDetail problem = ProblemDetail.forStatusAndDetail(ex.status(), ex.getMessage());
+		Language language = settings.language();
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(ex.status(), texts.get(language, ex.detail()));
 		if (!ex.fieldErrors().isEmpty()) {
-			problem.setProperty("errors", ex.fieldErrors());
+			Map<String, String> errors = new LinkedHashMap<>();
+			ex.fieldErrors().forEach((field, text) -> errors.put(field, texts.get(language, text)));
+			problem.setProperty("errors", errors);
 		}
 		ex.properties().forEach(problem::setProperty);
 		return ResponseEntity.status(ex.status()).body(problem);
@@ -55,7 +71,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 		}
 		log.error("Unexpected error on {}", request.getDescription(false), ex);
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR,
-				"Unexpected server error");
+				texts.current("error.unexpected"));
 		return ResponseEntity.internalServerError().body(problem);
 	}
 
@@ -63,7 +79,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 	protected ResponseEntity<Object> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException ex,
 			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONTENT_TOO_LARGE,
-				"Image must be at most 5 MB");
+				texts.current("error.image.tooLarge"));
 		return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).body(problem);
 	}
 
@@ -72,7 +88,8 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
 		Map<String, String> errors = new LinkedHashMap<>();
 		ex.getBindingResult().getFieldErrors().forEach(e -> errors.putIfAbsent(e.getField(), e.getDefaultMessage()));
-		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Validation failed");
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
+				texts.current("error.validationFailed"));
 		problem.setProperty("errors", errors);
 		return ResponseEntity.badRequest().body(problem);
 	}

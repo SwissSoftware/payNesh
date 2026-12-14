@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import '../admin/printers_api.dart' show usbIdentityLabel;
+import '../l10n/language.dart';
 import '../station/station_devices.dart' show KeepAwake;
 import 'bridge_controller.dart';
 import 'bridge_loop.dart';
@@ -73,15 +74,16 @@ class _BridgeScreenState extends State<BridgeScreen> {
       builder: (context, _) {
         final loops = widget.controller.loops;
         final error = TextStyle(color: Theme.of(context).colorScheme.error);
+        final l10n = context.l10n;
         return Scaffold(
-          appBar: AppBar(title: const Text('Print bridge')),
+          appBar: AppBar(title: Text(l10n.bridgeTitle)),
           body: loops.isEmpty
-              ? const Center(
+              ? Center(
                   child: Padding(
-                    padding: EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(24),
                     child: Text(
-                      'No USB printer is paired with this device. An admin pairs one on the Printers page.',
-                      key: Key('bridge-empty'),
+                      l10n.bridgeEmpty,
+                      key: const Key('bridge-empty'),
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -89,25 +91,19 @@ class _BridgeScreenState extends State<BridgeScreen> {
               : ListView(
                   padding: const EdgeInsets.all(8),
                   children: [
-                    const ListTile(
-                      leading: Icon(Icons.info_outline),
-                      title: Text('USB printing runs while the app is running'),
-                      subtitle: Text(
-                        'You do not need to keep this screen open. Keep the app in the foreground; '
-                        'browsers may delay printing from hidden tabs.',
-                      ),
+                    ListTile(
+                      leading: const Icon(Icons.info_outline),
+                      title: Text(l10n.bridgeRunsTitle),
+                      subtitle: Text(l10n.bridgeRunsHint),
                     ),
                     if (_wasHidden)
                       ListTile(
                         key: const Key('bridge-hidden-warning'),
                         leading: Icon(Icons.warning_amber, color: error.color),
-                        title: Text('This screen was in the background', style: error),
-                        subtitle: const Text(
-                          'Browsers may slow down hidden tabs, so tickets can print late. Keep the app open '
-                          'and the tab visible when possible.',
-                        ),
+                        title: Text(l10n.bridgeHiddenTitle, style: error),
+                        subtitle: Text(l10n.bridgeHiddenHint),
                         trailing: IconButton(
-                          tooltip: 'Dismiss',
+                          tooltip: l10n.bridgeDismiss,
                           icon: const Icon(Icons.close),
                           onPressed: () => setState(() => _wasHidden = false),
                         ),
@@ -124,6 +120,9 @@ class _BridgeScreenState extends State<BridgeScreen> {
     final p = loop.printer;
     final s = loop.state;
     final id = p.printerId;
+    final l10n = context.l10n;
+    final state = printerStateLabel(l10n, s.status);
+    final lastResult = s.lastResultText(l10n);
     return Card(
       key: Key('bridge-printer-$id'),
       child: ListTile(
@@ -135,7 +134,7 @@ class _BridgeScreenState extends State<BridgeScreen> {
             Text(usbIdentityLabel(p.usb)),
             if (s.removed) ...[
               Text(
-                'This printer was deleted or paired with another device. This device no longer prints it.',
+                l10n.bridgeRemoved,
                 key: Key('bridge-removed-$id'),
                 style: error,
               ),
@@ -144,20 +143,22 @@ class _BridgeScreenState extends State<BridgeScreen> {
                 child: TextButton(
                   key: Key('bridge-forget-$id'),
                   onPressed: () => _forget(loop),
-                  child: const Text('Remove from this device'),
+                  child: Text(l10n.bridgeForget),
                 ),
               ),
             ] else ...[
               Text(
-                'Status: ${s.status}${s.statusDetail == null ? '' : ': ${s.statusDetail}'}',
+                l10n.bridgeStatus(
+                  s.statusDetail == null ? state : '$state: ${bridgeReasonLabel(l10n, s.statusDetail!)}',
+                ),
                 key: Key('bridge-status-$id'),
                 style: s.status == PrinterStates.ready ? TextStyle(color: Colors.green.shade700) : null,
               ),
-              Text('Waiting: ${s.waiting}', key: Key('bridge-waiting-$id')),
-              if (s.lastResult != null) Text(s.lastResult!, key: Key('bridge-last-$id')),
+              Text(l10n.bridgeWaiting('${s.waiting}'), key: Key('bridge-waiting-$id')),
+              if (lastResult != null) Text(lastResult, key: Key('bridge-last-$id')),
               if (s.serverError != null)
                 Text(
-                  'Server not reachable (${s.serverError}); trying again.',
+                  l10n.bridgeServerUnreachable(s.serverError!.message(l10n)),
                   key: Key('bridge-server-$id'),
                   style: error,
                 ),

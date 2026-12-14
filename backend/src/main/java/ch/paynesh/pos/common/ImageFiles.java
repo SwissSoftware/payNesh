@@ -35,10 +35,10 @@ public final class ImageFiles {
 	/** Checks the upload size and type and decodes it. */
 	public static BufferedImage validateAndDecode(byte[] upload) {
 		if (upload.length > MAX_UPLOAD_BYTES) {
-			throw reject("Image must be at most 5 MB");
+			throw reject("error.image.tooLarge");
 		}
 		if (!isJpeg(upload) && !isPng(upload) && !isWebp(upload)) {
-			throw reject("Only JPEG, PNG and WebP images are accepted");
+			throw reject("validation.image.type");
 		}
 		return decode(upload);
 	}
@@ -62,13 +62,13 @@ public final class ImageFiles {
 		try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
 			var readers = ImageIO.getImageReaders(in);
 			if (!readers.hasNext()) {
-				throw reject("The image could not be read");
+				throw reject("validation.image.unreadable");
 			}
 			ImageReader reader = readers.next();
 			try {
 				reader.setInput(in);
 				if ((long) reader.getWidth(0) * reader.getHeight(0) > MAX_SOURCE_PIXELS) {
-					throw reject("The image dimensions are too large");
+					throw reject("validation.image.dimensions");
 				}
 				return reader.read(0);
 			}
@@ -80,7 +80,7 @@ public final class ImageFiles {
 			if (ex instanceof ApiException api) {
 				throw api;
 			}
-			throw reject("The image could not be read");
+			throw reject("validation.image.unreadable");
 		}
 	}
 
@@ -148,8 +148,8 @@ public final class ImageFiles {
 		}
 	}
 
-	private static ApiException reject(String message) {
-		return ApiException.validation("file", message);
+	private static ApiException reject(String key) {
+		return ApiException.validation("file", key);
 	}
 
 }

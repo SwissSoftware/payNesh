@@ -26,11 +26,14 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import ch.paynesh.pos.common.Money;
+import ch.paynesh.pos.common.Texts;
 import ch.paynesh.pos.common.VatRates;
+import ch.paynesh.pos.settings.Language;
 import ch.paynesh.pos.settings.LogoStore;
 
 /**
- * The invoice as an A4 PDF in German (spec invoicing, "A4 invoice as PDF"; add-salon-mode design D9). Created on
+ * The invoice as an A4 PDF in the invoice language (spec invoicing, "A4 invoice as PDF"; add-salon-mode design D9;
+ * change add-multilanguage-support, design D2). Created on
  * demand from the stored invoice only, so it can be produced again identically at any time. The customer address sits
  * in the right window of a C5 envelope (Swiss standard: 118 mm from the left, 50 mm from the top).
  */
@@ -64,21 +67,26 @@ public class InvoicePdf {
 
 	private final LogoStore logos;
 
-	public InvoicePdf(@Value("${pos.time-zone}") ZoneId zone, LogoStore logos) {
+	private final Texts texts;
+
+	public InvoicePdf(@Value("${pos.time-zone}") ZoneId zone, LogoStore logos, Texts texts) {
 		this.zone = zone;
 		this.logos = logos;
+		this.texts = texts;
 	}
 
-	public static String fileName(Invoice invoice) {
-		return "Rechnung-" + invoice.number() + ".pdf";
+	/** {@code <prefix>-<number>.pdf} in the invoice language, e.g. "Rechnung-2026-0042.pdf". */
+	public String fileName(Invoice invoice) {
+		return texts.get(invoice.language(), "invoice.fileNamePrefix") + "-" + invoice.number() + ".pdf";
 	}
 
 	public byte[] render(Invoice invoice, String currency) {
+		Language lang = invoice.language();
 		var out = new ByteArrayOutputStream();
 		// The first page starts its content below the address window; later pages use the normal margin.
 		var doc = new Document(PageSize.A4, MARGIN, MARGIN, BODY_TOP, MARGIN);
 		PdfWriter writer = PdfWriter.getInstance(doc, out);
-		doc.addTitle("Rechnung " + invoice.number());
+		doc.addTitle(texts.get(lang, "invoice.title", invoice.number()));
 		doc.addAuthor(invoice.business().name());
 		doc.open();
 		doc.setMargins(MARGIN, MARGIN, MARGIN, MARGIN);
@@ -104,7 +112,7 @@ public class InvoicePdf {
 		var sender = new Phrase();
 		sender.add(new Phrase(b.name() + "\n", font(true, 12, null)));
 		sender.add(new Phrase(b.street() + "\n" + b.postalCode() + " " + b.city() + "\n", normal));
-		for (String contact : contacts(b)) {
+		for (String contact : contacts(b, texts.get(lang, "invoice.phone", b.phone()))) {
 			sender.add(new Phrase(contact + "\n", small));
 		}
 		place(writer, sender, MARGIN, senderTopMm, 95, 40);
@@ -125,29 +133,30 @@ public class InvoicePdf {
 			place(writer, recipient, Utilities.millimetersToPoints(118), 50, 72, 30);
 		}
 
-		doc.add(new Paragraph("Rechnung " + invoice.number(), font(true, 16, null)));
-		doc.add(new Paragraph(
-				"Datum: " + DATE.format(invoice.invoiceDate()) + (c == null ? "" : "     Kunde Nr. " + c.number()),
+		doc.add(new Paragraph(texts.get(lang, "invoice.title", invoice.number()), font(true, 16, null)));
+		doc.add(new Paragraph(texts.get(lang, "invoice.dateLabel", DATE.format(invoice.invoiceDate()))
+				+ (c == null ? "" : "     " + texts.get(lang, "invoice.customerNumber", String.valueOf(c.number()))),
 				normal));
 		if (invoice.status() == Invoice.Status.CANCELLED) {
-			var cancelled = new Paragraph("STORNIERT am " + DATE.format(invoice.cancelledAt().atZone(zone))
-					+ " – Grund: " + invoice.cancelReason(), font(true, 12, RED));
+			var cancelled = new Paragraph(texts.get(lang, "invoice.cancelledBanner",
+					texts.get(lang, "invoice.cancelledMark"), DATE.format(invoice.cancelledAt().atZone(zone)),
+					invoice.cancelReason()), font(true, 12, RED));
 			cancelled.setSpacingBefore(6);
 			doc.add(cancelled);
 		}
 
-		doc.add(lines(invoice, normal, small, bold, currency));
+		doc.add(lines(invoice, normal, small, bold, currency, lang));
 		if (invoice.vatEnabled()) {
-			doc.add(vat(invoice, normal, bold));
+			doc.add(vat(invoice, normal, bold, lang));
 		}
 
 		var footer = new Paragraph();
 		footer.setSpacingBefore(18);
 		if (b.iban() != null) {
-			footer.add(new Phrase("Bankverbindung: IBAN " + b.iban().replaceAll("(.{4})(?!$)", "$1 ")
+			footer.add(new Phrase(texts.get(lang, "invoice.bank", b.iban().replaceAll("(.{4})(?!$)", "$1 "))
 					+ (b.accountHolder() != null ? ", " + b.accountHolder() : "") + "\n", normal));
 		}
-		footer.add(new Phrase("Vielen Dank für Ihren Besuch.", normal));
+		footer.add(new Phrase(texts.get(lang, "invoice.thanksPdf"), normal));
 		doc.add(footer);
 
 		doc.close();
@@ -174,13 +183,16 @@ public class InvoicePdf {
 		}
 	}
 
-	private static PdfPTable lines(Invoice invoice, Font normal, Font small, Font bold, String currency) {
+	private PdfPTable lines(Invoice invoice, Font normal, Font small, Font bold, String currency, Language lang) {
 		boolean vat = invoice.vatEnabled();
-		var table = new PdfPTable(vat ? new float[] { 8, 52, 14, 10, 16 } : new float[] { 8, 62, 14, 16 });
+		// The quantity column fits the longest heading of all languages ("Quantité", "Quantità", "Cantidad").
+		var table = new PdfPTable(vat ? new float[] { 12, 48, 14, 10, 16 } : new float[] { 12, 58, 14, 16 });
 		table.setWidthPercentage(100);
 		table.setSpacingBefore(14);
 		table.setHeaderRows(1);
-		header(table, bold, "Menge", "Dienstleistung", "Preis", vat ? "MWST" : null, "Betrag");
+		header(table, bold, texts.get(lang, "invoice.column.qty"), texts.get(lang, "invoice.column.service"),
+				texts.get(lang, "invoice.column.price"), vat ? texts.get(lang, "invoice.column.vat") : null,
+				texts.get(lang, "invoice.column.amount"));
 		for (Invoice.Line l : invoice.lines()) {
 			table.addCell(cell(String.valueOf(l.qty()), normal, Element.ALIGN_RIGHT, false));
 			var name = new Phrase(l.name(), normal);
@@ -196,22 +208,23 @@ public class InvoicePdf {
 			}
 			table.addCell(cell(Money.format(l.amountRappen()), normal, Element.ALIGN_RIGHT, false));
 		}
-		var label = cell("Total " + currency, bold, Element.ALIGN_LEFT, true);
+		var label = cell(texts.get(lang, "invoice.total", currency), bold, Element.ALIGN_LEFT, true);
 		label.setColspan(vat ? 4 : 3);
 		table.addCell(label);
 		table.addCell(cell(Money.format(invoice.totalRappen()), bold, Element.ALIGN_RIGHT, true));
 		return table;
 	}
 
-	private static PdfPTable vat(Invoice invoice, Font normal, Font bold) {
+	private PdfPTable vat(Invoice invoice, Font normal, Font bold, Language lang) {
 		var table = new PdfPTable(new float[] { 25, 25, 25, 25 });
 		table.setWidthPercentage(60);
 		table.setHorizontalAlignment(Element.ALIGN_RIGHT);
 		table.setSpacingBefore(12);
-		var uid = cell("MWST-Nr. " + invoice.vatUid(), normal, Element.ALIGN_LEFT, false);
+		var uid = cell(texts.get(lang, "invoice.vatNumber", invoice.vatUid()), normal, Element.ALIGN_LEFT, false);
 		uid.setColspan(4);
 		table.addCell(uid);
-		for (String title : new String[] { "Satz", "Netto", "MWST", "Brutto" }) {
+		for (String title : new String[] { texts.get(lang, "invoice.vat.rate"), texts.get(lang, "invoice.vat.net"),
+				texts.get(lang, "invoice.vat.vat"), texts.get(lang, "invoice.vat.gross") }) {
 			table.addCell(cell(title, bold, Element.ALIGN_RIGHT, true));
 		}
 		for (Vat.Row r : invoice.vat()) {
@@ -244,10 +257,10 @@ public class InvoicePdf {
 		cell.setPaddingBottom(4);
 	}
 
-	private static List<String> contacts(Invoice.Business b) {
+	private static List<String> contacts(Invoice.Business b, String phone) {
 		var list = new ArrayList<String>();
 		if (b.phone() != null) {
-			list.add("Tel. " + b.phone());
+			list.add(phone);
 		}
 		if (b.email() != null) {
 			list.add(b.email());

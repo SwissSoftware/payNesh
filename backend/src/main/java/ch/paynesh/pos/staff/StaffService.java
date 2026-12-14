@@ -3,7 +3,6 @@ package ch.paynesh.pos.staff;
 import java.util.List;
 
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -59,7 +58,7 @@ public class StaffService {
 		List<Long> printers = checkPrinters(role, printerIds);
 		boolean losesAdmin = current.role() == Role.ADMIN && current.active() && (role != Role.ADMIN || !active);
 		if (losesAdmin && staff.countActiveAdmins() <= 1) {
-			throw new ApiException(HttpStatus.CONFLICT, "The last active admin cannot be deactivated or demoted");
+			throw ApiException.conflict("error.staff.lastAdmin");
 		}
 		staff.update(id, displayName.trim(), role, active);
 		staff.setStationPrinters(id, printers);
@@ -85,20 +84,20 @@ public class StaffService {
 		}
 		List<Long> ids = printerIds == null ? List.of() : printerIds.stream().distinct().toList();
 		if (ids.isEmpty()) {
-			throw ApiException.validation("printerIds", "A station needs at least one printer");
+			throw ApiException.validation("printerIds", "validation.station.printers");
 		}
 		if (staff.countPrinters(ids) != ids.size()) {
-			throw ApiException.validation("printerIds", "Unknown printer");
+			throw ApiException.validation("printerIds", "validation.station.unknownPrinter");
 		}
 		return ids;
 	}
 
 	private Staff get(long id) {
-		return staff.findById(id).orElseThrow(() -> ApiException.notFound("Staff member"));
+		return staff.findById(id).orElseThrow(() -> ApiException.notFound("staff"));
 	}
 
 	private static ApiException usernameTaken() {
-		return ApiException.validation("username", "Username already exists");
+		return ApiException.validation("username", "validation.username.taken");
 	}
 
 }

@@ -48,7 +48,7 @@ public class StaffAdminController {
 
 	public record CreateStaffRequest(
 			@NotBlank @Size(max = 40) @Pattern(regexp = "[A-Za-z0-9._-]+",
-					message = "Only letters, digits, '.', '_' and '-'") String username,
+					message = "{validation.username.pattern}") String username,
 			@NotBlank @Size(max = 80) String displayName, @NotNull Role role,
 			@NotNull @Pattern(regexp = PIN_REGEX, message = PIN_MESSAGE) String pin, List<Long> printerIds) {
 	}

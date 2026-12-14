@@ -23,9 +23,6 @@ class AndroidUsbPrinterPort implements UsbPrinterPort {
   bool get chooser => false;
 
   @override
-  String get unsupportedHint => '';
-
-  @override
   Future<List<UsbPrinterDevice>> list() async {
     final devices = await _channel.invokeListMethod<Map<Object?, Object?>>('list') ?? const [];
     return [

@@ -18,7 +18,7 @@ public class SettingsRepository {
 
 	private static final String COLUMNS = FEATURE_COLUMNS + """
 			, template, term_waiter, term_items, term_send, business_name, street, postal_code, city, phone, email,
-			website, iban, account_holder, vat_enabled, vat_uid, logo_ref, logo_on_receipts, logo_on_tickets, currency""";
+			website, iban, account_holder, vat_enabled, vat_uid, logo_ref, logo_on_receipts, logo_on_tickets, currency, language""";
 
 	private final JdbcClient jdbc;
 
@@ -35,6 +35,11 @@ public class SettingsRepository {
 		return jdbc.sql("SELECT " + COLUMNS + " FROM installation_settings WHERE id = 1 FOR UPDATE")
 			.query(this::map)
 			.single();
+	}
+
+	public Language language() {
+		return Language.fromCode(
+				jdbc.sql("SELECT language FROM installation_settings WHERE id = 1").query(String.class).single());
 	}
 
 	public boolean hasOrders() {
@@ -70,6 +75,16 @@ public class SettingsRepository {
 			.update();
 	}
 
+	/** Sets the business language together with the terms that follow it (design D5). */
+	public void updateLanguageAndTerms(Language language, Terms terms, Instant now) {
+		jdbc.sql("""
+				UPDATE installation_settings SET language = ?, term_waiter = ?, term_items = ?, term_send = ?,
+				    updated_at = ?
+				WHERE id = 1""")
+			.params(language.code(), terms.waiter(), terms.items(), terms.send(), Timestamp.from(now))
+			.update();
+	}
+
 	public void updateFeaturesAndTerms(Set<Feature> features, Template template, Terms terms, Instant now) {
 		jdbc.sql("""
 				UPDATE installation_settings SET feature_tables = ?, feature_stations = ?, feature_customers = ?,
@@ -90,7 +105,7 @@ public class SettingsRepository {
 				rs.getString("city"), rs.getString("phone"), rs.getString("email"), rs.getString("website"),
 				rs.getString("iban"), rs.getString("account_holder"), rs.getBoolean("vat_enabled"),
 				rs.getString("vat_uid"), rs.getString("logo_ref"), rs.getBoolean("logo_on_receipts"),
-				rs.getBoolean("logo_on_tickets"), rs.getString("currency"));
+				rs.getBoolean("logo_on_tickets"), rs.getString("currency"), Language.fromCode(rs.getString("language")));
 	}
 
 	private static Set<Feature> features(ResultSet rs) throws SQLException {

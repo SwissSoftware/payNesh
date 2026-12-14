@@ -75,11 +75,11 @@ The operator SHALL be able to restore one business from one of its backups. The 
 - **THEN** `baeren` shows the data of that backup and `sonne` is unchanged
 
 ### Requirement: Business name for the app
-Each hosted installation SHALL answer an unauthenticated request for its business name, so that the app can confirm a business code before login. The answer SHALL contain only the business name.
+Each hosted installation SHALL answer an unauthenticated request for its business name, so that the app can confirm a business code before login. The answer SHALL contain only the business name and the business language, so that the app can show the login screen in that language.
 
 #### Scenario: Business name without login
 - **WHEN** a client without a session requests the business name of `baeren`
-- **THEN** it receives "Restaurant Bären" and no other data
+- **THEN** it receives "Restaurant Bären" and the business language `de`, and no other data
 
 ### Requirement: API description not public on hosted installations
 Hosted installations SHALL NOT serve the API description to clients without a session.

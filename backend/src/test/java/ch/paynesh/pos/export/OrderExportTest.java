@@ -85,6 +85,25 @@ class OrderExportTest extends IntegrationTest {
 			.isEqualTo(id + ",12,anna Display,2026-10-01T12:00:00+02:00,sent,Cola,Drinks,2,4.50,0.00,cancelled,");
 	}
 
+	/** Spec localization, "CSV export of an Italian business": the CSV stays language-independent. */
+	@Test
+	void csvIsTheSameInEveryLanguage() throws Exception {
+		setLanguage(ch.paynesh.pos.settings.Language.IT);
+		clock.set("2026-10-01T10:00:00Z");
+		long id = send("12", line(cola, 2, null), line(roesti, 1, null));
+		long colaLine = jdbc.sql("SELECT id FROM order_line WHERE order_id = ? AND name_snapshot = 'Cola'")
+			.param(id)
+			.query(Long.class)
+			.single();
+		postJson(admin, "/admin/orders/" + id + "/lines/" + colaLine + "/cancel", json("reason", "rovesciato"))
+			.andExpect(status().isOk());
+
+		List<String> csv = lines(export("from=2026-10-01&to=2026-10-01"));
+		assertThat(csv.getFirst()).isEqualTo(HEADER);
+		assertThat(csv.get(1))
+			.isEqualTo(id + ",12,anna Display,2026-10-01T12:00:00+02:00,sent,Cola,Drinks,2,4.50,0.00,cancelled,");
+	}
+
 	@Test
 	void filtersByOrderStatusWithSentAsDefault() throws Exception {
 		clock.set("2026-10-01T10:00:00Z");

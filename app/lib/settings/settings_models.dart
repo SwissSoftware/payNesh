@@ -1,16 +1,26 @@
+import '../l10n/language.dart';
+
 /// A function of the installation that admins switch on or off (spec
 /// business-features, "Feature set"). [key] is the name in the API.
 enum Feature {
-  tables('tables', 'Tables'),
-  stations('stations', 'Stations'),
-  customers('customers', 'Customers'),
-  invoices('invoices', 'Invoices'),
-  salesReport('sales-report', 'Sales report');
+  tables('tables'),
+  stations('stations'),
+  customers('customers'),
+  invoices('invoices'),
+  salesReport('sales-report');
 
-  const Feature(this.key, this.label);
+  const Feature(this.key);
 
   final String key;
-  final String label;
+
+  /// The name shown in the app, in the app language.
+  String label(AppLocalizations l10n) => switch (this) {
+    Feature.tables => l10n.featureTables,
+    Feature.stations => l10n.featureStations,
+    Feature.customers => l10n.featureCustomers,
+    Feature.invoices => l10n.featureInvoices,
+    Feature.salesReport => l10n.featureSalesReport,
+  };
 
   /// The feature this one cannot work without (spec business-features,
   /// "Feature dependencies").
@@ -23,15 +33,20 @@ enum Feature {
 /// Starting combinations of features and terms (spec business-features,
 /// "Business templates"). [custom] is shown after manual changes.
 enum BusinessTemplate {
-  event('Event'),
-  restaurant('Restaurant'),
-  salon('Salon'),
-  counter('Counter sales'),
-  custom('Custom');
+  event,
+  restaurant,
+  salon,
+  counter,
+  custom;
 
-  const BusinessTemplate(this.label);
-
-  final String label;
+  /// The name shown in the app, in the app language.
+  String label(AppLocalizations l10n) => switch (this) {
+    BusinessTemplate.event => l10n.templateEvent,
+    BusinessTemplate.restaurant => l10n.templateRestaurant,
+    BusinessTemplate.salon => l10n.templateSalon,
+    BusinessTemplate.counter => l10n.templateCounter,
+    BusinessTemplate.custom => l10n.templateCustom,
+  };
 }
 
 class CurrencyOption {
@@ -71,6 +86,7 @@ class AppSettings {
     this.currencyOptions = const [
       CurrencyOption(code: 'CHF', name: 'Swiss franc'),
     ],
+    this.language,
   });
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
@@ -108,6 +124,7 @@ class AppSettings {
               )
               .toList() ??
           const [CurrencyOption(code: 'CHF', name: 'Swiss franc')],
+      language: AppLanguage.fromCode(json['language']),
     );
   }
 
@@ -141,6 +158,10 @@ class AppSettings {
   final bool currencyChangeAllowed;
 
   final List<CurrencyOption> currencyOptions;
+
+  /// The business language (change add-multilanguage-support); null from a
+  /// backend without languages.
+  final AppLanguage? language;
 
   bool has(Feature feature) => features.contains(feature);
 }

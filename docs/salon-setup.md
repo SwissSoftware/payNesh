@@ -19,8 +19,9 @@ Install the server and the apps as described in [operations.md](operations.md), 
    **Sales report**, and switches off **Tables** and **Stations**.
 3. All devices show the salon functions after their next refresh (or when the app comes back to the foreground).
 
-The template also sets the **Terms**: waiters are called **Staff**, menu items **Services**, and sending an order
-**Confirm**. You can rename them under **Terms**; the stored roles stay the same.
+The template also sets the **Terms** in the business language: waiters are called **Staff**, menu items
+**Services**, and sending an order **Confirm** (German: *Mitarbeiter*, *Leistungen*, *Bestätigen*). You can rename
+them under **Terms**; the stored roles stay the same.
 
 You can adjust single features later under **Features**, for example switch on **Tables** for a salon with a
 café corner. Switching a feature off hides its functions but keeps all data. The sales report needs invoices, so it
@@ -35,6 +36,9 @@ that, paynesh asks for a customer (change `invoices-without-customer`). In the r
 
 Still in **Settings**:
 
+- **Language** (at the end of **Business details**): the language of the app, receipts, invoices, and the Excel
+  report; German by default. Invoices keep the language they were issued in. Details in
+  [operations.md](operations.md), *Language*.
 - **Business name, street, postal code, city** are required. Without them, no invoice can be issued.
 - **Phone, email, website** are optional and printed on the invoice.
 - **IBAN and account holder** are optional. If set, they are printed at the bottom of the invoice. Only Swiss and

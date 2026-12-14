@@ -3,6 +3,8 @@
 /// `EscPosStatus`; both test against `testdata/escpos_status_vectors.json`.
 library;
 
+import '../l10n/language.dart';
+
 /// The printer states, as the server names them.
 abstract final class PrinterStates {
   static const ready = 'ready';
@@ -22,6 +24,28 @@ abstract final class PrinterStates {
     _ => 'printer offline',
   };
 }
+
+/// A printer state as the server names it, in the language of [texts]; an
+/// unknown value is shown as sent (change add-multilanguage-support).
+String printerStateLabel(AppLocalizations texts, String state) => switch (state) {
+  PrinterStates.ready => texts.bridgeStateReady,
+  PrinterStates.offline => texts.bridgeStateOffline,
+  PrinterStates.paperEnd => texts.bridgeStatePaperEnd,
+  PrinterStates.coverOpen => texts.bridgeStateCoverOpen,
+  PrinterStates.paperNearEnd => texts.bridgeStatePaperNearEnd,
+  PrinterStates.unknown => texts.bridgeStateUnknown,
+  _ => state,
+};
+
+/// A reason or detail the bridge sends to the server ("printer offline", ...),
+/// in the language of [texts]; anything else is shown as it is.
+String bridgeReasonLabel(AppLocalizations texts, String reason) => switch (reason) {
+  'USB printer not connected' => texts.bridgeDetailNotConnected,
+  'printer offline' => texts.bridgeReasonOffline,
+  'USB connection lost while printing' => texts.bridgeReasonConnectionLost,
+  'paper end while printing' => texts.bridgeReasonPaperEndPrinting,
+  _ => printerStateLabel(texts, reason),
+};
 
 /// `DLE EOT n`.
 List<int> statusRequest(int n) => [0x10, 0x04, n];

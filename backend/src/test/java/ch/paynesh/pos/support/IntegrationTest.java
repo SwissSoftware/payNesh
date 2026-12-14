@@ -110,7 +110,7 @@ public abstract class IntegrationTest {
 		jdbc.sql("""
 				UPDATE installation_settings SET template = 'event', feature_tables = TRUE, feature_stations = TRUE,
 				    feature_customers = FALSE, feature_invoices = FALSE, feature_sales_report = FALSE,
-				    term_waiter = 'Waiter', term_items = 'Menu', term_send = 'Send', business_name = NULL, street = NULL,
+				    term_waiter = 'Waiter', term_items = 'Menu', term_send = 'Send', language = 'en', business_name = NULL, street = NULL,
 				    postal_code = NULL, city = NULL, phone = NULL, email = NULL, website = NULL, iban = NULL,
 				    account_holder = NULL, vat_enabled = FALSE, vat_uid = NULL, logo_ref = NULL,
 				    logo_on_receipts = FALSE, logo_on_tickets = FALSE, currency = 'CHF'""").update();
@@ -140,6 +140,12 @@ public abstract class IntegrationTest {
 			.getResponse()
 			.getContentAsString();
 		return JsonPath.read(body, "$.token");
+	}
+
+	/** Sets the business language directly in the settings row (change add-multilanguage-support). */
+	protected void setLanguage(ch.paynesh.pos.settings.Language language) {
+		jdbc.sql("UPDATE installation_settings SET language = ?").param(language.code()).update();
+		settingsService.clearCache();
 	}
 
 	/** Creates a station account that shows the given printers. */

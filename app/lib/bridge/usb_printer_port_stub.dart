@@ -12,9 +12,6 @@ class UnsupportedUsbPrinterPort implements UsbPrinterPort {
   bool get chooser => false;
 
   @override
-  String get unsupportedHint => 'USB printers need Chrome or Edge on a computer, or the Android app.';
-
-  @override
   Future<List<UsbPrinterDevice>> list() async => const [];
 
   @override

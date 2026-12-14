@@ -27,14 +27,14 @@ public class OrderAdminController {
 	}
 
 	public record VoidRequest(
-			@NotBlank(message = "A reason is required") @Size(max = 140,
-					message = "Reason must be at most 140 characters") String reason,
+			@NotBlank(message = "{validation.reason.required}") @Size(max = 140,
+					message = "{validation.reason.maxLength}") String reason,
 			Integer version) {
 	}
 
 	public record CancelLineRequest(
-			@NotBlank(message = "A reason is required") @Size(max = 140,
-					message = "Reason must be at most 140 characters") String reason) {
+			@NotBlank(message = "{validation.reason.required}") @Size(max = 140,
+					message = "{validation.reason.maxLength}") String reason) {
 	}
 
 	@PostMapping("/{id}/lines/{lineId}/cancel")

@@ -109,7 +109,7 @@ public class StationController {
 			.body(service.tickets(station, printerId).stream().map(StationTicketView::of).toList());
 	}
 
-	public record ResolveRequest(@NotNull(message = "Choose printed or reprint") PrintJob.Resolution resolution) {
+	public record ResolveRequest(@NotNull(message = "{validation.resolution.required}") PrintJob.Resolution resolution) {
 	}
 
 	@PostMapping("/tickets/{id}/resolve")

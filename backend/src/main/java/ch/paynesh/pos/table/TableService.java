@@ -76,7 +76,7 @@ public class TableService {
 	@Transactional
 	public void deleteMany(List<Long> ids) {
 		if (ids == null || ids.isEmpty()) {
-			throw ApiException.validation("ids", "Choose at least one table");
+			throw ApiException.validation("ids", "validation.tables.none");
 		}
 		tables.deleteAll(ids.stream().filter(Objects::nonNull).distinct().toList());
 	}
@@ -116,7 +116,7 @@ public class TableService {
 	public List<TableGroup> reorderGroups(List<Long> ids) {
 		Set<Long> existing = new HashSet<>(tables.findAllGroups().stream().map(TableGroup::id).toList());
 		if (ids.size() != existing.size() || !existing.equals(new HashSet<>(ids))) {
-			throw ApiException.validation("ids", "Must list every entry exactly once");
+			throw ApiException.validation("ids", "validation.ids.everyOnce");
 		}
 		for (int i = 0; i < ids.size(); i++) {
 			tables.setGroupOrder(ids.get(i), i);
@@ -134,7 +134,7 @@ public class TableService {
 	private String groupName(String name, Long exceptId) {
 		String trimmed = name == null ? "" : name.trim();
 		if (trimmed.isEmpty() || trimmed.length() > 60) {
-			throw ApiException.validation("name", "Name must be 1 to 60 characters");
+			throw ApiException.validation("name", "validation.tableGroup.nameLength");
 		}
 		if (tables.groupNameExists(trimmed, exceptId)) {
 			throw groupNameTaken();
@@ -144,16 +144,16 @@ public class TableService {
 
 	private void requireGroup(Long groupId) {
 		if (groupId != null && tables.findGroup(groupId).isEmpty()) {
-			throw ApiException.validation("groupId", "This group does not exist");
+			throw ApiException.validation("groupId", "validation.tableGroup.unknown");
 		}
 	}
 
 	private TableGroup group(long id) {
-		return tables.findGroup(id).orElseThrow(() -> ApiException.notFound("Table group"));
+		return tables.findGroup(id).orElseThrow(() -> ApiException.notFound("tableGroup"));
 	}
 
 	private String normalize(String number, long id) {
-		String n = TableLabels.normalize(number, "number", "Number");
+		String n = TableLabels.normalize(number, "number", "validation.tableNumber.invalid");
 		if (tables.existsByNumber(n, id)) {
 			throw numberTaken();
 		}
@@ -161,7 +161,7 @@ public class TableService {
 	}
 
 	private DiningTable get(long id) {
-		return tables.findById(id).orElseThrow(() -> ApiException.notFound("Table"));
+		return tables.findById(id).orElseThrow(() -> ApiException.notFound("table"));
 	}
 
 	private static boolean isNumeric(String number) {
@@ -169,11 +169,11 @@ public class TableService {
 	}
 
 	private static ApiException numberTaken() {
-		return ApiException.validation("number", "This number is already in use");
+		return ApiException.validation("number", "validation.tableNumber.taken");
 	}
 
 	private static ApiException groupNameTaken() {
-		return ApiException.validation("name", "A group with this name already exists");
+		return ApiException.validation("name", "validation.tableGroup.nameTaken");
 	}
 
 	private static String blankToNull(String s) {

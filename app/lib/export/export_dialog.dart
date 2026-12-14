@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
+import '../l10n/language.dart';
 import '../orders/order_history_screen.dart';
 import 'export_api.dart';
 
@@ -62,8 +63,9 @@ class _ExportDialogState extends State<ExportDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return AlertDialog(
-      title: const Text('Export orders as CSV'),
+      title: Text(l10n.exportTitle),
       content: SizedBox(
         width: 380,
         child: Column(
@@ -76,7 +78,7 @@ class _ExportDialogState extends State<ExportDialog> {
                   child: OutlinedButton(
                     key: const Key('export-from'),
                     onPressed: () => _pick(start: true),
-                    child: Text('From ${formatDate(_from)}'),
+                    child: Text(l10n.exportFrom(formatDate(_from))),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -84,7 +86,7 @@ class _ExportDialogState extends State<ExportDialog> {
                   child: OutlinedButton(
                     key: const Key('export-to'),
                     onPressed: () => _pick(start: false),
-                    child: Text('To ${formatDate(_to)}'),
+                    child: Text(l10n.exportTo(formatDate(_to))),
                   ),
                 ),
               ],
@@ -92,10 +94,10 @@ class _ExportDialogState extends State<ExportDialog> {
             const SizedBox(height: 16),
             SegmentedButton<ExportStatus>(
               key: const Key('export-status'),
-              segments: const [
-                ButtonSegment(value: ExportStatus.sent, label: Text('Sent')),
-                ButtonSegment(value: ExportStatus.voided, label: Text('Voided')),
-                ButtonSegment(value: ExportStatus.all, label: Text('All')),
+              segments: [
+                ButtonSegment(value: ExportStatus.sent, label: Text(l10n.exportStatusSent)),
+                ButtonSegment(value: ExportStatus.voided, label: Text(l10n.exportStatusVoided)),
+                ButtonSegment(value: ExportStatus.all, label: Text(l10n.exportStatusAll)),
               ],
               selected: {_status},
               onSelectionChanged: (s) => setState(() => _status = s.first),
@@ -112,12 +114,12 @@ class _ExportDialogState extends State<ExportDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.commonCancel)),
         FilledButton.icon(
           key: const Key('export-download'),
           onPressed: _busy ? null : _download,
           icon: const Icon(Icons.download),
-          label: const Text('Download'),
+          label: Text(l10n.exportDownload),
         ),
       ],
     );

@@ -78,7 +78,7 @@ public class CustomerController {
 			@RequestParam(defaultValue = "false") boolean includeInactive,
 			@AuthenticationPrincipal AuthenticatedStaff current) {
 		if (includeInactive && current.role() != Role.ADMIN) {
-			throw new ApiException(HttpStatus.FORBIDDEN, "Only admins can list inactive customers");
+			throw ApiException.of(HttpStatus.FORBIDDEN, "error.customer.inactiveListAdminOnly");
 		}
 		return service.search(q, includeInactive).stream().map(CustomerView::of).toList();
 	}

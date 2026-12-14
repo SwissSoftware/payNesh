@@ -6,6 +6,7 @@ import 'package:paynesh_pos/admin/printers_api.dart';
 import 'package:paynesh_pos/admin/printers_screen.dart';
 import 'package:paynesh_pos/api/api_client.dart';
 import 'package:paynesh_pos/auth/token_store.dart';
+import 'package:paynesh_pos/l10n/app_localizations.dart';
 import 'package:paynesh_pos/orders/order_history_screen.dart' show formatTime;
 
 import 'support/app_harness.dart';
@@ -1185,6 +1186,8 @@ void main() {
         final opened = <Uri>[];
         await tester.pumpWidget(
           MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             home: PrintersScreen(
               api: PrintersApi(
                 ApiClient(

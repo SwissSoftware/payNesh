@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
+import '../l10n/language.dart';
 import 'customer_api.dart';
 import 'customer_models.dart';
 
@@ -9,7 +10,12 @@ import 'customer_models.dart';
 /// (spec customer-management, "Possible duplicate warning"). Returns the
 /// saved (or picked) customer.
 class CustomerFormDialog extends StatefulWidget {
-  const CustomerFormDialog({super.key, required this.api, this.customer, this.initialName});
+  const CustomerFormDialog({
+    super.key,
+    required this.api,
+    this.customer,
+    this.initialName,
+  });
 
   final CustomerApi api;
   final CustomerData? customer;
@@ -23,18 +29,29 @@ class CustomerFormDialog extends StatefulWidget {
 
 class _CustomerFormDialogState extends State<CustomerFormDialog> {
   static const _fields = [
-    ('firstName', 'First name'),
-    ('lastName', 'Last name'),
-    ('phone', 'Phone'),
-    ('email', 'Email'),
-    ('street', 'Street'),
-    ('postalCode', 'Postal code'),
-    ('city', 'City'),
-    ('note', 'Note'),
+    'firstName',
+    'lastName',
+    'phone',
+    'email',
+    'street',
+    'postalCode',
+    'city',
+    'note',
   ];
 
+  static String _label(String field, AppLocalizations l10n) => switch (field) {
+    'firstName' => l10n.customerFirstName,
+    'lastName' => l10n.customerLastName,
+    'phone' => l10n.customerPhone,
+    'email' => l10n.customerEmail,
+    'street' => l10n.customerStreet,
+    'postalCode' => l10n.customerPostalCode,
+    'city' => l10n.customerCity,
+    _ => l10n.customerNote,
+  };
+
   late final Map<String, TextEditingController> _text = {
-    for (final (name, _) in _fields)
+    for (final name in _fields)
       name: TextEditingController(text: _initial(name)),
   };
   Map<String, String> _errors = const {};
@@ -79,7 +96,7 @@ class _CustomerFormDialogState extends State<CustomerFormDialog> {
   Future<void> _save() async {
     final input = _input;
     if (input.firstName.trim().isEmpty && input.lastName.trim().isEmpty) {
-      setState(() => _errors = {'lastName': 'First name or last name is required'});
+      setState(() => _errors = {'lastName': context.l10n.customerNameRequired});
       return;
     }
     setState(() {
@@ -123,8 +140,13 @@ class _CustomerFormDialogState extends State<CustomerFormDialog> {
   @override
   Widget build(BuildContext context) {
     final error = Theme.of(context).colorScheme.error;
+    final l10n = context.l10n;
     return AlertDialog(
-      title: Text(widget.customer == null ? 'New customer' : 'Edit ${widget.customer!.name}'),
+      title: Text(
+        widget.customer == null
+            ? l10n.customerNew
+            : l10n.customerEditTitle(widget.customer!.name),
+      ),
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
@@ -132,7 +154,7 @@ class _CustomerFormDialogState extends State<CustomerFormDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final (name, label) in _fields)
+              for (final name in _fields)
                 TextField(
                   key: Key('customer-$name'),
                   controller: _text[name],
@@ -142,7 +164,10 @@ class _CustomerFormDialogState extends State<CustomerFormDialog> {
                     'email' => TextInputType.emailAddress,
                     _ => TextInputType.text,
                   },
-                  decoration: InputDecoration(labelText: label, errorText: _errors[name]),
+                  decoration: InputDecoration(
+                    labelText: _label(name, l10n),
+                    errorText: _errors[name],
+                  ),
                 ),
               if (_error != null)
                 Padding(
@@ -154,11 +179,14 @@ class _CustomerFormDialogState extends State<CustomerFormDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.commonCancel),
+        ),
         FilledButton(
           key: const Key('customer-save'),
           onPressed: _busy ? null : _save,
-          child: const Text('Save'),
+          child: Text(l10n.commonSave),
         ),
       ],
     );
@@ -175,32 +203,41 @@ class _DuplicateDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return AlertDialog(
       key: const Key('customer-duplicates'),
-      title: const Text('This customer may already exist'),
+      title: Text(l10n.customerDuplicateTitle),
       content: SizedBox(
         width: 420,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Tap a customer to use it, or create a new one anyway.'),
+            Text(l10n.customerDuplicateHint),
             for (final c in matches)
               ListTile(
                 key: Key('duplicate-${c.id}'),
                 title: Text(c.name),
-                subtitle: Text(['No. ${c.number}', ?c.contact].join(' · ')),
+                subtitle: Text(
+                  [
+                    l10n.customerNumberShort('${c.number}'),
+                    ?c.contact,
+                  ].join(' · '),
+                ),
                 onTap: () => Navigator.pop(context, c),
               ),
           ],
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Back')),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.commonBack),
+        ),
         FilledButton(
           key: const Key('customer-create-anyway'),
           onPressed: () => Navigator.pop(context, _createNew),
-          child: const Text('Create new anyway'),
+          child: Text(l10n.customerCreateAnyway),
         ),
       ],
     );

@@ -1,3 +1,4 @@
+import '../l10n/language.dart';
 import '../menu/menu_models.dart';
 
 /// One row of the order history.
@@ -48,10 +49,12 @@ class OrderSummary {
   final String total;
 
   /// "Table 12", the customer's name, both, or "Order 42" for a counter sale.
-  String get title => [
-    if (tableLabel != null) 'Table $tableLabel',
-    ?customerName,
-  ].join(' · ').ifEmpty('Order $id');
+  String title(AppLocalizations l10n) => orderTitle(
+    l10n,
+    id: id,
+    tableLabel: tableLabel,
+    customerName: customerName,
+  );
 
   /// The state of the order's tickets, ignoring tickets that were reprinted:
   /// failed if any failed, else unclear if any may or may not have printed,
@@ -82,7 +85,8 @@ class InvoiceRef {
   final String status;
 
   /// "2026-0042 · paid".
-  String get label => '$number · $status';
+  String label(AppLocalizations l10n) =>
+      '$number · ${invoiceStatusLabel(l10n, status)}';
 }
 
 /// pending: waiting for its turn or for the printer (offline, paper end);
@@ -259,10 +263,12 @@ class OrderData {
   bool get hasCustomer => customerId != null;
 
   /// "Table 12", the customer's name, both, or "Order 42" for a counter sale.
-  String get title => [
-    if (tableLabel != null) 'Table $tableLabel',
-    ?customerName,
-  ].join(' · ').ifEmpty('Order $id');
+  String title(AppLocalizations l10n) => orderTitle(
+    l10n,
+    id: id,
+    tableLabel: tableLabel,
+    customerName: customerName,
+  );
 
   /// Sent back when voiding, so cancellations made meanwhile are not overlooked.
   final int version;
@@ -274,12 +280,40 @@ class OrderData {
   final String? voidedAtStation;
 }
 
+/// "Table 12", the customer's name, both, or "Order 42" for a counter sale.
+String orderTitle(
+  AppLocalizations l10n, {
+  required int id,
+  String? tableLabel,
+  String? customerName,
+}) => [
+  if (tableLabel != null) l10n.orderTableLabel(tableLabel),
+  ?customerName,
+].join(' · ').ifEmpty(l10n.orderNumberTitle('$id'));
+
+/// The invoice status sent by the server ("open", "paid", "cancelled") in the
+/// app language; an unknown status as it is.
+String invoiceStatusLabel(AppLocalizations l10n, String status) =>
+    switch (status) {
+      'open' => l10n.orderInvoiceStatusOpen,
+      'paid' => l10n.orderInvoiceStatusPaid,
+      'cancelled' => l10n.orderInvoiceStatusCancelled,
+      _ => status,
+    };
+
 /// "Cancelled by Anna at Station Bar", "Cancelled by Boss", or just
-/// "Cancelled" when unknown.
-String withWhom(String action, String? who, String? station) => [
+/// "Cancelled" when unknown. [action] is already translated, e.g.
+/// `l10n.orderCancelled`; with [l10n] the "by"/"at" parts are translated too
+/// (without, they stay English for older callers).
+String withWhom(
+  String action,
+  String? who,
+  String? station, {
+  AppLocalizations? l10n,
+}) => [
   action,
-  if (who != null) 'by $who',
-  if (station != null) 'at $station',
+  if (who != null) l10n?.orderByWho(who) ?? 'by $who',
+  if (station != null) l10n?.orderAtStation(station) ?? 'at $station',
 ].join(' ');
 
 /// A line of the order being built on this device. Nothing is stored on the

@@ -48,7 +48,7 @@ class CancelAndListInvoiceTest extends InvoiceTestSupport {
 			.params(invoice, invoice)
 			.update();
 		postJson(boss, "/admin/invoices/" + invoice + "/cancel", json("reason", "wrong")).andExpect(status().isConflict())
-			.andExpect(jsonPath("$.detail").value("The invoice is paid, set the invoice back to open first"));
+			.andExpect(jsonPath("$.detail").value("Die Rechnung ist bezahlt, setzen Sie sie zuerst auf offen zurück"));
 	}
 
 	@Test
@@ -64,7 +64,7 @@ class CancelAndListInvoiceTest extends InvoiceTestSupport {
 		long invoice = issued(confirm(laura, line(facial, 1)));
 		postJson(boss, "/admin/invoices/" + invoice + "/cancel", json("reason", " "))
 			.andExpect(status().isBadRequest())
-			.andExpect(jsonPath("$.errors.reason").value("Reason is required"));
+			.andExpect(jsonPath("$.errors.reason").value("Grund ist erforderlich"));
 	}
 
 	@Test

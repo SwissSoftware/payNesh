@@ -11,10 +11,12 @@ import org.junit.jupiter.api.Test;
 
 import ch.paynesh.pos.printing.Printer;
 import ch.paynesh.pos.printing.Ticket;
+import ch.paynesh.pos.settings.Language;
+import ch.paynesh.pos.support.TestTexts;
 
 class ReceiptRenderingTest {
 
-	private final ReceiptRenderer renderer = new ReceiptRenderer(ZoneId.of("Europe/Zurich"));
+	private final ReceiptRenderer renderer = new ReceiptRenderer(ZoneId.of("Europe/Zurich"), TestTexts.texts());
 
 	private static final Invoice.Business BUSINESS = new Invoice.Business("Kosmetik Aurora", "Bahnhofstrasse 1",
 			"3000", "Bern", "031 123 45 67", null, null, "CH9300762011623852957", "Aurora GmbH", null, false);
@@ -68,7 +70,7 @@ class ReceiptRenderingTest {
 		Invoice without = new Invoice(withCustomer.id(), withCustomer.number(), withCustomer.orderId(), null,
 				withCustomer.invoiceDate(), withCustomer.issuedAt(), withCustomer.issuedByName(), withCustomer.business(),
 				null, false, null, withCustomer.totalRappen(), withCustomer.status(), null, null, null,
-				withCustomer.lines(), withCustomer.vat(), withCustomer.payments());
+				withCustomer.lines(), withCustomer.vat(), withCustomer.payments(), withCustomer.language());
 		String text = render(without, false).encode();
 		assertThat(text).contains("# Kosmetik Aurora", "# Rechnung 2026-0042", "Datum 13.11.2026", "1 x Facial",
 				"# Total CHF         170.00")
@@ -134,7 +136,7 @@ class ReceiptRenderingTest {
 				b.website(), b.iban(), b.accountHolder(), logoRef, logoOnReceipts);
 		return new Invoice(i.id(), i.number(), i.orderId(), i.customerId(), i.invoiceDate(), i.issuedAt(),
 				i.issuedByName(), business, i.customer(), i.vatEnabled(), i.vatUid(), i.totalRappen(), i.status(),
-				i.cancelledAt(), i.cancelledByName(), i.cancelReason(), i.lines(), i.vat(), i.payments());
+				i.cancelledAt(), i.cancelledByName(), i.cancelReason(), i.lines(), i.vat(), i.payments(), i.language());
 	}
 
 	@Test
@@ -181,7 +183,7 @@ class ReceiptRenderingTest {
 				b.receiptLogo());
 		return new Invoice(i.id(), i.number(), i.orderId(), i.customerId(), i.invoiceDate(), i.issuedAt(),
 				i.issuedByName(), business, i.customer(), i.vatEnabled(), i.vatUid(), i.totalRappen(), i.status(),
-				i.cancelledAt(), i.cancelledByName(), i.cancelReason(), i.lines(), i.vat(), i.payments());
+				i.cancelledAt(), i.cancelledByName(), i.cancelReason(), i.lines(), i.vat(), i.payments(), i.language());
 	}
 
 	private static Invoice invoice(boolean vat, Invoice.Status status) {
@@ -192,7 +194,7 @@ class ReceiptRenderingTest {
 		return new Invoice(1, "2026-0042", 7, 3L, LocalDate.of(2026, 11, 13), Instant.parse("2026-11-13T10:00:00Z"),
 				"Anna", BUSINESS, LAURA, vat, vat ? "CHE-116.281.710 MWST" : null, 17000, status,
 				cancelled ? Instant.parse("2026-11-13T23:30:00Z") : null, cancelled ? "Boss" : null,
-				cancelled ? "wrong service" : null, lines, vatRows, List.of());
+				cancelled ? "wrong service" : null, lines, vatRows, List.of(), Language.DE);
 	}
 
 }

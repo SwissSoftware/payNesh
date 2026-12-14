@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../api/api_client.dart';
 import '../bridge/bridge_store.dart';
 import '../bridge/usb_printer_port.dart';
+import '../l10n/language.dart';
 import '../orders/order_history_screen.dart' show formatTime;
 import '../ui/phone_theme.dart';
 import 'printers_api.dart';
@@ -113,16 +114,17 @@ class _PrintersScreenState extends State<PrintersScreen> {
   /// the only connected one, or one picked from a list.
   Future<UsbPrinterDevice?> _chooseUsb() async {
     if (_port.chooser) return _port.requestNew();
+    final l10n = context.l10n;
     final devices = await _port.list();
     if (devices.isEmpty) {
-      _say('No USB printer is connected to this device');
+      _say(l10n.printerNoUsbConnected);
       return null;
     }
     if (devices.length == 1 || !mounted) return devices.first;
     return showDialog<UsbPrinterDevice>(
       context: context,
       builder: (context) => SimpleDialog(
-        title: const Text('Which USB printer?'),
+        title: Text(context.l10n.printerWhichUsb),
         children: [
           for (final (i, d) in devices.indexed)
             SimpleDialogOption(
@@ -154,7 +156,8 @@ class _PrintersScreenState extends State<PrintersScreen> {
       _say(e.message);
       return false;
     }
-    _say('${printer.name} is paired with this device');
+    if (!mounted) return true;
+    _say(context.l10n.printerPairedWithDevice(printer.name));
     await _loadUsb();
     return true;
   }
@@ -164,13 +167,14 @@ class _PrintersScreenState extends State<PrintersScreen> {
 
   /// "USB printers on this device" (design D9), or why there are none.
   List<Widget> _usbSection() {
+    final l10n = context.l10n;
     if (!_port.supported) {
       return [
         ListTile(
           key: const Key('usb-unsupported'),
           leading: const Icon(Icons.usb_off),
-          title: const Text('USB printers'),
-          subtitle: Text(_port.unsupportedHint),
+          title: Text(l10n.printerUsbPrinters),
+          subtitle: Text(l10n.printerUsbUnsupported),
         ),
       ];
     }
@@ -178,7 +182,7 @@ class _PrintersScreenState extends State<PrintersScreen> {
         ? TextButton(
             key: const Key('usb-request'),
             onPressed: _requestUsb,
-            child: const Text('USB printer on this device'),
+            child: Text(l10n.printerUsbOnThisDevice),
           )
         : null;
     // On phones the button does not fit next to the title (spec
@@ -188,9 +192,9 @@ class _PrintersScreenState extends State<PrintersScreen> {
       ListTile(
         key: const Key('usb-section'),
         leading: const Icon(Icons.usb),
-        title: const Text('USB printers on this device'),
+        title: Text(l10n.printerUsbPrintersOnThisDevice),
         subtitle: _devices.isEmpty
-            ? const Text('No USB printer connected or allowed yet')
+            ? Text(l10n.printerUsbNone)
             : null,
         trailing: phone ? null : request,
       ),
@@ -208,22 +212,19 @@ class _PrintersScreenState extends State<PrintersScreen> {
             [
               usbIdentityLabel(d.identity),
               for (final p in _paired)
-                if (usbMatches(d.identity, p.usb)) 'Paired: ${p.name}',
+                if (usbMatches(d.identity, p.usb)) l10n.printerPairedName(p.name),
             ].join(' · '),
           ),
           trailing: TextButton(
             key: Key('usb-add-$i'),
             onPressed: () => _addUsb(d),
-            child: const Text('Add'),
+            child: Text(l10n.commonAdd),
           ),
         ),
       if (_paired.isNotEmpty)
-        const Padding(
-          padding: EdgeInsets.only(left: 56, right: 16, bottom: 8),
-          child: Text(
-            'Paired USB printers print automatically while this app is running. '
-            'Keep the app in the foreground; hidden browser tabs may delay printing.',
-          ),
+        Padding(
+          padding: const EdgeInsets.only(left: 56, right: 16, bottom: 8),
+          child: Text(l10n.printerUsbKeepRunning),
         ),
       if (_paired.isNotEmpty && widget.onOpenBridge != null)
         Padding(
@@ -234,7 +235,7 @@ class _PrintersScreenState extends State<PrintersScreen> {
               key: const Key('open-bridge'),
               onPressed: widget.onOpenBridge,
               icon: const Icon(Icons.print_outlined),
-              label: const Text('Open print bridge'),
+              label: Text(l10n.printerOpenBridge),
             ),
           ),
         ),
@@ -318,9 +319,10 @@ class _PrintersScreenState extends State<PrintersScreen> {
     String message;
     try {
       final error = await widget.api.testPrint(printer.id);
+      if (!mounted) return;
       message = error == null
-          ? 'Test print sent to ${printer.name}'
-          : 'Test print on ${printer.name} failed: $error';
+          ? context.l10n.printerTestSent(printer.name)
+          : context.l10n.printerTestFailed(printer.name, error);
     } on ApiError catch (e) {
       message = e.message;
     } finally {
@@ -334,13 +336,14 @@ class _PrintersScreenState extends State<PrintersScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final printers = _printers;
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('printer-add'),
         onPressed: () => _openForm(),
         icon: const Icon(Icons.add),
-        label: const Text('Add printer'),
+        label: Text(l10n.printerAdd),
       ),
       body: _error != null
           ? Center(child: Text(_error!))
@@ -358,19 +361,16 @@ class _PrintersScreenState extends State<PrintersScreen> {
                         key: const Key('printer-search'),
                         onPressed: _search,
                         icon: const Icon(Icons.wifi_find),
-                        label: const Text('Find printers in the network'),
+                        label: Text(l10n.printerFindInNetwork),
                       ),
                     ),
                   )
                 else
-                  const ListTile(
-                    key: Key('printer-needs-device'),
-                    leading: Icon(Icons.info_outline),
-                    title: Text('Printing needs a device in the restaurant'),
-                    subtitle: Text(
-                      'This installation runs in the cloud and cannot search for network printers. '
-                      'USB printers paired to a running device remain available to this business and can be test-printed here.',
-                    ),
+                  ListTile(
+                    key: const Key('printer-needs-device'),
+                    leading: const Icon(Icons.info_outline),
+                    title: Text(l10n.printerNeedsDevice),
+                    subtitle: Text(l10n.printerCloudHint),
                   ),
                 ..._usbSection(),
                 if (_unprinted.isNotEmpty)
@@ -378,12 +378,11 @@ class _PrintersScreenState extends State<PrintersScreen> {
                     key: const Key('printer-unprinted'),
                     leading: const Icon(Icons.info_outline),
                     title: Text(
-                      'Not printed: ${_unprinted.map((c) => c.name).join(', ')}',
+                      l10n.printerNotPrinted(
+                        _unprinted.map((c) => c.name).join(', '),
+                      ),
                     ),
-                    subtitle: const Text(
-                      'No active printer prints these categories. Assign them to a printer '
-                      'if their tickets are needed.',
-                    ),
+                    subtitle: Text(l10n.printerNotPrintedHint),
                   ),
                 for (final p in printers)
                   ListTile(
@@ -406,20 +405,22 @@ class _PrintersScreenState extends State<PrintersScreen> {
                       children: [
                         Text(
                           [
-                            '${_where(p)}${p.active ? '' : ' · inactive'}',
+                            '${_where(l10n, p)}${p.active ? '' : ' · ${l10n.printerInactive}'}',
                             if (p.isUsb)
                               _pairedHere(p.id)
-                                  ? 'Paired with this device'
-                                  : 'Paired with another device',
-                            _prints(p),
+                                  ? l10n.printerPairedHere
+                                  : l10n.printerPairedElsewhere,
+                            _prints(l10n, p),
                             for (final s in p.stations)
-                              '${s.name}: ${s.lastSeenAt == null ? 'never connected' : 'last seen ${formatTime(s.lastSeenAt!)}'}',
+                              '${s.name}: ${s.lastSeenAt == null ? l10n.printerStationNeverConnected : l10n.printerStationLastSeen(formatTime(s.lastSeenAt!))}',
                           ].join('\n'),
                           key: Key('printer-info-${p.name}'),
                         ),
                         if (p.active && (_direct || p.isUsb))
                           Text(
-                            'Status: ${p.status}${p.statusDetail == null ? '' : ': ${p.statusDetail}'}',
+                            l10n.printerStatusLine(
+                              '${printerStatusLabel(l10n, p.status)}${p.statusDetail == null ? '' : ': ${p.statusDetail}'}',
+                            ),
                             key: Key('printer-status-${p.name}'),
                             style: _statusStyle(context, p.status),
                           ),
@@ -440,7 +441,7 @@ class _PrintersScreenState extends State<PrintersScreen> {
                                     ),
                                   )
                                 : const Icon(Icons.print),
-                            label: const Text('Test'),
+                            label: Text(l10n.printerTest),
                           ),
                   ),
               ],
@@ -486,17 +487,17 @@ bool isPublicIpv4(String address) {
 /// Where the printer is: "192.168.1.50 · local_printer" (Epson),
 /// "192.168.1.120:9100 · ESC/POS", or "USB on a device · 36FC:8002", plus the
 /// paper width when it is not 80 mm.
-String _where(PrinterData p) {
+String _where(AppLocalizations l10n, PrinterData p) {
   final where = switch (p.connection) {
     PrinterConnection.epos => '${p.address} · ${p.deviceId}',
     PrinterConnection.escpos =>
       '${p.address}:${p.port ?? PrinterConnection.defaultEscposPort} · ESC/POS',
     PrinterConnection.usb => [
-      'USB on a device',
+      l10n.printerConnectionUsb,
       if (p.usb != null) usbIdentityLabel(p.usb!),
     ].join(' · '),
     _ => [
-      PrinterConnection.label(p.connection),
+      PrinterConnection.label(l10n, p.connection),
       if (p.address.isNotEmpty) p.address,
     ].join(' · '),
   };
@@ -504,13 +505,17 @@ String _where(PrinterData p) {
 }
 
 /// "Tickets: Pizza, Dessert · Receipts", or "Prints nothing".
-String _prints(PrinterData p) {
+String _prints(AppLocalizations l10n, PrinterData p) {
   final parts = [
     if (p.printsTickets)
-      'Tickets: ${p.categories.isEmpty ? 'no categories' : p.categories.map((c) => c.name).join(', ')}',
-    if (p.printsReceipts) 'Receipts',
+      l10n.printerPrintsTickets(
+        p.categories.isEmpty
+            ? l10n.printerNoCategories
+            : p.categories.map((c) => c.name).join(', '),
+      ),
+    if (p.printsReceipts) l10n.printerReceipts,
   ];
-  return parts.isEmpty ? 'Prints nothing' : parts.join(' · ');
+  return parts.isEmpty ? l10n.printerPrintsNothing : parts.join(' · ');
 }
 
 class _PrinterFormDialog extends StatefulWidget {
@@ -671,20 +676,17 @@ class _PrinterFormDialogState extends State<_PrinterFormDialog> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Delete ${printer.name}?'),
-        content: const Text(
-          'Tickets it already printed keep its name. Its categories are no longer printed '
-          'unless another printer has them.',
-        ),
+        title: Text(context.l10n.printerDeleteTitle(printer.name)),
+        content: Text(context.l10n.printerDeleteText),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.commonCancel),
           ),
           FilledButton(
             key: const Key('printer-delete-confirm'),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
+            child: Text(context.l10n.commonDelete),
           ),
         ],
       ),
@@ -795,8 +797,11 @@ class _PrinterFormDialogState extends State<_PrinterFormDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return AlertDialog(
-      title: Text(_isNew ? 'Add printer' : 'Edit ${widget.printer!.name}'),
+      title: Text(
+        _isNew ? l10n.printerAdd : l10n.printerEdit(widget.printer!.name),
+      ),
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
@@ -807,8 +812,8 @@ class _PrinterFormDialogState extends State<_PrinterFormDialog> {
                 key: const Key('printer-name'),
                 controller: _name,
                 decoration: InputDecoration(
-                  labelText: 'Name',
-                  hintText: 'e.g. Kitchen',
+                  labelText: l10n.printerName,
+                  hintText: l10n.printerNameHint,
                   errorText: _fieldErrors['name'],
                 ),
               ),
@@ -816,10 +821,8 @@ class _PrinterFormDialogState extends State<_PrinterFormDialog> {
               const SizedBox(height: 8),
               SwitchListTile(
                 key: const Key('printer-tickets'),
-                title: const Text('Tickets'),
-                subtitle: const Text(
-                  'Prints the lines of the selected categories',
-                ),
+                title: Text(l10n.printerTickets),
+                subtitle: Text(l10n.printerTicketsHint),
                 value: _printsTickets,
                 onChanged: (v) => setState(() => _printsTickets = v),
               ),
@@ -838,14 +841,14 @@ class _PrinterFormDialogState extends State<_PrinterFormDialog> {
               if (widget.receipts)
                 SwitchListTile(
                   key: const Key('printer-receipts'),
-                  title: const Text('Receipts'),
-                  subtitle: const Text('Prints invoice receipts'),
+                  title: Text(l10n.printerReceipts),
+                  subtitle: Text(l10n.printerReceiptsHint),
                   value: _printsReceipts,
                   onChanged: (v) => setState(() => _printsReceipts = v),
                 ),
               SwitchListTile(
                 key: const Key('printer-active'),
-                title: const Text('Active'),
+                title: Text(l10n.printerActive),
                 value: _active,
                 onChanged: (v) => setState(() => _active = v),
               ),
@@ -867,16 +870,16 @@ class _PrinterFormDialogState extends State<_PrinterFormDialog> {
             style: TextButton.styleFrom(
               foregroundColor: Theme.of(context).colorScheme.error,
             ),
-            child: const Text('Delete'),
+            child: Text(l10n.commonDelete),
           ),
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           key: const Key('printer-save'),
           onPressed: _busy ? null : _save,
-          child: const Text('Save'),
+          child: Text(l10n.commonSave),
         ),
       ],
     );
@@ -885,13 +888,18 @@ class _PrinterFormDialogState extends State<_PrinterFormDialog> {
   /// The connection selector and the fields of the chosen connection (change
   /// add-escpos-printers, design D1).
   List<Widget> _connectionFieldsWidgets(BuildContext context) {
+    final l10n = context.l10n;
     if (_unknownConnection) {
       return [
         ListTile(
           key: const Key('printer-connection-unknown'),
           contentPadding: EdgeInsets.zero,
-          title: Text('Connection: ${PrinterConnection.label(_connection)}'),
-          subtitle: const Text('Set up with a newer app; it stays as it is.'),
+          title: Text(
+            l10n.printerConnectionValue(
+              PrinterConnection.label(l10n, _connection),
+            ),
+          ),
+          subtitle: Text(l10n.printerConnectionFromNewerApp),
         ),
       ];
     }
@@ -903,7 +911,7 @@ class _PrinterFormDialogState extends State<_PrinterFormDialog> {
         // Long labels fit phones with an ellipsis (spec phone-usability).
         isExpanded: true,
         decoration: InputDecoration(
-          labelText: 'Connection',
+          labelText: l10n.printerConnection,
           errorText: _fieldErrors['connection'],
         ),
         items: [
@@ -915,7 +923,10 @@ class _PrinterFormDialogState extends State<_PrinterFormDialog> {
             DropdownMenuItem(
               key: Key('printer-connection-$c'),
               value: c,
-              child: Text(PrinterConnection.label(c), overflow: TextOverflow.ellipsis),
+              child: Text(
+                PrinterConnection.label(l10n, c),
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
         ],
         onChanged: (v) => setState(() => _connection = v ?? _connection),
@@ -925,8 +936,8 @@ class _PrinterFormDialogState extends State<_PrinterFormDialog> {
           key: const Key('printer-address'),
           controller: _address,
           decoration: InputDecoration(
-            labelText: 'Address',
-            hintText: 'e.g. 192.168.1.50',
+            labelText: l10n.printerAddress,
+            hintText: l10n.printerAddressHint,
             errorText: _fieldErrors['address'],
           ),
         ),
@@ -937,7 +948,7 @@ class _PrinterFormDialogState extends State<_PrinterFormDialog> {
           key: const Key('printer-device-id'),
           controller: _deviceId,
           decoration: InputDecoration(
-            labelText: 'ePOS device ID',
+            labelText: l10n.printerDeviceId,
             errorText: _fieldErrors['deviceId'],
           ),
         ),
@@ -947,7 +958,7 @@ class _PrinterFormDialogState extends State<_PrinterFormDialog> {
           controller: _port,
           keyboardType: TextInputType.number,
           decoration: InputDecoration(
-            labelText: 'Port',
+            labelText: l10n.printerPort,
             hintText: '9100',
             errorText: _fieldErrors['port'],
           ),
@@ -957,11 +968,11 @@ class _PrinterFormDialogState extends State<_PrinterFormDialog> {
           key: const Key('printer-usb'),
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.usb),
-          title: const Text('USB printer on a device'),
+          title: Text(l10n.printerUsbOnADevice),
           subtitle: Text(
             [
               if (_usb != null) usbIdentityLabel(_usb!),
-              'Prints while the Print bridge screen is open on that device.',
+              l10n.printerUsbBridgeHint,
             ].join('\n'),
           ),
           trailing: widget.onPairAgain == null
@@ -969,7 +980,7 @@ class _PrinterFormDialogState extends State<_PrinterFormDialog> {
               : TextButton(
                   key: const Key('printer-pair-again'),
                   onPressed: _busy ? null : _pairAgain,
-                  child: const Text('Pair again'),
+                  child: Text(l10n.printerPairAgain),
                 ),
         ),
       DropdownButtonFormField<int>(
@@ -977,19 +988,19 @@ class _PrinterFormDialogState extends State<_PrinterFormDialog> {
         initialValue: _paperWidth,
         isExpanded: true,
         decoration: InputDecoration(
-          labelText: 'Paper width',
+          labelText: l10n.printerPaperWidth,
           errorText: _fieldErrors['paperWidth'],
         ),
-        items: const [
+        items: [
           DropdownMenuItem(
-            key: Key('printer-paper-80'),
+            key: const Key('printer-paper-80'),
             value: 80,
-            child: Text('80 mm (48 characters)', overflow: TextOverflow.ellipsis),
+            child: Text(l10n.printerPaper80, overflow: TextOverflow.ellipsis),
           ),
           DropdownMenuItem(
-            key: Key('printer-paper-58'),
+            key: const Key('printer-paper-58'),
             value: 58,
-            child: Text('58 mm (32 characters)', overflow: TextOverflow.ellipsis),
+            child: Text(l10n.printerPaper58, overflow: TextOverflow.ellipsis),
           ),
         ],
         onChanged: (v) => setState(() => _paperWidth = v ?? _paperWidth),
@@ -1003,13 +1014,13 @@ class _PrinterFormDialogState extends State<_PrinterFormDialog> {
     final theme = Theme.of(context);
     final style = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error);
     final same = _sameAddress;
+    final l10n = context.l10n;
     return [
       if (isPublicIpv4(_address.text))
         Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Text(
-            'This address is not in a local network. Check for a typo, e.g. 192.1.168.x '
-            'instead of 192.168.1.x.',
+            l10n.printerAddressPublic,
             key: const Key('printer-address-public'),
             style: style,
           ),
@@ -1018,8 +1029,15 @@ class _PrinterFormDialogState extends State<_PrinterFormDialog> {
         Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Text(
-            '${same.map((p) => '"${p.name}"${p.active ? '' : ' (inactive)'}').join(', ')} already '
-            '${same.length == 1 ? 'uses' : 'use'} this address.',
+            l10n.printerAddressInUse(
+              same
+                  .map(
+                    (p) =>
+                        '"${p.name}"${p.active ? '' : ' (${l10n.printerInactive})'}',
+                  )
+                  .join(', '),
+              same.length,
+            ),
             key: const Key('printer-address-duplicate'),
             style: style,
           ),
@@ -1031,9 +1049,9 @@ class _PrinterFormDialogState extends State<_PrinterFormDialog> {
     final categories = _categories;
     if (categories == null) return const LinearProgressIndicator();
     if (categories.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 16),
-        child: Text('No categories yet. Create them in the menu first.'),
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Text(context.l10n.printerNoCategoriesYet),
       );
     }
     return Padding(
@@ -1123,54 +1141,57 @@ class _SearchDialogState extends State<_SearchDialog> {
   }
 
   Widget _row(FoundPrinter p) {
+    final l10n = context.l10n;
     Widget? action;
     final String status;
     var problem = false;
     switch (p.state) {
       case FoundState.ready:
         status = p.configured
-            ? 'Added as ${p.configuredName}'
-            : 'ePOS-Print ready';
+            ? l10n.printerAddedAs(p.configuredName!)
+            : l10n.printerEposReady;
         if (!p.configured) {
           action = FilledButton.tonal(
             key: Key('printer-found-add-${p.address}'),
             onPressed: () => Navigator.pop(context, p),
-            child: const Text('Add'),
+            child: Text(l10n.commonAdd),
           );
         }
       case FoundState.escposReady:
         status = p.configured
-            ? 'Added as ${p.configuredName}'
-            : 'ESC/POS ready (port 9100)';
+            ? l10n.printerAddedAs(p.configuredName!)
+            : l10n.printerEscposReady;
         if (!p.configured) {
           action = FilledButton.tonal(
             key: Key('printer-found-add-${p.address}'),
             onPressed: () => Navigator.pop(context, p),
-            child: const Text('Add'),
+            child: Text(l10n.commonAdd),
           );
         }
       case FoundState.eposOff:
         status = [
-          if (p.configured) 'Added as ${p.configuredName}',
-          'Epson printer, ePOS-Print off: enable it in its web configuration, then search again',
+          if (p.configured) l10n.printerAddedAs(p.configuredName!),
+          l10n.printerEposOff,
         ].join(' · ');
         problem = p.configured;
         action = TextButton(
           key: Key('printer-found-setup-${p.address}'),
           onPressed: () => widget.openUrl(Uri.parse('http://${p.address}/')),
-          child: const Text('Open setup'),
+          child: Text(l10n.printerOpenSetup),
         );
       case FoundState.notAnswering:
         status = [
           if (p.configured) p.configuredName!,
-          'Not answering${p.reason == null ? '' : ': ${p.reason}'}',
+          '${l10n.printerNotAnswering}${p.reason == null ? '' : ': ${foundReasonLabel(l10n, p.reason!)}'}',
         ].join(' · ');
         problem = true;
       case FoundState.notEpson:
       case FoundState.other:
         status = [
           if (p.configured) p.configuredName!,
-          p.reason ?? 'Not an Epson printer',
+          p.reason == null
+              ? l10n.printerNotEpson
+              : foundReasonLabel(l10n, p.reason!),
         ].join(' · ');
         problem = true;
     }
@@ -1198,9 +1219,8 @@ class _SearchDialogState extends State<_SearchDialog> {
     controller: _network,
     keyboardType: const TextInputType.numberWithOptions(decimal: true),
     decoration: InputDecoration(
-      labelText: 'Network',
-      hintText:
-          'This device\'s network, e.g. 192.168.1, or one printer address',
+      labelText: context.l10n.printerNetwork,
+      hintText: context.l10n.printerNetworkHint,
       errorText: _networkError,
       errorMaxLines: 3,
     ),
@@ -1210,17 +1230,19 @@ class _SearchDialogState extends State<_SearchDialog> {
   Widget _searchButton() => FilledButton(
     key: const Key('printer-search-start'),
     onPressed: _busy ? null : _search,
-    child: const Text('Search'),
+    child: Text(context.l10n.printerSearch),
   );
 
   String _summary(PrinterSearch result) {
     final seconds = (result.durationMs / 1000).toStringAsFixed(1);
+    final l10n = context.l10n;
     final slow = result.retried == 0
         ? ''
-        : ' (${result.retried} answered slowly)';
-    return result.singleAddress
-        ? 'Checked ${result.network} in $seconds s$slow'
-        : 'Searched ${result.network}.x in $seconds s$slow';
+        : ' (${l10n.printerSearchSlow(result.retried)})';
+    final summary = result.singleAddress
+        ? l10n.printerSearchChecked(result.network, seconds)
+        : l10n.printerSearchSearched(result.network, seconds);
+    return '$summary$slow';
   }
 
   @override
@@ -1229,7 +1251,7 @@ class _SearchDialogState extends State<_SearchDialog> {
     final compact = MediaQuery.sizeOf(context).width < 600;
     return AlertDialog(
       scrollable: true,
-      title: const Text('Find printers'),
+      title: Text(context.l10n.printerFindPrinters),
       content: SizedBox(
         width: 480,
         child: Column(
@@ -1277,14 +1299,14 @@ class _SearchDialogState extends State<_SearchDialog> {
               ),
             const SizedBox(height: 16),
             if (_busy)
-              const Row(
+              Row(
                 children: [
-                  SizedBox.square(
+                  const SizedBox.square(
                     dimension: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   ),
-                  SizedBox(width: 12),
-                  Flexible(child: Text('Searching… nothing is printed')),
+                  const SizedBox(width: 12),
+                  Flexible(child: Text(context.l10n.printerSearching)),
                 ],
               )
             else if (_error != null)
@@ -1302,7 +1324,7 @@ class _SearchDialogState extends State<_SearchDialog> {
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(
-                    'No printers found in ${result.network}.x.',
+                    context.l10n.printerSearchEmpty(result.network),
                     key: const Key('printer-search-empty'),
                   ),
                 )
@@ -1310,7 +1332,7 @@ class _SearchDialogState extends State<_SearchDialog> {
                 Column(children: [for (final p in result.printers) _row(p)]),
               const SizedBox(height: 12),
               Text(
-                'Reserve a fixed IP for each printer in the router, so its address does not change.',
+                context.l10n.printerFixedIpHint,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
@@ -1320,7 +1342,7 @@ class _SearchDialogState extends State<_SearchDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Close'),
+          child: Text(context.l10n.commonClose),
         ),
       ],
     );
@@ -1363,9 +1385,14 @@ class _OpenTicketsDialogState extends State<_OpenTicketsDialog> {
     final canRedirect = widget.targets.isNotEmpty;
     final discardBlocked = widget.deleting && asked.unclear > 0;
     final small = Theme.of(context).textTheme.bodySmall;
+    final l10n = context.l10n;
     return AlertDialog(
       key: const Key('printer-open-tickets'),
-      title: Text('${widget.deleting ? 'Delete' : 'Deactivate'} $name'),
+      title: Text(
+        widget.deleting
+            ? l10n.printerOpenTicketsDeleteTitle(name)
+            : l10n.printerOpenTicketsDeactivateTitle(name),
+      ),
       content: SizedBox(
         width: 420,
         // Scrolls when taller than the screen; the actions stay pinned
@@ -1376,10 +1403,8 @@ class _OpenTicketsDialogState extends State<_OpenTicketsDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '$name has ${asked.total} open ticket${asked.total == 1 ? '' : 's'}'
-                '${asked.unclear > 0 ? ' (${asked.unclear} unclear)' : ''}. '
-                '${widget.deleting ? 'Before it is deleted' : 'An inactive printer prints nothing, so'}, '
-                'choose what happens to them.',
+                '${l10n.printerOpenTicketsCount(name, asked.total, asked.unclear)} '
+                '${widget.deleting ? l10n.printerOpenTicketsBeforeDelete : l10n.printerOpenTicketsBeforeDeactivate}',
                 key: const Key('printer-open-tickets-count'),
               ),
               const SizedBox(height: 12),
@@ -1388,7 +1413,7 @@ class _OpenTicketsDialogState extends State<_OpenTicketsDialog> {
                   key: const Key('printer-open-tickets-target'),
                   initialValue: _target,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Redirect to'),
+                  decoration: InputDecoration(labelText: l10n.printerRedirectTo),
                   items: [
                     for (final p in widget.targets)
                       DropdownMenuItem(
@@ -1404,28 +1429,23 @@ class _OpenTicketsDialogState extends State<_OpenTicketsDialog> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Redirect: waiting tickets print there with its name and next numbers. Unclear '
-                  'tickets move there without printing; its stations ask whether they were printed.',
+                  l10n.printerRedirectHint,
                   style: small,
                 ),
               ] else
-                const Text(
-                  'No other printer is active, so the tickets can only be discarded.',
-                ),
+                Text(l10n.printerOnlyDiscard),
               const SizedBox(height: 8),
               Text(
                 widget.deleting
-                    ? 'Discard: waiting tickets are marked failed with "printer was deleted".'
-                    : 'Discard: waiting tickets are marked failed with "no active printer". Unclear '
-                          'tickets stay with $name.',
+                    ? l10n.printerDiscardHintDelete
+                    : l10n.printerDiscardHintDeactivate(name),
                 style: small,
               ),
               if (discardBlocked)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
-                    'Unclear tickets cannot be discarded: choose a target printer, or resolve them at '
-                    'the station first.',
+                    l10n.printerUnclearCannotDiscard,
                     key: const Key('printer-open-tickets-hint'),
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.error,
@@ -1439,14 +1459,14 @@ class _OpenTicketsDialogState extends State<_OpenTicketsDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(l10n.commonCancel),
         ),
         TextButton(
           key: const Key('printer-open-tickets-discard'),
           onPressed: discardBlocked
               ? null
               : () => Navigator.pop(context, const OpenTicketsChoice.discard()),
-          child: const Text('Discard'),
+          child: Text(l10n.printerDiscard),
         ),
         if (canRedirect)
           FilledButton(
@@ -1457,7 +1477,7 @@ class _OpenTicketsDialogState extends State<_OpenTicketsDialog> {
                     context,
                     OpenTicketsChoice.redirect(_target!),
                   ),
-            child: const Text('Redirect'),
+            child: Text(l10n.printerRedirect),
           ),
       ],
     );

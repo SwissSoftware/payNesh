@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../api/api_client.dart';
 import '../settings/currency_scope.dart';
 import '../customers/customer_models.dart';
+import '../l10n/language.dart';
 import 'invoice_api.dart';
 import 'invoice_models.dart';
 import 'invoice_screen.dart';
@@ -85,6 +86,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
   Widget build(BuildContext context) {
     final invoices = _invoices;
     final currency = CurrencyScope.of(context);
+    final l10n = context.l10n;
     return Column(
       children: [
         Padding(
@@ -93,14 +95,14 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
             children: [
               IconButton(
                 key: const Key('invoices-prev-month'),
-                tooltip: 'Previous month',
+                tooltip: l10n.invoicesPrevMonth,
                 icon: const Icon(Icons.chevron_left),
                 onPressed: () => _shiftMonth(-1),
               ),
-              Text(monthLabel(_month), key: const Key('invoices-month')),
+              Text(monthLabel(_month, l10n), key: const Key('invoices-month')),
               IconButton(
                 key: const Key('invoices-next-month'),
-                tooltip: 'Next month',
+                tooltip: l10n.invoicesNextMonth,
                 icon: const Icon(Icons.chevron_right),
                 onPressed: () => _shiftMonth(1),
               ),
@@ -113,9 +115,9 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                     _debounce?.cancel();
                     _debounce = Timer(const Duration(milliseconds: 300), _load);
                   },
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search),
-                    hintText: 'Number or customer',
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search),
+                    hintText: l10n.invoicesSearchHint,
                   ),
                 ),
               ),
@@ -130,7 +132,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
               for (final s in [null, ...InvoiceStatus.values])
                 ChoiceChip(
                   key: Key('invoices-filter-${s?.name ?? 'all'}'),
-                  label: Text(s?.name ?? 'all'),
+                  label: Text(s?.label(l10n) ?? l10n.invoicesFilterAll),
                   selected: _status == s,
                   onSelected: (_) {
                     setState(() => _status = s);
@@ -146,13 +148,13 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
               : invoices == null
               ? const Center(child: CircularProgressIndicator())
               : invoices.isEmpty
-              ? const Center(child: Text('No invoices.'))
+              ? Center(child: Text(l10n.invoicesEmpty))
               : ListView(
                   children: [
                     for (final i in invoices)
                       ListTile(
                         key: Key('invoice-${i.number}'),
-                        title: Text('${i.number} · ${i.customerLabel}'),
+                        title: Text('${i.number} · ${i.customerLabel(l10n)}'),
                         subtitle: Text(swissDate(i.date)),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -187,9 +189,25 @@ const _months = [
   'December',
 ];
 
-/// "November 2026".
-String monthLabel(DateTime month) =>
-    '${_months[month.month - 1]} ${month.year}';
+/// "November 2026", in the app language when [l10n] is given (English
+/// otherwise, for callers without [AppLocalizations]).
+String monthLabel(DateTime month, [AppLocalizations? l10n]) =>
+    '${l10n == null ? _months[month.month - 1] : _monthName(month.month, l10n)} ${month.year}';
+
+String _monthName(int month, AppLocalizations l10n) => switch (month) {
+  1 => l10n.invoiceMonthJanuary,
+  2 => l10n.invoiceMonthFebruary,
+  3 => l10n.invoiceMonthMarch,
+  4 => l10n.invoiceMonthApril,
+  5 => l10n.invoiceMonthMay,
+  6 => l10n.invoiceMonthJune,
+  7 => l10n.invoiceMonthJuly,
+  8 => l10n.invoiceMonthAugust,
+  9 => l10n.invoiceMonthSeptember,
+  10 => l10n.invoiceMonthOctober,
+  11 => l10n.invoiceMonthNovember,
+  _ => l10n.invoiceMonthDecember,
+};
 
 class InvoiceStatusChip extends StatelessWidget {
   const InvoiceStatusChip(this.status, {super.key});
@@ -210,7 +228,7 @@ class InvoiceStatusChip extends StatelessWidget {
         border: Border.all(color: color),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Text(status.name, style: TextStyle(color: color)),
+      child: Text(status.label(context.l10n), style: TextStyle(color: color)),
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paynesh_pos/api/api_client.dart';
 import 'package:paynesh_pos/auth/token_store.dart';
+import 'package:paynesh_pos/l10n/language.dart';
 import 'package:paynesh_pos/menu/menu_api.dart';
 import 'package:paynesh_pos/menu/menu_browser.dart';
 import 'package:paynesh_pos/menu/menu_models.dart';
@@ -49,6 +50,8 @@ List<MenuCategoryData> testMenu({bool withImage = false}) => [
 Future<void> pumpMenuBrowser(WidgetTester tester, List<MenuCategoryData> categories) async {
   await tester.pumpWidget(
     MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
         body: MenuBrowser(categories: categories, imageUrl: (path) => 'http://backend$path'),
       ),

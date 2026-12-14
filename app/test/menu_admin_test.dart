@@ -4,6 +4,7 @@ import 'package:paynesh_pos/admin/menu_admin_api.dart';
 import 'package:paynesh_pos/admin/menu_admin_screen.dart';
 import 'package:paynesh_pos/api/api_client.dart';
 import 'package:paynesh_pos/auth/token_store.dart';
+import 'package:paynesh_pos/l10n/app_localizations.dart';
 import 'package:paynesh_pos/menu/menu_browser.dart' show itemFillColors;
 import 'package:paynesh_pos/settings/settings_models.dart';
 
@@ -24,6 +25,8 @@ Future<FakeBackend> pumpAdmin(WidgetTester tester, void Function(FakeBackend) se
       tokenStore: InMemoryTokenStore()..token = 't',
       httpClient: backend.client));
   await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
           body: MenuAdminScreen(
               api: api,

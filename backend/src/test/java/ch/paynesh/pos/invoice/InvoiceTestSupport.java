@@ -37,6 +37,8 @@ abstract class InvoiceTestSupport extends IntegrationTest {
 	void setUpSalon() throws Exception {
 		boss = adminToken();
 		staff = waiterToken();
+		// Invoices, receipts, and PDFs are checked in German, the language existing installations keep.
+		setLanguage(ch.paynesh.pos.settings.Language.DE);
 		settingsService.applyTemplate(Template.SALON);
 		settingsService.updateDetails(details(false, null));
 		long face = menu.insertCategory("Face");

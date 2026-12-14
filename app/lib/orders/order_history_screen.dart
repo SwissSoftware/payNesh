@@ -6,6 +6,7 @@ import '../api/api_client.dart';
 import '../export/export_api.dart';
 import '../export/export_dialog.dart';
 import '../invoices/invoice_api.dart';
+import '../l10n/language.dart';
 import '../settings/currency_scope.dart';
 import 'order_api.dart';
 import 'order_detail_screen.dart';
@@ -188,21 +189,21 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
               children: [
                 IconButton(
                   key: const Key('history-time-cancel'),
-                  tooltip: 'Cancel',
+                  tooltip: context.l10n.commonCancel,
                   onPressed: () => Navigator.pop(sheetContext),
                   icon: const Icon(Icons.close),
                 ),
                 Expanded(
                   child: Center(
                     child: Text(
-                      'Select time',
+                      context.l10n.historySelectTime,
                       style: Theme.of(sheetContext).textTheme.titleMedium,
                     ),
                   ),
                 ),
                 IconButton(
                   key: const Key('history-time-confirm'),
-                  tooltip: 'Use selected time',
+                  tooltip: context.l10n.historyUseSelectedTime,
                   onPressed: () => Navigator.pop(sheetContext, selected),
                   icon: const Icon(Icons.check),
                 ),
@@ -252,8 +253,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
       builder: (_) => ExportDialog(api: api, initialDay: _shownDay),
     );
     if (file != null && mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Downloaded $file')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.historyDownloaded(file))),
+      );
     }
   }
 
@@ -280,6 +282,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
     final currency = CurrencyScope.of(context);
     final filteredOrders = orders == null ? null : _filterOrders(orders);
     final day = _shownDay;
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -290,7 +293,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
             children: [
               IconButton(
                 key: const Key('history-prev-day'),
-                tooltip: 'Previous day',
+                tooltip: l10n.historyPreviousDay,
                 icon: const Icon(Icons.chevron_left),
                 onPressed: () => _setDay(day.subtract(const Duration(days: 1))),
               ),
@@ -299,12 +302,14 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
                   key: const Key('history-day'),
                   onPressed: _pickDay,
                   icon: const Icon(Icons.calendar_today),
-                  label: Text(_day == null ? 'Today' : formatDate(day)),
+                  label: Text(
+                    _day == null ? l10n.historyToday : formatDate(day),
+                  ),
                 ),
               ),
               IconButton(
                 key: const Key('history-next-day'),
-                tooltip: 'Next day',
+                tooltip: l10n.historyNextDay,
                 icon: const Icon(Icons.chevron_right),
                 onPressed: _day == null
                     ? null
@@ -313,7 +318,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
               if (widget.exportApi case final api?)
                 IconButton(
                   key: const Key('history-export'),
-                  tooltip: 'Export as CSV',
+                  tooltip: l10n.historyExportCsv,
                   icon: const Icon(Icons.file_download),
                   onPressed: () => _export(api),
                 ),
@@ -343,13 +348,13 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
                         _filterChanged(value);
                       },
                       decoration: InputDecoration(
-                        labelText: 'Table',
+                        labelText: l10n.orderTable,
                         isDense: true,
                         suffixIcon: widget.tablesApi == null
                             ? null
                             : IconButton(
                                 key: const Key('history-select-table'),
-                                tooltip: 'Select table',
+                                tooltip: l10n.historySelectTable,
                                 onPressed: _openTablePicker,
                                 icon: const Icon(Icons.arrow_drop_down),
                               ),
@@ -363,11 +368,11 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
                       controller: _timeFilter,
                       onChanged: _filterChanged,
                       decoration: InputDecoration(
-                        labelText: 'Time',
+                        labelText: l10n.historyTime,
                         isDense: true,
                         suffixIcon: IconButton(
                           key: const Key('history-select-time'),
-                          tooltip: 'Select time',
+                          tooltip: l10n.historySelectTime,
                           onPressed: _openTimePicker,
                           icon: const Icon(Icons.access_time),
                         ),
@@ -384,7 +389,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
                         decimal: true,
                       ),
                       decoration: InputDecoration(
-                        labelText: 'Amount ($currency)',
+                        labelText: l10n.historyAmount(currency),
                         isDense: true,
                       ),
                     ),
@@ -392,7 +397,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
                   if (_hasFilters)
                     IconButton(
                       key: const Key('history-clear-filters'),
-                      tooltip: 'Clear filters',
+                      tooltip: l10n.historyClearFilters,
                       onPressed: _clearFilters,
                       icon: const Icon(Icons.clear),
                     ),
@@ -408,16 +413,19 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(_error!),
-                      TextButton(onPressed: poll, child: const Text('Retry')),
+                      TextButton(
+                        onPressed: poll,
+                        child: Text(l10n.commonRetry),
+                      ),
                     ],
                   ),
                 )
               : orders == null
               ? const Center(child: CircularProgressIndicator())
               : orders.isEmpty
-              ? const Center(child: Text('No orders sent on this day.'))
+              ? Center(child: Text(l10n.historyEmpty))
               : filteredOrders!.isEmpty
-              ? const Center(child: Text('No orders match the filters.'))
+              ? Center(child: Text(l10n.historyNoMatch))
               : ListView.separated(
                   itemCount: filteredOrders.length,
                   separatorBuilder: (_, _) => const Divider(height: 1),
@@ -546,7 +554,7 @@ class _HistoryTablePickerState extends State<_HistoryTablePicker> {
             TextButton(
               key: const Key('history-table-picker-retry'),
               onPressed: _load,
-              child: const Text('Retry'),
+              child: Text(context.l10n.commonRetry),
             ),
           ],
         ),
@@ -591,9 +599,9 @@ class _HistoryTablePickerState extends State<_HistoryTablePicker> {
               const SizedBox(height: 12),
             ],
             if (tables.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Text('No active tables.'),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(context.l10n.historyNoTables),
               )
             else
               Flexible(
@@ -638,21 +646,22 @@ class _OrderTile extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final currency = CurrencyScope.of(context);
     final error = Theme.of(context).colorScheme.error;
+    final l10n = context.l10n;
     final voided = order.status == OrderStatus.voided;
     final problem = switch (order.printStatus) {
-      TicketStatus.failed => 'Ticket failed: ${order.printError}',
-      TicketStatus.unclear => 'Ticket unclear: ${order.printError}',
+      TicketStatus.failed => l10n.historyTicketFailed('${order.printError}'),
+      TicketStatus.unclear => l10n.historyTicketUnclear('${order.printError}'),
       TicketStatus.pending when order.printError != null =>
-        'Ticket waiting: ${order.printError}',
+        l10n.historyTicketWaiting('${order.printError}'),
       _ => null,
     };
     final alarming =
         order.printStatus == TicketStatus.failed ||
         order.printStatus == TicketStatus.unclear;
     final subtitle = [
-      '${formatTime(order.sentAt)} · ${order.waiter}${voided ? ' · Voided' : ''}',
+      '${formatTime(order.sentAt)} · ${order.waiter}${voided ? ' · ${l10n.orderVoided}' : ''}',
       if ((invoices || order.invoice != null) && !voided)
-        order.invoice?.label ?? 'not invoiced',
+        order.invoice?.label(l10n) ?? l10n.historyNotInvoiced,
       ?problem,
     ];
     return ListTile(
@@ -667,7 +676,10 @@ class _OrderTile extends StatelessWidget {
       title: Wrap(
         spacing: 8,
         crossAxisAlignment: WrapCrossAlignment.center,
-        children: [Text(order.title), ?_printIcon(order.printStatus, error)],
+        children: [
+          Text(order.title(l10n)),
+          ?_printIcon(l10n, order.printStatus, error),
+        ],
       ),
       subtitle: Text(
         subtitle.join('\n'),
@@ -684,25 +696,25 @@ class _OrderTile extends StatelessWidget {
     );
   }
 
-  Widget? _printIcon(TicketStatus? status, Color error) {
+  Widget? _printIcon(AppLocalizations l10n, TicketStatus? status, Color error) {
     final key = Key('print-status-${order.id}');
     return switch (status) {
       TicketStatus.failed => Tooltip(
-        message: 'Ticket failed',
+        message: l10n.historyTicketFailedShort,
         child: Icon(Icons.print_disabled, key: key, color: error, size: 18),
       ),
       TicketStatus.unclear => Tooltip(
-        message: 'Ticket unclear',
+        message: l10n.historyTicketUnclearShort,
         child: Icon(Icons.help_outline, key: key, color: error, size: 18),
       ),
       TicketStatus.pending || TicketStatus.printing => Tooltip(
         message: order.printError == null
-            ? 'Printing'
-            : 'Waiting: ${order.printError}',
+            ? l10n.historyPrinting
+            : l10n.orderTicketWaiting('${order.printError}'),
         child: Icon(Icons.hourglass_top, key: key, size: 18),
       ),
       TicketStatus.printed => Tooltip(
-        message: 'Printed',
+        message: l10n.orderTicketPrinted,
         child: Icon(Icons.print, key: key, size: 18, color: Colors.grey),
       ),
       null => null,

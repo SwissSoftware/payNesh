@@ -76,7 +76,7 @@ public class MenuAdminService {
 		category(id);
 		List<String> names = menu.findItemsInCategory(id).stream().map(MenuItem::name).toList();
 		if (!names.isEmpty()) {
-			throw ApiException.conflict("The category still contains items: " + String.join(", ", names))
+			throw ApiException.conflict("error.category.notEmpty", String.join(", ", names))
 				.with("items", names);
 		}
 		menu.deleteCategory(id);
@@ -152,7 +152,7 @@ public class MenuAdminService {
 
 	private static ApiException alreadyOrdered(MenuItem item) {
 		return ApiException
-			.conflict(item.name() + " was already ordered and cannot be deleted. Deactivate it instead.")
+			.conflict("error.item.alreadyOrdered", item.name())
 			.with("alreadyOrdered", true);
 	}
 
@@ -194,17 +194,17 @@ public class MenuAdminService {
 	// --- helpers
 
 	private Category category(long id) {
-		return menu.findCategory(id).orElseThrow(() -> ApiException.notFound("Category"));
+		return menu.findCategory(id).orElseThrow(() -> ApiException.notFound("category"));
 	}
 
 	private void category(long id, String field) {
 		if (menu.findCategory(id).isEmpty()) {
-			throw ApiException.validation(field, "Category does not exist");
+			throw ApiException.validation(field, "validation.category.unknown");
 		}
 	}
 
 	private MenuItem item(long id) {
-		return menu.findItem(id).orElseThrow(() -> ApiException.notFound("Menu item"));
+		return menu.findItem(id).orElseThrow(() -> ApiException.notFound("menuItem"));
 	}
 
 	private void requireUniqueCategoryName(String name, Long exceptId) {
@@ -214,12 +214,12 @@ public class MenuAdminService {
 	}
 
 	private static ApiException categoryNameTaken() {
-		return ApiException.validation("name", "A category with this name already exists");
+		return ApiException.validation("name", "validation.category.nameTaken");
 	}
 
 	private static void requireSameIds(Set<Long> existing, List<Long> ids) {
 		if (ids.size() != existing.size() || !existing.equals(new HashSet<>(ids))) {
-			throw ApiException.validation("ids", "Must list every entry exactly once");
+			throw ApiException.validation("ids", "validation.ids.everyOnce");
 		}
 	}
 
@@ -229,15 +229,14 @@ public class MenuAdminService {
 			return null;
 		}
 		if (minutes < 5 || minutes > 600) {
-			throw ApiException.validation("durationMin", "Duration must be between 5 and 600 minutes");
+			throw ApiException.validation("durationMin", "validation.item.duration");
 		}
 		return minutes;
 	}
 
 	private static Integer fillColor(Integer value) {
 		if (value != null && (value < 0 || value >= FILL_COLOR_COUNT)) {
-			throw ApiException.validation("fillColor",
-					"Fill colour must be between 0 and " + (FILL_COLOR_COUNT - 1) + ", or empty for automatic");
+			throw ApiException.validation("fillColor", "validation.item.fillColor", FILL_COLOR_COUNT - 1);
 		}
 		return value;
 	}
@@ -248,7 +247,7 @@ public class MenuAdminService {
 		}
 		Integer permille = VatRates.parse(value);
 		if (permille == null) {
-			throw ApiException.validation("vatRate", "VAT rate must be one of 8.1, 2.6, 3.8, or 0");
+			throw ApiException.validation("vatRate", "validation.item.vatRate");
 		}
 		return permille;
 	}
@@ -256,7 +255,7 @@ public class MenuAdminService {
 	private static int price(String value) {
 		Integer rappen = Money.parseRappen(value);
 		if (rappen == null) {
-			throw ApiException.validation("price", "Price must be at least 0.00 with at most two decimals");
+			throw ApiException.validation("price", "validation.item.price");
 		}
 		return rappen;
 	}
