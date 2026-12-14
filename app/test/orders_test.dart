@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/app_harness.dart';
 import 'support/fake_backend.dart';
+import 'support/menu_columns.dart';
 import 'support/phone.dart';
 import 'support/table_picker.dart';
 
@@ -191,22 +192,90 @@ void main() {
       await tapTile(tester, menu.pizza);
 
       expect(tester.widget<Text>(find.byKey(const Key('line-qty-0'))).data, '2');
-      expect(total(tester), 'CHF 27.00');
+      expect(total(tester), '27.00 CHF');
       expect(sendLabel(tester), 'Send (3)');
       expect(app.backend.orders, isEmpty, reason: 'nothing is stored before sending');
+    });
+
+    group('tiles on the order screen', () {
+      // Change denser-order-product-grid: spec menu-catalog, "Image tiles without
+      // price on the order screen", and order-taking, "Amount before currency".
+      testWidgets('an image tile shows image and name but no price', (tester) async {
+        late int fanta;
+        final (_, menu) = await start(
+          tester,
+          setup: (b) => fanta = b.addItem(
+            b.addCategory('Soft'),
+            'Fanta',
+            '4.50',
+            imageUrl: '/images/fanta.webp',
+          ),
+        );
+
+        final tile = find.byKey(Key('menu-tile-$fanta'));
+        expect(find.descendant(of: tile, matching: find.text('Fanta')), findsOneWidget);
+        expect(find.descendant(of: tile, matching: find.byType(Image)), findsOneWidget);
+        expect(find.byKey(Key('menu-tile-price-$fanta')), findsNothing);
+        expect(find.descendant(of: tile, matching: find.textContaining('4.50')), findsNothing);
+        // Compact tiles keep the price, amount first.
+        expect(
+          tester.widget<Text>(find.byKey(Key('menu-tile-price-${menu.cola}'))).data,
+          '4.50 CHF',
+        );
+
+        // Image loading fails in widget tests (no network): still no price.
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+        await tester.pumpAndSettle();
+        expect(find.byKey(Key('placeholder-$fanta')), findsOneWidget);
+        expect(find.descendant(of: tile, matching: find.text('Fanta')), findsOneWidget);
+        expect(find.byKey(Key('menu-tile-price-$fanta')), findsNothing);
+      });
+
+      testWidgets('an image tile keeps the duration only', (tester) async {
+        late int facial, massage;
+        await start(
+          tester,
+          setup: (b) {
+            final face = b.addCategory('Face');
+            facial = b.addItem(
+              face,
+              'Facial',
+              '120.00',
+              imageUrl: '/images/f.webp',
+              durationMin: 60,
+            );
+            massage = b.addItem(face, 'Massage', '90.00', durationMin: 30);
+          },
+        );
+
+        expect(tester.widget<Text>(find.byKey(Key('menu-tile-price-$facial'))).data, '60 min');
+        expect(find.textContaining('120.00'), findsNothing);
+        expect(
+          tester.widget<Text>(find.byKey(Key('menu-tile-price-$massage'))).data,
+          '90.00 CHF · 30 min',
+        );
+      });
+
+      testWidgets('compact tile prices use the configured currency after the amount', (
+        tester,
+      ) async {
+        final (_, menu) = await start(
+          tester,
+          setup: (b) => b.salon.settings = {...b.salon.settings, 'currency': 'EUR'},
+        );
+
+        expect(
+          tester.widget<Text>(find.byKey(Key('menu-tile-price-${menu.cola}'))).data,
+          '4.50 EUR',
+        );
+      });
     });
 
     testWidgets('fixed product layout still adds a tapped item to the draft', (tester) async {
       final (_, menu) = await start(tester, size: const Size(400, 800));
 
-      await tester.tap(find.byKey(const Key('menu-columns-selector')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('3').last);
-      await tester.pumpAndSettle();
-      expect(
-        tester.widget<DropdownButton<int>>(find.byKey(const Key('menu-columns-selector'))).value,
-        3,
-      );
+      await selectColumns(tester, 3);
+      expect(await selectedColumns(tester), 3);
       await tapTile(tester, menu.cola);
 
       expect(itemCount(tester), '1 item');
@@ -230,7 +299,7 @@ void main() {
       await tester.pumpAndSettle();
       await enterReason(tester, 'extra spicy');
       expect(find.text('extra spicy'), findsOneWidget);
-      expect(total(tester), 'CHF 36.00');
+      expect(total(tester), '36.00 CHF');
 
       // A tile tap does not merge into a line with a note.
       await tapTile(tester, menu.pizza);
@@ -239,7 +308,7 @@ void main() {
       await tester.tap(find.byKey(const Key('line-remove-0')));
       await tester.pump();
       expect(find.text('extra spicy'), findsNothing);
-      expect(total(tester), 'CHF 18.00');
+      expect(total(tester), '18.00 CHF');
     });
 
     testWidgets('sending saves the whole order and empties the screen', (tester) async {
@@ -262,7 +331,7 @@ void main() {
       expect(find.byKey(const Key('draft-line-0')), findsNothing);
       expect(tableLineLabel(tester), 'Choose table');
       expect(pickerOpen(), isFalse);
-      expect(total(tester), 'CHF 0.00');
+      expect(total(tester), '0.00 CHF');
     });
 
     testWidgets('a follow-up for the same table is a new order', (tester) async {
@@ -393,7 +462,7 @@ void main() {
       expect(find.byKey(Key('menu-tile-${menu.beer}')), findsNothing);
       expect(find.byKey(const Key('draft-line-0')), findsOneWidget);
       expect(find.byKey(const Key('draft-line-1')), findsNothing);
-      expect(total(tester), 'CHF 4.50');
+      expect(total(tester), '4.50 CHF');
     });
 
     testWidgets('a deleted item is removed from the draft and the rest kept', (tester) async {
@@ -410,7 +479,7 @@ void main() {
       expect(find.byKey(Key('menu-tile-${menu.beer}')), findsNothing);
       expect(find.byKey(const Key('draft-line-0')), findsOneWidget);
       expect(find.byKey(const Key('draft-line-1')), findsNothing);
-      expect(total(tester), 'CHF 4.50');
+      expect(total(tester), '4.50 CHF');
     });
 
     testWidgets('without a connection a banner shows and sending is blocked', (tester) async {
@@ -747,7 +816,12 @@ void main() {
 
           await enterTable(tester, '31');
           expect(pickerOpen(), isFalse);
-          expect(tableLineLabel(tester), 'Table 31 · Row 3');
+          if (name == 'phone') {
+            // Collapsed on a phone: the chip in the order bar.
+            expect(tableChipLabel(tester), '31');
+          } else {
+            expect(tableLineLabel(tester), 'Table 31 · Row 3');
+          }
           await tapTile(tester, menu.cola);
           await send(tester);
 
@@ -762,7 +836,9 @@ void main() {
       testWidgets('on a $name a chosen table leaves only the table line', (tester) async {
         final rows = _Rows();
         await start(tester, size: size, setup: rows.addTo);
-        expect(tableLineLabel(tester), 'Choose table');
+        // Collapsed on a phone: the chip in the order bar instead of the line.
+        String shown() => name == 'phone' ? tableChipLabel(tester) : tableLineLabel(tester);
+        expect(shown(), name == 'phone' ? 'Table?' : 'Choose table');
         expect(shownChips(tester), isEmpty);
 
         await selectTab(tester, rows.row2);
@@ -770,7 +846,8 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(pickerOpen(), isFalse);
-        expect(tableLineLabel(tester), 'Table 3 · Row 2');
+        expect(shown(), name == 'phone' ? '3' : 'Table 3 · Row 2');
+        if (name == 'phone') expect(tableLine(), findsNothing);
         expect(shownChips(tester), isEmpty);
         expect(groupTab(null), findsNothing);
         expect(find.byKey(const Key('table-input')), findsNothing);
@@ -1172,8 +1249,10 @@ void main() {
       expect(find.byKey(const Key('draft-lines')), findsNothing);
       expect(find.byKey(const Key('draft-line-0')), findsNothing);
       expect(itemCount(tester), '6 items');
-      expect(total(tester), 'CHF 57.00');
-      expect(tableLineLabel(tester), 'Table 3');
+      expect(total(tester), '57.00 CHF');
+      // The chip in the bar instead of the full-width table line.
+      expect(tableLine(), findsNothing);
+      expect(tableChipLabel(tester), '3');
       expect(sendLabel(tester), 'Send (6)');
       expect(
         tester.getSize(menuList()).height,
@@ -1201,7 +1280,7 @@ void main() {
 
       expect(find.byKey(const Key('draft-lines')), findsNothing);
       expect(itemCount(tester), '1 item');
-      expect(total(tester), 'CHF 4.50');
+      expect(total(tester), '4.50 CHF');
     });
 
     testWidgets('sending works while collapsed', (tester) async {
@@ -1301,6 +1380,8 @@ void main() {
       final (_, spaghetti) = await startWithPasta(tester);
       await enterTable(tester, '12');
       await tapTile(tester, spaghetti);
+      // Spec phone-usability, "Total and table readable": with the lines expanded.
+      await toggleLines(tester);
 
       expect(tableLineLabel(tester), 'Table 12');
       expect(

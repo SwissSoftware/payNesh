@@ -243,6 +243,12 @@ void main() {
       final (app, facial, laura) = await start(tester, currency: 'EUR');
       await pickLaura(tester, laura);
       await addFacial(tester, facial);
+      // The order screen puts the amount first; the history keeps its format
+      // (spec order-taking, "Amount before currency on the order screen").
+      expect(
+        tester.widget<Text>(find.byKey(const Key('order-total'))).data,
+        '120.00 EUR',
+      );
       await tester.tap(find.byKey(const Key('order-confirm-only')));
       await tester.pumpAndSettle();
 

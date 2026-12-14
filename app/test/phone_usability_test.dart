@@ -50,6 +50,43 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
+/// A restaurant with `customers` on (and `tables` unless [tables] is false),
+/// tables "12" ("Terrace window", group "Row 2") and "TERRACE10", Cola at
+/// 4.50, a Party menu at 1185.00, and customer Laura Meier (change
+/// denser-order-product-grid).
+class _Bar {
+  late AppHarness app;
+  late int cola, party, laura;
+}
+
+Future<_Bar> _startBar(WidgetTester tester, {bool tables = true, double width = 360}) async {
+  final s = _Bar()..app = AppHarness(tester);
+  final b = s.app.backend;
+  b.addStaff('anna', 'waiter', '4711', displayName: 'Anna');
+  b.salon.settings = {
+    ...b.salon.settings,
+    'features': {...(b.salon.settings['features'] as Map), 'tables': tables, 'customers': true},
+  };
+  final row2 = b.addTableGroup('Row 2');
+  b
+    ..addTable('12', name: 'Terrace window', groupId: row2)
+    ..addTable('TERRACE10');
+  final drinks = b.addCategory('Drinks');
+  s.cola = b.addItem(drinks, 'Cola', '4.50');
+  s.party = b.addItem(drinks, 'Party', '1185.00');
+  s.laura = b.salon.addCustomer('Laura', 'Meier');
+  await s.app.start();
+  await s.app.login('anna', '4711');
+  await pumpPhone(tester, width);
+  return s;
+}
+
+Finder _chip() => find.byKey(const Key('table-chip'));
+Finder _customerButton() => find.byKey(const Key('order-customer-button'));
+
+Color _errorColor(WidgetTester tester) =>
+    Theme.of(tester.element(find.byKey(const Key('order-panel')))).colorScheme.error;
+
 void main() {
   for (final size in const [Size(360, 780), Size(390, 844)]) {
     for (final scale in const [1.0, 1.3]) {
@@ -113,4 +150,121 @@ void main() {
       });
     }
   }
+
+  group('collapsed order bar', () {
+    // Change denser-order-product-grid: spec order-taking, "Chosen table always
+    // visible" and "Collapsible order on phones", and phone-usability.
+    testWidgets('shows the table chip instead of the table line and customer field', (
+      tester,
+    ) async {
+      final s = await _startBar(tester);
+      expect(_chip(), findsOneWidget);
+      expect(tableChipLabel(tester), 'Table?');
+      expect(find.byKey(const Key('table-line')), findsNothing);
+      expect(find.byKey(const Key('order-customer')), findsNothing);
+      expect(_customerButton(), findsOneWidget);
+
+      // The chip opens the picker without expanding the order.
+      await _tap(tester, _chip());
+      expect(tableSheet(), findsOneWidget);
+      await tester.tap(find.byKey(const Key('table-chip-12')));
+      await tester.pumpAndSettle();
+      expect(pickerOpen(), isFalse);
+      expect(tableChipLabel(tester), '12');
+      expect(find.byKey(const Key('table-line')), findsNothing);
+      await _tap(tester, find.byKey(Key('menu-tile-${s.cola}')));
+      expect(find.byKey(const Key('draft-lines')), findsNothing);
+
+      // Expanded: the full table line and the customer field again.
+      await _tap(tester, find.byKey(const Key('order-expand')));
+      expect(tableLineLabel(tester), 'Table 12 · Terrace window · Row 2');
+      expect(find.byKey(const Key('order-customer')), findsOneWidget);
+      expect(_chip(), findsNothing);
+      expect(_customerButton(), findsNothing);
+      expect(find.byKey(const Key('draft-lines')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the customer button picks a customer and stays collapsed', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final s = await _startBar(tester);
+      IconButton button() => tester.widget<IconButton>(_customerButton());
+      expect((button().icon as Icon).icon, Icons.person_outline);
+      expect(button().tooltip, 'Choose a customer');
+
+      await _tap(tester, _customerButton());
+      await _tap(tester, find.byKey(Key('picker-customer-${s.laura}')));
+
+      expect(find.byKey(const Key('draft-lines')), findsNothing);
+      expect(find.byKey(const Key('order-customer')), findsNothing);
+      expect((button().icon as Icon).icon, Icons.person);
+      expect(button().tooltip, 'Customer: Laura Meier');
+      expect(find.bySemanticsLabel('Customer: Laura Meier'), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets('a missing required customer is shown while collapsed', (tester) async {
+      final s = await _startBar(tester, tables: false);
+      expect(_chip(), findsNothing);
+      await _tap(tester, find.byKey(Key('menu-tile-${s.cola}')));
+      await _tap(tester, find.byKey(const Key('order-send')));
+
+      expect(s.app.backend.orders, isEmpty);
+      expect(find.byKey(const Key('customer-error')), findsOneWidget);
+      expect(tester.widget<IconButton>(_customerButton()).color, _errorColor(tester));
+      expect(find.byKey(const Key('draft-lines')), findsNothing);
+    });
+
+    testWidgets('a missing table opens the picker and marks the chip', (tester) async {
+      final s = await _startBar(tester);
+      await _tap(tester, find.byKey(Key('menu-tile-${s.cola}')));
+      await _tap(tester, find.byKey(const Key('order-send')));
+
+      expect(s.app.backend.orders, isEmpty);
+      expect(pickerOpen(), isTrue);
+      expect(tester.widget<ActionChip>(_chip()).side?.color, _errorColor(tester));
+    });
+
+    testWidgets('fits a 360 px phone with a long table, a customer, and a large total', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final s = await _startBar(tester);
+      await enterTable(tester, 'TERRACE10');
+      await _tap(tester, _customerButton());
+      await _tap(tester, find.byKey(Key('picker-customer-${s.laura}')));
+      await _tap(tester, find.byKey(Key('menu-tile-${s.party}')));
+      for (var i = 0; i < 11; i++) {
+        await tester.tap(find.byKey(Key('menu-tile-${s.cola}')));
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<Text>(find.byKey(const Key('order-total'))).data, '1234.50 CHF');
+      final screen = Offset.zero & tester.view.physicalSize;
+      final expand = find.byKey(const Key('order-expand'));
+      for (final finder in [
+        _chip(),
+        _customerButton(),
+        find.byKey(const Key('order-total')),
+        find.descendant(of: expand, matching: find.byIcon(Icons.expand_less)),
+      ]) {
+        final rect = tester.getRect(finder);
+        expect(
+          screen.contains(rect.topLeft) && screen.contains(rect.bottomRight - const Offset(1, 1)),
+          isTrue,
+          reason: '$finder is visible',
+        );
+      }
+      expect(tableChipLabel(tester), 'TERRACE10');
+      expect(
+        fontSizeOf(tester, find.byKey(const Key('table-chip-label'))),
+        greaterThanOrEqualTo(16),
+      );
+      expect(fontSizeOf(tester, find.byKey(const Key('order-total'))), greaterThanOrEqualTo(16));
+      expect(tester.getSize(_chip()).height, greaterThanOrEqualTo(48));
+      await _expectUsable(tester);
+      semantics.dispose();
+    });
+  });
 }

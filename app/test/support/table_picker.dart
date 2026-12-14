@@ -12,13 +12,23 @@ Finder tableLine() => find.byKey(const Key('table-line'));
 String tableLineLabel(WidgetTester tester) =>
     tester.widget<Text>(find.byKey(const Key('table-line-label'))).data!;
 
+/// The text of the table chip in the collapsed order bar on phones, e.g. "3"
+/// or "Table?".
+String tableChipLabel(WidgetTester tester) =>
+    tester.widget<Text>(find.byKey(const Key('table-chip-label'))).data!;
+
 bool pickerOpen() => tableSheet().evaluate().isNotEmpty;
 
-/// Opens the picker from the table line, unless it is open already.
+/// The compact table chip of the collapsed order bar on phones (change
+/// denser-order-product-grid, design D4).
+Finder tableChipInBar() => find.byKey(const Key('table-chip'));
+
+/// Opens the picker from the table line, or from the table chip when the
+/// order is collapsed on a phone, unless it is open already.
 Future<void> openPicker(WidgetTester tester) async {
   await tester.pumpAndSettle();
   if (pickerOpen()) return;
-  await tester.tap(tableLine());
+  await tester.tap(tableLine().evaluate().isNotEmpty ? tableLine() : tableChipInBar());
   await tester.pumpAndSettle();
 }
 

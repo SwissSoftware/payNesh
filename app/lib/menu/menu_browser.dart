@@ -7,7 +7,6 @@ import '../settings/currency_scope.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../ui/phone_theme.dart';
 import 'menu_models.dart';
 
 /// Tile border colours, assigned to categories in menu order (spec menu-catalog, "Waiter menu view"). The first three
@@ -70,11 +69,16 @@ class MenuBrowser extends StatefulWidget {
     required this.categories,
     required this.imageUrl,
     this.onItemTap,
+    this.forOrdering = false,
   });
 
   final List<MenuCategoryData> categories;
   final String Function(String path) imageUrl;
   final void Function(MenuItemData item)? onItemTap;
+
+  /// On the order screen: image tiles show no price and prices read
+  /// "4.50 CHF" (change denser-order-product-grid, design D1).
+  final bool forOrdering;
 
   @override
   State<MenuBrowser> createState() => _MenuBrowserState();
@@ -154,29 +158,32 @@ class _MenuBrowserState extends State<MenuBrowser> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-          child: Row(
-            children: [
-              _chip('All', null),
-              for (final c in categories) _chip(c.name, c.id),
-            ],
-          ),
-        ),
+        // The category chips, and at the end the products-per-row choice
+        // behind a grid icon (change denser-order-product-grid, design D3).
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+          padding: const EdgeInsets.fromLTRB(0, 8, 4, 0),
           child: Row(
             children: [
-              // Wraps on narrow phones with large text (spec phone-usability).
-              const Expanded(child: Text('Products per row')),
-              const SizedBox(width: 8),
-              DropdownButton<int>(
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(_padding, 0, 4, 0),
+                  child: Row(
+                    children: [
+                      _chip('All', null),
+                      for (final c in categories) _chip(c.name, c.id),
+                    ],
+                  ),
+                ),
+              ),
+              PopupMenuButton<int>(
                 key: const Key('menu-columns-selector'),
-                value: _productsPerRow ?? 0,
-                // A full 48 px target on phones (spec phone-usability).
-                isDense: !isPhone(context),
-                items: [
+                icon: const Icon(Icons.grid_view),
+                tooltip: 'Products per row',
+                initialValue: _productsPerRow ?? 0,
+                onSelected: (value) =>
+                    _selectProductsPerRow(value == 0 ? null : value),
+                itemBuilder: (context) => [
                   for (final (label, value) in [
                     ('Auto', 0),
                     ('1', 1),
@@ -184,17 +191,13 @@ class _MenuBrowserState extends State<MenuBrowser> {
                     ('3', 3),
                     ('4', 4),
                   ])
-                    DropdownMenuItem(
+                    CheckedPopupMenuItem(
                       key: Key('menu-columns-option-$value'),
                       value: value,
+                      checked: (_productsPerRow ?? 0) == value,
                       child: Text(label),
                     ),
                 ],
-                onChanged: (value) {
-                  if (value != null) {
-                    _selectProductsPerRow(value == 0 ? null : value);
-                  }
-                },
               ),
             ],
           ),
@@ -205,10 +208,17 @@ class _MenuBrowserState extends State<MenuBrowser> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final width = constraints.maxWidth - 2 * _padding;
-              // As SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 180).
+              // Auto keeps the column count of the former spacing (12 px
+              // padding and gap), so tiles grow by the freed space (change
+              // denser-order-product-grid, design D2).
               final columns =
                   _productsPerRow ??
-                  max(1, (width / (_maxTileWidth + _gap)).ceil());
+                  max(
+                    1,
+                    ((constraints.maxWidth - 2 * _autoPadding) /
+                            (_maxTileWidth + _autoGap))
+                        .ceil(),
+                  );
               final tileWidth = (width - _gap * (columns - 1)) / columns;
               final rows = (items.length / columns).ceil();
               return ListView.builder(
@@ -253,6 +263,7 @@ class _MenuBrowserState extends State<MenuBrowser> {
                                       color: colors[i],
                                       fill: fillOf[items[i].id],
                                       imageUrl: widget.imageUrl,
+                                      forOrdering: widget.forOrdering,
                                       onTap: widget.onItemTap == null
                                           ? null
                                           : () => widget.onItemTap!(items[i]),
@@ -271,8 +282,12 @@ class _MenuBrowserState extends State<MenuBrowser> {
     );
   }
 
-  static const _padding = 12.0;
-  static const _gap = 12.0;
+  static const _padding = 8.0;
+  static const _gap = 4.0;
+
+  /// The former spacing, still used for the Auto column count (design D2).
+  static const _autoPadding = 12.0;
+  static const _autoGap = 12.0;
   static const _maxTileWidth = 180.0;
   static const _imageAspectRatio = 0.8;
   static const _minFixedImageRowHeight = 128.0;
@@ -316,6 +331,7 @@ class MenuTile extends StatelessWidget {
     this.color,
     this.fill,
     this.onTap,
+    this.forOrdering = false,
   });
 
   final MenuItemData item;
@@ -328,22 +344,36 @@ class MenuTile extends StatelessWidget {
   final String Function(String path) imageUrl;
   final VoidCallback? onTap;
 
+  /// On the order screen: no price on image tiles, and "4.50 CHF" on compact
+  /// tiles (change denser-order-product-grid, design D1).
+  final bool forOrdering;
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final currency = CurrencyScope.of(context);
     final compact = item.imageUrl == null;
-    final price = Text(
-      item.durationMin == null
-          ? '$currency ${item.price}'
-          : '$currency ${item.price} · ${item.durationMin} min',
-      key: Key('menu-tile-price-${item.id}'),
-      style: compact
-          ? text.bodyMedium?.copyWith(color: itemTextColor)
-          : text.bodyMedium,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-    );
+    final amount = forOrdering
+        ? '${item.price} $currency'
+        : '$currency ${item.price}';
+    final duration = item.durationMin == null
+        ? null
+        : '${item.durationMin} min';
+    // Image tiles on the order screen show only the duration, if any.
+    final priceText = forOrdering && !compact
+        ? duration
+        : [amount, ?duration].join(' · ');
+    final price = priceText == null
+        ? null
+        : Text(
+            priceText,
+            key: Key('menu-tile-price-${item.id}'),
+            style: compact
+                ? text.bodyMedium?.copyWith(color: itemTextColor)
+                : text.bodyMedium,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          );
     return Card(
       key: Key('menu-tile-${item.id}'),
       margin: EdgeInsets.zero,
@@ -372,7 +402,7 @@ class MenuTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    price,
+                    ?price,
                   ],
                 ),
               )
@@ -405,7 +435,7 @@ class MenuTile extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        price,
+                        ?price,
                       ],
                     ),
                   ),

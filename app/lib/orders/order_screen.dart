@@ -578,6 +578,7 @@ class _OrderScreenState extends State<OrderScreen> with Polling {
         categories: menu,
         imageUrl: widget.menuApi.imageUrl,
         onItemTap: _sending ? null : _addItem,
+        forOrdering: true,
       );
       Widget panel({double? maxLinesHeight}) => _DraftPanel(
         compact: !wide,
@@ -605,6 +606,23 @@ class _OrderScreenState extends State<OrderScreen> with Polling {
                     : () => _edit(() => _draft.customer = null),
               )
             : null,
+        // Phones, collapsed: the table chip and customer button in the bar
+        // (change denser-order-product-grid, design D4).
+        tableChip: widget.tables
+            ? _TableChip(
+                number: _store.currentKey ?? '',
+                error: _tableError,
+                onTap: _sending ? null : _openPicker,
+              )
+            : null,
+        customerButton: _withCustomers
+            ? _CustomerButton(
+                customer: _customer,
+                error: _customerError,
+                onTap: _sending ? null : _pickCustomer,
+              )
+            : null,
+        customerError: _customerError,
         sendTerm: widget.sendTerm,
         invoiceOnSend: _invoiceOnSend,
         // The other choice next to the main button: send only, or send and invoice.
@@ -669,6 +687,9 @@ class _DraftPanel extends StatelessWidget {
     required this.sendTerm,
     required this.invoiceOnSend,
     this.customer,
+    this.tableChip,
+    this.customerButton,
+    this.customerError,
     this.onSecondary,
   });
 
@@ -677,6 +698,15 @@ class _DraftPanel extends StatelessWidget {
 
   /// While customers are on: picks the order's customer.
   final Widget? customer;
+
+  /// Phone layout, collapsed: replace [tableLine] and [customer] in the
+  /// summary bar (change denser-order-product-grid, design D4).
+  final Widget? tableChip;
+  final Widget? customerButton;
+
+  /// Shown above the send button while collapsed, as the customer field that
+  /// would show it is hidden (design D5).
+  final String? customerError;
 
   /// The configured term for sending, e.g. "Send" or "Confirm".
   final String sendTerm;
@@ -726,17 +756,48 @@ class _DraftPanel extends StatelessWidget {
           onNote: onNote,
         ),
     ];
+    final collapsed = compact && !expanded;
+    final leading = collapsed
+        ? [?tableChip, ?customerButton]
+        : const <Widget>[];
+    final errorStyle = TextStyle(color: Theme.of(context).colorScheme.error);
+    final summary = Row(
+      children: [
+        // The total stays whole; the count gives way on narrow phones.
+        Flexible(
+          child: Text(
+            count == 1 ? '1 item' : '$count items',
+            key: const Key('order-count'),
+            style: text.titleMedium,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        Text(' · ', style: text.titleMedium),
+        Text(
+          '${formatAmount(total)} $currency',
+          key: const Key('order-total'),
+          style: text.titleMedium,
+        ),
+        const Spacer(),
+        Icon(
+          expanded ? Icons.expand_more : Icons.expand_less,
+          semanticLabel: expanded ? 'Hide lines' : 'Show lines',
+        ),
+      ],
+    );
+    void toggle() => onExpanded!(!expanded);
     return Column(
       key: const Key('order-panel'),
       mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (customer != null)
+        if (customer != null && !collapsed)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: customer,
           ),
-        if (tableLine != null)
+        if (tableLine != null && !collapsed)
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
             child: tableLine,
@@ -766,7 +827,16 @@ class _DraftPanel extends StatelessWidget {
             child: Text(
               sendError!,
               key: const Key('send-error'),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              style: errorStyle,
+            ),
+          ),
+        if (collapsed && customerError != null && customerButton != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Text(
+              customerError!,
+              key: const Key('customer-error'),
+              style: errorStyle,
             ),
           ),
         if (!compact)
@@ -777,45 +847,63 @@ class _DraftPanel extends StatelessWidget {
                 Text('Total', style: text.titleMedium),
                 const Spacer(),
                 Text(
-                  '$currency ${formatAmount(total)}',
+                  '${formatAmount(total)} $currency',
                   key: const Key('order-total'),
                   style: text.titleLarge,
                 ),
               ],
             ),
           )
-        else
+        else if (leading.isEmpty)
           // The summary bar: item count and total; a tap shows or hides the lines.
           InkWell(
             key: const Key('order-expand'),
-            onTap: onExpanded == null ? null : () => onExpanded!(!expanded),
+            onTap: onExpanded == null ? null : toggle,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
-              child: Row(
-                children: [
-                  // The total stays whole; the count gives way on narrow phones.
-                  Flexible(
-                    child: Text(
-                      count == 1 ? '1 item' : '$count items',
-                      key: const Key('order-count'),
-                      style: text.titleMedium,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+              child: summary,
+            ),
+          )
+        else
+          // Collapsed with the table chip and customer button first; only the
+          // count, total, and icon toggle the lines, so a tap on the chip or
+          // the button does not (design D4).
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 4, 0, 0),
+            child: Row(
+              spacing: 4,
+              children: [
+                ...leading,
+                Expanded(
+                  child: InkWell(
+                    key: const Key('order-expand'),
+                    onTap: onExpanded == null ? null : toggle,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 0, 8, 0),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: _FittedSummary(
+                                count: count == 1 ? '1 item' : '$count items',
+                                total: '${formatAmount(total)} $currency',
+                                style: text.titleMedium,
+                              ),
+                            ),
+                            Icon(
+                              expanded ? Icons.expand_more : Icons.expand_less,
+                              semanticLabel: expanded
+                                  ? 'Hide lines'
+                                  : 'Show lines',
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                  Text(' · ', style: text.titleMedium),
-                  Text(
-                    '$currency ${formatAmount(total)}',
-                    key: const Key('order-total'),
-                    style: text.titleMedium,
-                  ),
-                  const Spacer(),
-                  Icon(
-                    expanded ? Icons.expand_more : Icons.expand_less,
-                    semanticLabel: expanded ? 'Hide lines' : 'Show lines',
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         Padding(
@@ -932,6 +1020,163 @@ class _TableLine extends StatelessWidget {
           onTap: onTap,
         );
       },
+    );
+  }
+}
+
+/// "N items · total" in the collapsed bar next to the table chip and customer
+/// button: the count shortens first, and only if the total alone does not fit
+/// (large system text) is the text scaled down, so the bar never overflows
+/// (change denser-order-product-grid, design D4).
+class _FittedSummary extends StatelessWidget {
+  const _FittedSummary({
+    required this.count,
+    required this.total,
+    required this.style,
+  });
+
+  final String count;
+  final String total;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    double widthOf(String value) {
+      final painter = TextPainter(
+        text: TextSpan(text: value, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width;
+    }
+
+    return LayoutBuilder(
+      builder: (context, box) {
+        const separator = ' · ';
+        final room = box.maxWidth - widthOf(separator) - widthOf(total);
+        // Below one character the count is hidden, but stays readable for
+        // screen readers through the send button's label.
+        final showCount = room >= widthOf('0…');
+        return FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Clipped, so no ellipsis is painted while it is hidden.
+              ClipRect(
+                child: SizedBox(
+                  width: showCount ? null : 0,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: showCount ? room : 0),
+                    child: Text(
+                      count,
+                      key: const Key('order-count'),
+                      style: style,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ),
+              if (showCount) Text(separator, style: style),
+              Text(total, key: const Key('order-total'), style: style),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The chosen table as a compact chip in the collapsed order bar on phones:
+/// the number, or "Table?" when none is chosen, in the error colour when the
+/// table is missing or invalid (change denser-order-product-grid, design D4).
+class _TableChip extends StatelessWidget {
+  const _TableChip({
+    required this.number,
+    required this.error,
+    required this.onTap,
+  });
+
+  /// The chosen table label, upper-cased; empty for none.
+  final String number;
+  final String? error;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final failed = error != null;
+    final color = failed
+        ? colors.error
+        : number.isEmpty
+        ? colors.primary
+        : null;
+    return ActionChip(
+      key: const Key('table-chip'),
+      avatar: Icon(Icons.table_restaurant_outlined, color: color),
+      // Long labels are cut, so the total keeps its place.
+      label: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 64),
+        child: Text(
+          number.isEmpty ? 'Table?' : number,
+          key: const Key('table-chip-label'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          // At least 16 px on phones (spec phone-usability).
+          style: theme.textTheme.titleMedium?.copyWith(color: color),
+        ),
+      ),
+      tooltip: failed
+          ? error
+          : number.isEmpty
+          ? 'Choose table'
+          : 'Table $number',
+      side: failed ? BorderSide(color: colors.error, width: 2) : null,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      onPressed: onTap,
+    );
+  }
+}
+
+/// The order's customer as an icon button in the collapsed order bar on
+/// phones: filled with a customer, in the error colour when one is missing
+/// (change denser-order-product-grid, design D4, D5).
+class _CustomerButton extends StatelessWidget {
+  const _CustomerButton({
+    required this.customer,
+    required this.error,
+    required this.onTap,
+  });
+
+  final CustomerData? customer;
+  final String? error;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final label = customer == null
+        ? 'Choose a customer'
+        : 'Customer: ${customer!.name}';
+    return IconButton(
+      key: const Key('order-customer-button'),
+      tooltip: label,
+      icon: Icon(
+        customer == null ? Icons.person_outline : Icons.person,
+        semanticLabel: label,
+      ),
+      color: error != null
+          ? colors.error
+          : customer != null
+          ? colors.primary
+          : null,
+      onPressed: onTap,
     );
   }
 }

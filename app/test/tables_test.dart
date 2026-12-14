@@ -514,7 +514,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(chip('40'));
       await tester.pumpAndSettle();
-      expect(tableLineLabel(tester), 'Table 40');
+      // Collapsed on a phone: the chip in the order bar.
+      expect(tableChipLabel(tester), '40');
       await sendCola(tester, cola);
 
       expect(app.backend.orders.single['tableLabel'], '40');

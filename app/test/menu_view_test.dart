@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/app_harness.dart';
 import 'support/fake_backend.dart';
+import 'support/menu_columns.dart';
 import 'support/phone.dart';
 
 Future<AppHarness> openMenu(
@@ -27,13 +28,6 @@ Future<AppHarness> openMenu(
   await tester.tap(find.text('Menu'));
   await tester.pumpAndSettle();
   return app;
-}
-
-Future<void> selectColumns(WidgetTester tester, int columns) async {
-  await tester.tap(find.byKey(const Key('menu-columns-selector')));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text(columns == 0 ? 'Auto' : '$columns').last);
-  await tester.pumpAndSettle();
 }
 
 List<MenuCategoryData> testMenu({bool withImage = false}) => [
@@ -169,10 +163,7 @@ void main() {
     }
 
     await selectColumns(tester, 0);
-    final selector = tester.widget<DropdownButton<int>>(
-      find.byKey(const Key('menu-columns-selector')),
-    );
-    expect(selector.value, 0);
+    expect(await selectedColumns(tester), 0);
     expect(
       tester.getRect(find.byKey(Key('menu-tile-${items[1]}'))).top,
       tester.getRect(find.byKey(Key('menu-tile-${items.first}'))).top,
@@ -213,20 +204,14 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
     await pumpMenuBrowser(tester, testMenu());
-    expect(
-      tester.widget<DropdownButton<int>>(find.byKey(const Key('menu-columns-selector'))).value,
-      3,
-    );
+    expect(await selectedColumns(tester), 3);
   });
 
   testWidgets('invalid stored column preference falls back to Auto', (tester) async {
     SharedPreferences.setMockInitialValues({'menu_products_per_row': 5});
     await pumpMenuBrowser(tester, testMenu());
 
-    expect(
-      tester.widget<DropdownButton<int>>(find.byKey(const Key('menu-columns-selector'))).value,
-      0,
-    );
+    expect(await selectedColumns(tester), 0);
   });
 
   testWidgets('neighbours differ in colour and keep the category border', (tester) async {
@@ -420,10 +405,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(Key('menu-tile-$pizza')), findsOneWidget);
     expect(find.byKey(Key('menu-tile-$cola')), findsNothing);
-    expect(
-      tester.widget<DropdownButton<int>>(find.byKey(const Key('menu-columns-selector'))).value,
-      1,
-    );
+    expect(await selectedColumns(tester), 1);
 
     await tester.tap(find.byKey(const Key('category-chip-all')));
     await tester.pumpAndSettle();
@@ -475,6 +457,86 @@ void main() {
       tester.getSize(find.byKey(Key('menu-tile-$facial'))).height,
       expectedCompactHeight(tester, facial),
     );
+  });
+
+  group('denser grid', () {
+    // Change denser-order-product-grid: spec menu-catalog, "Tight product grid",
+    // "Products per row behind an icon", and "Image tiles without price on the order screen".
+    testWidgets('the read-only menu view keeps the price on image tiles', (tester) async {
+      late int cola;
+      await openMenu(tester, (b) {
+        cola = b.addItem(b.addCategory('Drinks'), 'Cola', '4.50', imageUrl: '/images/cola.webp');
+      });
+
+      expect(tester.widget<Text>(find.byKey(Key('menu-tile-price-$cola'))).data, 'CHF 4.50');
+    });
+
+    testWidgets('Auto keeps 2 columns on a 360 px phone with wider tiles 4 px apart', (
+      tester,
+    ) async {
+      late List<int> items;
+      await openMenu(tester, (b) {
+        final drinks = b.addCategory('Drinks');
+        items = [for (var i = 1; i <= 4; i++) b.addItem(drinks, 'Item $i', '4.50')];
+      });
+      await pumpPhone(tester, 360);
+
+      final first = tester.getRect(find.byKey(Key('menu-tile-${items[0]}')));
+      final second = tester.getRect(find.byKey(Key('menu-tile-${items[1]}')));
+      final third = tester.getRect(find.byKey(Key('menu-tile-${items[2]}')));
+      expect(second.top, first.top, reason: '2 columns');
+      expect(third.top, greaterThan(first.top), reason: 'only 2 columns');
+      expect(second.left - first.right, lessThanOrEqualTo(4));
+      expect(third.top - first.bottom, lessThanOrEqualTo(4));
+      expect(first.left, lessThanOrEqualTo(8));
+      // 162 px with the former 12 px gap and padding.
+      expect(first.width, greaterThan(162));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('3 per row fit a 360 px phone without overflow', (tester) async {
+      late List<int> items;
+      await openMenu(tester, (b) {
+        final drinks = b.addCategory('Drinks');
+        items = [
+          for (var i = 1; i <= 6; i++) b.addItem(drinks, 'Spaghetti Carbonara grande $i', '24.00'),
+        ];
+      });
+      await pumpPhone(tester, 360);
+      await selectColumns(tester, 3);
+
+      final rects = [
+        for (final id in items.take(3)) tester.getRect(find.byKey(Key('menu-tile-$id'))),
+      ];
+      expect(rects.map((r) => r.top).toSet(), hasLength(1));
+      expect(rects[1].left - rects[0].right, lessThanOrEqualTo(4));
+      expect(rects[2].left - rects[1].right, lessThanOrEqualTo(4));
+      expect(rects[2].right, lessThanOrEqualTo(360));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('products per row sit behind a grid icon at the end of the chip row', (
+      tester,
+    ) async {
+      late int drinks;
+      await openMenu(tester, (b) {
+        drinks = b.addCategory('Drinks');
+        b.addItem(drinks, 'Cola', '4.50');
+      });
+
+      expect(find.text('Products per row'), findsNothing);
+      expect(
+        find.descendant(of: columnsSelector(), matching: find.byIcon(Icons.grid_view)),
+        findsOneWidget,
+      );
+      expect(tester.widget<PopupMenuButton<int>>(columnsSelector()).tooltip, 'Products per row');
+      final chip = tester.getRect(find.byKey(Key('category-chip-$drinks')));
+      final icon = tester.getRect(columnsSelector());
+      expect(icon.left, greaterThan(chip.right));
+      expect(icon.center.dy, closeTo(chip.center.dy, 4), reason: 'in the chip row');
+      expect(icon.height, greaterThanOrEqualTo(48));
+      expect(await selectedColumns(tester), 0);
+    });
   });
 
   group('on a phone', () {
