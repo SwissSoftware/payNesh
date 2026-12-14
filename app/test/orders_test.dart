@@ -1345,6 +1345,12 @@ void main() {
 
       await tester.tap(find.byKey(const Key('nav-more')));
       await tester.pumpAndSettle();
+      // A short menu stays compact and does not scroll (spec phone-usability).
+      final list = tester.state<ScrollableState>(
+        find.descendant(of: find.byType(BottomSheet), matching: find.byType(Scrollable)).first,
+      );
+      expect(list.position.maxScrollExtent, 0);
+      expect(tester.getRect(find.byType(BottomSheet)).top, greaterThan(400));
       await tester.tap(find.text('Tables'));
       await tester.pumpAndSettle();
 
@@ -1353,6 +1359,69 @@ void main() {
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
+    });
+
+    // Spec phone-usability, "Navigation menus stay clear of the system bars".
+    const navBar = 48.0;
+
+    /// A salon admin on a phone with a 48-pixel system navigation bar, with
+    /// "More" open (seven entries: Invoices … Settings). [textScale] stands in
+    /// for the phone's fonts and font size, which make tiles taller than the
+    /// 48-pixel test font does.
+    Future<void> openSalonMore(WidgetTester tester, Size size, {double textScale = 1}) async {
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await start(tester, size: size, admin: true, setup: (b) => b.salon.useTemplate('salon'));
+      tester.view.padding = const FakeViewPadding(bottom: navBar);
+      tester.view.viewPadding = const FakeViewPadding(bottom: navBar);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('nav-more')));
+      await tester.pumpAndSettle();
+    }
+
+    Finder moreTile(String label) =>
+        find.ancestor(of: find.text(label), matching: find.byType(ListTile)).last;
+
+    testWidgets('salon More keeps every entry above the navigation bar', (tester) async {
+      const size = Size(390, 800);
+      await openSalonMore(tester, size, textScale: 1.5);
+
+      for (final label in [
+        'Invoices',
+        'Services',
+        'Report',
+        'Services setup',
+        'Printers',
+        'Staff',
+        'Settings',
+      ]) {
+        expect(find.widgetWithText(ListTile, label), findsOneWidget, reason: label);
+      }
+      expect(tester.getRect(moreTile('Settings')).bottom, lessThanOrEqualTo(size.height - navBar));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('salon More scrolls to Settings on a short phone', (tester) async {
+      const size = Size(360, 640);
+      await openSalonMore(tester, size);
+
+      await tester.scrollUntilVisible(
+        moreTile('Settings'),
+        50,
+        scrollable: find
+            .descendant(of: find.byType(BottomSheet), matching: find.byType(Scrollable))
+            .first,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getRect(moreTile('Settings')).bottom, lessThanOrEqualTo(size.height - navBar));
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(moreTile('Settings'));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: find.byType(AppBar), matching: find.text('Settings')),
+        findsOneWidget,
+      );
     });
   });
 

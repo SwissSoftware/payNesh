@@ -371,19 +371,34 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final picked = await showModalBottomSheet<int>(
       context: context,
       showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = _barSections; i < sections.length; i++)
-              ListTile(
-                leading: Icon(sections[i].icon),
-                title: Text(sections[i].label),
-                selected: i == index,
-                onTap: () => Navigator.pop(context, i),
+      // Spec phone-usability, "Navigation menus stay clear of the system
+      // bars": the sheet may grow up to the status bar, and its list scrolls
+      // when the entries do not fit. The bottom inset is list padding, so the
+      // last entry scrolls above the navigation bar while the sheet background
+      // still reaches the screen edge.
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.viewPaddingOf(context).bottom,
               ),
-          ],
-        ),
+              children: [
+                for (var i = _barSections; i < sections.length; i++)
+                  ListTile(
+                    leading: Icon(sections[i].icon),
+                    title: Text(sections[i].label),
+                    selected: i == index,
+                    onTap: () => Navigator.pop(context, i),
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
     if (picked != null) {
