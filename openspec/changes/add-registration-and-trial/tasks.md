@@ -25,7 +25,7 @@
 
 ## 4. Registration service: foundation
 
-- [ ] 4.1 Create the Maven project `portal/` with Dockerfile, health endpoint and Testcontainers setup, and add a CI job with the same lint and test steps as the backend; verify the CI job passes
+- [x] 4.1 Create the Maven project `portal/` with Dockerfile, health endpoint and Testcontainers setup, and add a CI job with the same lint and test steps as the backend; verify the CI job passes
 - [x] 4.2 Add the schema for registrations, known codes, hosted businesses, licence requests and outbox (D3, D5, D9); verify with a migration test including the unique reservation of codes
 - [x] 4.3 Add the outbox with SMTP sending, retries and duplicate protection (D9); verify with tests against a fake SMTP server for sending, retry after failure and no second e-mail for the same key
 - [x] 4.4 Add message bundles in the five languages for pages and e-mails; verify with a consistency test that all bundles have the same keys
