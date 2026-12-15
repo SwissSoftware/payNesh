@@ -354,10 +354,11 @@ if [ ! -f tenants/ahorn.env ]; then
 	[ ! -f tenants/ahorn.env ] || fail "an installation was created before the confirmation"
 	confirm ahorn
 	req "$link" | grep -q 'is being set up' || fail "progress page"
-	touch backups/.running
+	# In the container, like backup.sh: on Linux the folder belongs to root when Docker created it.
+	dc exec -T backup touch /backups/.running
 	signup_run
 	[ ! -f tenants/ahorn.env ] || fail "an installation was created during a backup"
-	rm backups/.running
+	dc exec -T backup rm /backups/.running
 	signup_run
 	[ "$(login ahorn 482913)" = 200 ] || fail "login at ahorn with the PIN from the confirmation"
 	req "https://ahorn.$domain/api/installation" | grep -q "\"businessName\":\"Café de l'Érable\",\"language\":\"fr\"" ||
