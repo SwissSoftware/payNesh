@@ -1,11 +1,16 @@
 # Production image of the backend (task 8.1). Build context: backend/
-FROM eclipse-temurin:21-jdk-alpine AS build
+# Maven comes with the image instead of through mvnw: Maven Central answers shared CI runners with 429 at times.
+# Keep the version in line with .mvn/wrapper/maven-wrapper.properties.
+FROM maven:3.10.0-eclipse-temurin-21-alpine AS build
 WORKDIR /src
-COPY .mvn .mvn
-COPY mvnw pom.xml ./
-RUN ./mvnw -B -ntp dependency:go-offline
+COPY pom.xml ./
+# Retried for the same reason; finished downloads are kept between attempts.
+RUN for wait in 15 45 90 0; do \
+		mvn -B -ntp dependency:go-offline && exit 0; \
+		[ "$wait" = 0 ] || { echo "Maven failed, next attempt in ${wait}s" >&2; sleep "$wait"; }; \
+	done; exit 1
 COPY src src
-RUN ./mvnw -B -ntp package -DskipTests && cp target/*.jar /app.jar
+RUN mvn -B -ntp package -DskipTests && cp target/*.jar /app.jar
 
 FROM eclipse-temurin:21-jre-alpine
 RUN addgroup -S pos && adduser -S -G pos pos \
