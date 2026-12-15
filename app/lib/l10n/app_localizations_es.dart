@@ -2225,4 +2225,29 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get printerUsbUnsupported =>
       'Las impresoras USB necesitan Chrome o Edge en un ordenador, o la app de Android.';
+
+  @override
+  String get authTrialEnded =>
+      'El período de prueba de este negocio ha terminado. La persona de contacto ha recibido un correo con los siguientes pasos.';
+
+  @override
+  String get authRegisterBusiness => 'Registrar un nuevo negocio';
+
+  @override
+  String trialDaysLeft(int days, String date) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Quedan $days días de prueba, hasta el $date',
+      one: 'Queda 1 día de prueba, hasta el $date',
+      zero: 'Último día de prueba: $date',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trialDetailsByEmail => 'Los detalles se enviaron por correo.';
+
+  @override
+  String get trialRequestLicense => 'Solicitar una licencia';
 }

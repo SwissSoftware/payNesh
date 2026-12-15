@@ -1,0 +1,7 @@
+<th:block xmlns:th="http://www.thymeleaf.org"
+	th:replace="~{layout :: layout(#{expired.title}, ~{:: content}, ${null})}">
+	<th:block th:fragment="content">
+		<p th:text="#{expired.text}">Text</p>
+		<p><a class="button" th:href="@{/register(lang=${language.code()})}" th:text="#{expired.again}">Register again</a></p>
+	</th:block>
+</th:block>

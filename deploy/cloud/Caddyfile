@@ -5,8 +5,10 @@
 	{$POS_CADDY_GLOBAL}
 }
 
-# The bare domain answers /health, so the app can tell "business code not found" from "no connection".
+# The bare domain answers /health, so the app can tell "business code not found" from "no connection". While
+# registration is on, tenant.sh adds the pages of the registration service (change add-registration-and-trial, D10).
 {$POS_CLOUD_DOMAIN} {
+	import /etc/caddy/tenants/*.portal
 	respond /health `{"status":"UP"}` 200
 	respond "paynesh" 200
 }

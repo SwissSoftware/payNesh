@@ -1,0 +1,35 @@
+<th:block xmlns:th="http://www.thymeleaf.org"
+	th:replace="~{layout :: layout(#{licence.title}, ~{:: content}, ${'/licence?b=' + business.code() + '&t=' + token})}">
+	<th:block th:fragment="content">
+		<p th:text="#{licence.text(${business.code()})}">Text</p>
+		<p th:if="${open}" th:text="#{licence.open}">Open request</p>
+		<p th:if="${!#strings.isEmpty(settings.pricingUrl())}">
+			<a target="_blank" rel="noopener" th:href="${settings.pricingUrl()}" th:text="#{licence.pricing}">Prices</a>
+		</p>
+		<form method="post" action="/licence" novalidate>
+			<input type="hidden" name="lang" th:value="${language.code()}">
+			<input type="hidden" name="b" th:value="${business.code()}">
+			<input type="hidden" name="t" th:value="${token}">
+
+			<label for="billingName" th:text="#{licence.billingName}">Name</label>
+			<input id="billingName" name="billingName" type="text" maxlength="120" autocomplete="organization" required
+				th:value="${form.billingName()}">
+			<th:block th:replace="~{layout :: error('billingName')}"/>
+
+			<label for="billingAddress" th:text="#{licence.billingAddress}">Address</label>
+			<textarea id="billingAddress" name="billingAddress" rows="3" maxlength="300" autocomplete="street-address" required
+				th:text="${form.billingAddress()}"></textarea>
+			<th:block th:replace="~{layout :: error('billingAddress')}"/>
+
+			<label for="contact" th:text="#{licence.contact}">Contact</label>
+			<input id="contact" name="contact" type="text" maxlength="200" required th:value="${form.contact()}">
+			<th:block th:replace="~{layout :: error('contact')}"/>
+
+			<label for="message" th:text="|#{licence.message} (#{page.optional})|">Message</label>
+			<textarea id="message" name="message" rows="4" maxlength="1000" th:text="${form.message()}"></textarea>
+			<th:block th:replace="~{layout :: error('message')}"/>
+
+			<button type="submit" th:text="#{licence.submit}">Send</button>
+		</form>
+	</th:block>
+</th:block>

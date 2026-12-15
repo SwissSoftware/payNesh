@@ -1,0 +1,58 @@
+# Registration service of the hosting domain (change add-registration-and-trial, design D1). It never touches Docker or
+# the businesses' databases: deploy/cloud/signup.sh reads confirmed registrations from this database.
+spring:
+  application:
+    name: paynesh-portal
+  datasource:
+    url: ${POS_PORTAL_DB_URL:jdbc:postgresql://localhost:5432/paynesh_portal}
+    username: ${POS_PORTAL_DB_USER:paynesh_portal}
+    password: ${POS_PORTAL_DB_PASSWORD:paynesh_portal}
+    hikari:
+      maximum-pool-size: 5
+  flyway:
+    locations: classpath:db/migration
+  # Like backend/: every message goes through MessageFormat, so an apostrophe is written as ''.
+  messages:
+    basename: i18n/messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
+    use-code-as-default-message: false
+    always-use-message-format: true
+  mail:
+    host: ${POS_SMTP_HOST:localhost}
+    port: ${POS_SMTP_PORT:587}
+    username: ${POS_SMTP_USER:}
+    password: ${POS_SMTP_PASSWORD:}
+    default-encoding: UTF-8
+    properties:
+      "[mail.smtp.auth]": ${POS_SMTP_AUTH:true}
+      "[mail.smtp.starttls.enable]": true
+      "[mail.smtp.starttls.required]": ${POS_SMTP_STARTTLS:true}
+      "[mail.smtp.connectiontimeout]": 10000
+      "[mail.smtp.timeout]": 20000
+      "[mail.smtp.writetimeout]": 20000
+  web:
+    resources:
+      add-mappings: true
+
+server:
+  port: ${POS_PORTAL_PORT:8082}
+  # Reached only through Caddy; the client address comes from X-Forwarded-For as in backend/.
+  forward-headers-strategy: native
+
+portal:
+  domain: ${POS_CLOUD_DOMAIN:paynesh.test}
+  # Secret of the personal licence links (design D3).
+  secret: ${POS_SIGNUP_SECRET:}
+  operator-email: ${POS_SIGNUP_OPERATOR_EMAIL:}
+  mail-from: ${POS_SMTP_FROM:}
+  terms-url: ${POS_SIGNUP_TERMS_URL:}
+  privacy-url: ${POS_SIGNUP_PRIVACY_URL:}
+  # Stored with every registration as the accepted version.
+  terms-version: ${POS_SIGNUP_TERMS_VERSION:}
+  pricing-url: ${POS_PRICING_URL:}
+  trial-days: ${POS_SIGNUP_TRIAL_DAYS:30}
+  # Added to the built-in reserved business codes, separated by commas.
+  reserved-codes: ${POS_SIGNUP_RESERVED_CODES:}
+  time-zone: Europe/Zurich
+  scheduling-enabled: true

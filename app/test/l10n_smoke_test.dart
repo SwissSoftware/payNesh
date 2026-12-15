@@ -13,6 +13,12 @@ void main() {
       final app = AppHarness(tester);
       final b = app.backend;
       b.language = language.code;
+      b.license = {
+        'plan': 'trial',
+        'validUntil': '2027-03-31',
+        'remainingDays': 1,
+        'licenseUrl': 'https://paynesh.test/licence?b=baeren&t=abc',
+      };
       b.addStaff('boss', 'admin', '1111', displayName: 'Boss');
       b.salon.useSalon();
       b.salon.settings = {
@@ -34,6 +40,10 @@ void main() {
 
       await app.login('boss', '1111');
       expect(tester.takeException(), isNull);
+      expect(
+        find.textContaining(lookupAppLocalizations(language.locale).trialDaysLeft(1, '31.03.2027')),
+        findsOneWidget,
+      );
 
       for (final icon in const [
         Icons.add_shopping_cart, // order

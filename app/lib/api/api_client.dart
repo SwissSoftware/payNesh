@@ -8,6 +8,9 @@ import 'package:http/http.dart' as http;
 import '../auth/token_store.dart';
 import '../l10n/language.dart';
 
+/// `code` in the 503 answer of a hosted business whose trial has ended.
+const trialEndedCode = 'trial_ended';
+
 /// An error response from the backend (RFC 9457 problem detail).
 class ApiError implements Exception {
   ApiError(this.status, this.message, [this.fieldErrors = const {}, this.details = const {}]);
@@ -160,6 +163,11 @@ class ApiClient {
       final errors = (json['errors'] as Map<String, dynamic>? ?? {}).map(
         (k, v) => MapEntry(k, v.toString()),
       );
+      // Every request of a business whose trial has ended answers this (change
+      // add-registration-and-trial, design D6); the app has its own text.
+      if (json['code'] == trialEndedCode) {
+        return ApiError(response.statusCode, texts().authTrialEnded, const {}, json as Map<String, dynamic>);
+      }
       final message =
           json['detail'] as String? ?? json['title'] as String? ?? texts().apiErrorStatus('${response.statusCode}');
       return ApiError(response.statusCode, message, errors, json as Map<String, dynamic>);

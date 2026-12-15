@@ -1,0 +1,55 @@
+<th:block xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(#{register.title}, ~{:: content}, '/register')}">
+	<th:block th:fragment="content">
+		<p th:text="#{register.intro(${settings.trialDays()})}">Intro</p>
+		<p class="error" role="alert" th:if="${problem}" th:text="${#messages.msg(problem)}">Problem</p>
+		<form method="post" action="/register" novalidate>
+			<input type="hidden" name="lang" th:value="${language.code()}">
+
+			<label for="businessName" th:text="#{register.businessName}">Business name</label>
+			<input id="businessName" name="businessName" type="text" maxlength="80" autocomplete="organization" required
+				th:value="${form.businessName()}">
+			<th:block th:replace="~{layout :: error('businessName')}"/>
+
+			<label for="code" th:text="#{register.code}">Business code</label>
+			<input id="code" name="code" type="text" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false"
+				required aria-describedby="code-hint" th:value="${form.code()}">
+			<th:block th:replace="~{layout :: error('code')}"/>
+			<p class="hint" id="code-hint" th:text="#{register.code.hint(${settings.domain()})}">Hint</p>
+
+			<label for="contactName" th:text="#{register.contactName}">Your name</label>
+			<input id="contactName" name="contactName" type="text" maxlength="80" autocomplete="name" required
+				th:value="${form.contactName()}">
+			<th:block th:replace="~{layout :: error('contactName')}"/>
+
+			<label for="email" th:text="#{register.email}">E-mail</label>
+			<input id="email" name="email" type="email" maxlength="254" autocomplete="email" required th:value="${form.email()}">
+			<th:block th:replace="~{layout :: error('email')}"/>
+
+			<label for="phone" th:text="|#{register.phone} (#{page.optional})|">Phone</label>
+			<input id="phone" name="phone" type="tel" maxlength="30" autocomplete="tel" th:value="${form.phone()}">
+			<th:block th:replace="~{layout :: error('phone')}"/>
+
+			<label for="language" th:text="#{register.language}">Language</label>
+			<select id="language" name="language">
+				<option th:each="l : ${languages}" th:value="${l.code()}" th:text="${l.label()}"
+					th:selected="${l.code() == form.language()}">Deutsch</option>
+			</select>
+			<th:block th:replace="~{layout :: error('language')}"/>
+
+			<th:block th:replace="~{layout :: trap}"/>
+
+			<p class="links">
+				<a target="_blank" rel="noopener" th:href="${settings.termsUrl()}" th:text="#{register.terms}">Terms</a>
+				<a target="_blank" rel="noopener" th:href="${settings.privacyUrl()}" th:text="#{register.privacy}">Privacy</a>
+			</p>
+			<label class="check">
+				<input type="checkbox" name="accept" value="yes" required th:checked="${form.accept()}">
+				<span th:text="#{register.accept}">I accept</span>
+			</label>
+			<th:block th:replace="~{layout :: error('accept')}"/>
+
+			<button type="submit" th:text="#{register.submit}">Register</button>
+		</form>
+		<script src="/signup/register.js" defer></script>
+	</th:block>
+</th:block>

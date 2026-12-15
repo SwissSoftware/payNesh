@@ -13,11 +13,13 @@ import '../l10n/language.dart';
 enum BusinessLookupError implements Exception {
   notFound,
   notAvailable,
+  trialEnded,
   noConnection;
 
   String message(AppLocalizations texts) => switch (this) {
     notFound => texts.authBusinessNotFound,
     notAvailable => texts.authBusinessNotAvailable,
+    trialEnded => texts.authTrialEnded,
     noConnection => texts.authBusinessNoConnection,
   };
 }
@@ -41,16 +43,21 @@ class BusinessController extends ChangeNotifier {
     : chooses = false,
       baseUrlFor = null,
       probeUrl = null,
+      signupInfoUrl = null,
+      registerUrl = null,
       _http = null;
 
   /// A store build that connects by business code. [baseUrlFor] and
   /// [probeUrl] are replaceable for tests; [probeUrl] answers whenever the
   /// internet and the hosting server are reachable, so a failed lookup can be
-  /// told apart from a missing connection.
+  /// told apart from a missing connection. [signupInfoUrl] says whether the
+  /// server offers registration, at [registerUrl].
   BusinessController.byCode(
     this.api, {
     required String Function(String code) this.baseUrlFor,
     required Uri this.probeUrl,
+    this.signupInfoUrl,
+    this.registerUrl,
     http.Client? httpClient,
   }) : chooses = true,
        _http = httpClient ?? http.Client();
@@ -69,6 +76,8 @@ class BusinessController extends ChangeNotifier {
       api,
       baseUrlFor: (code) => 'https://$code.$cloudDomain/api',
       probeUrl: Uri.parse('https://$cloudDomain/health'),
+      signupInfoUrl: Uri.parse('https://$cloudDomain/signup-info'),
+      registerUrl: Uri.parse('https://$cloudDomain/register'),
     );
   }
 
@@ -85,6 +94,13 @@ class BusinessController extends ChangeNotifier {
 
   /// Answers while the internet and the hosting server are reachable.
   final Uri? probeUrl;
+
+  /// Answers `{"enabled": true}` while the hosting server offers registration
+  /// (change add-registration-and-trial, design D2).
+  final Uri? signupInfoUrl;
+
+  /// The registration form, without the language.
+  final Uri? registerUrl;
 
   final http.Client? _http;
 
@@ -124,7 +140,11 @@ class BusinessController extends ChangeNotifier {
           ? BusinessLookupError.notFound
           : BusinessLookupError.noConnection;
     }
-    if (response.statusCode == 503) throw BusinessLookupError.notAvailable;
+    if (response.statusCode == 503) {
+      throw _isTrialEnded(response)
+          ? BusinessLookupError.trialEnded
+          : BusinessLookupError.notAvailable;
+    }
     if (response.statusCode != 200) throw BusinessLookupError.notFound;
     try {
       final json =
@@ -133,6 +153,30 @@ class BusinessController extends ChangeNotifier {
       return businessName.isEmpty ? normalized : businessName;
     } catch (_) {
       throw BusinessLookupError.notFound;
+    }
+  }
+
+  static bool _isTrialEnded(http.Response response) {
+    try {
+      final json = jsonDecode(utf8.decode(response.bodyBytes));
+      return json is Map && json['code'] == trialEndedCode;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Whether the hosting server offers registration. False if it cannot be
+  /// asked, so the code screen works without the offer.
+  Future<bool> registrationOffered() async {
+    final url = signupInfoUrl;
+    if (url == null || registerUrl == null) return false;
+    try {
+      final response = await _http!.get(url);
+      if (response.statusCode != 200) return false;
+      final json = jsonDecode(response.body);
+      return json is Map && json['enabled'] == true;
+    } catch (_) {
+      return false;
     }
   }
 

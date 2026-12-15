@@ -2216,4 +2216,29 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get printerUsbUnsupported =>
       'USB-Drucker brauchen Chrome oder Edge auf einem Computer oder die Android-App.';
+
+  @override
+  String get authTrialEnded =>
+      'Die Testphase dieses Betriebs ist beendet. Die Kontaktperson hat eine E-Mail mit den nächsten Schritten erhalten.';
+
+  @override
+  String get authRegisterBusiness => 'Neuen Betrieb registrieren';
+
+  @override
+  String trialDaysLeft(int days, String date) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Noch $days Testtage, bis $date',
+      one: 'Noch 1 Testtag, bis $date',
+      zero: 'Letzter Testtag: $date',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trialDetailsByEmail => 'Einzelheiten wurden per E-Mail gesendet.';
+
+  @override
+  String get trialRequestLicense => 'Lizenz anfordern';
 }

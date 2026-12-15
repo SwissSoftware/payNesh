@@ -576,5 +576,10 @@
   "exportStatusVoided": "Storniert",
   "exportStatusAll": "Alle",
   "exportDownload": "Herunterladen",
-  "printerUsbUnsupported": "USB-Drucker brauchen Chrome oder Edge auf einem Computer oder die Android-App."
+  "printerUsbUnsupported": "USB-Drucker brauchen Chrome oder Edge auf einem Computer oder die Android-App.",
+  "authTrialEnded": "Die Testphase dieses Betriebs ist beendet. Die Kontaktperson hat eine E-Mail mit den nächsten Schritten erhalten.",
+  "authRegisterBusiness": "Neuen Betrieb registrieren",
+  "trialDaysLeft": "{days, plural, =0{Letzter Testtag: {date}} =1{Noch 1 Testtag, bis {date}} other{Noch {days} Testtage, bis {date}}}",
+  "trialDetailsByEmail": "Einzelheiten wurden per E-Mail gesendet.",
+  "trialRequestLicense": "Lizenz anfordern"
 }

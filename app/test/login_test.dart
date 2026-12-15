@@ -73,6 +73,22 @@ void main() {
     expect(app.tokens.token, isNull);
   });
 
+  testWidgets('after the end of the trial the login says so', (tester) async {
+    final app = AppHarness(tester);
+    app.backend
+      ..addStaff('anna', 'waiter', '4711')
+      ..trialEnded = true;
+    await app.start();
+
+    await app.login('anna', '4711');
+
+    expect(
+      find.text('The trial of this business has ended. The contact person has received an e-mail with the next steps.'),
+      findsOneWidget,
+    );
+    expect(app.loginScreen, findsOneWidget);
+  });
+
   testWidgets('logout ends the session on the server and locally',
       (tester) async {
     final app = AppHarness(tester);

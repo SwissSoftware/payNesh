@@ -1,0 +1,12 @@
+# Installed by deploy/cloud/signup.sh setup (change add-registration-and-trial, design D1).
+[Unit]
+Description=paynesh: create registered businesses and end trials
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=@DIR@
+ExecStart=@DIR@/signup.sh run
+# Creating several businesses takes minutes; a stuck run must not block the next ones forever.
+TimeoutStartSec=2h

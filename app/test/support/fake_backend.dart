@@ -36,6 +36,18 @@ class FakeBackend {
   String language = 'en';
   bool suspended = false;
 
+  /// Every request answers 503 with `code: trial_ended`, like Caddy after the
+  /// end of a trial (change add-registration-and-trial).
+  bool trialEnded = false;
+
+  /// Answer of `GET /admin/license`; all null like on-site by default.
+  Map<String, dynamic> license = {
+    'plan': null, 'validUntil': null, 'remainingDays': null, 'licenseUrl': null, //
+  };
+
+  /// How often the licence status was asked for.
+  int licenseRequests = 0;
+
   /// False for a hosted installation (change cloud-hosting, design D5).
   bool directPrinting = true;
 
@@ -1122,6 +1134,15 @@ class FakeBackend {
     final isJson = r.headers['Content-Type']?.startsWith('application/json') ?? false;
     final body = isJson && r.body.isNotEmpty ? jsonDecode(r.body) as Map<String, dynamic> : null;
 
+    if (trialEnded) {
+      return _json(503, {
+        'status': 503,
+        'title': 'Service Unavailable',
+        'detail': 'The trial of this installation has ended',
+        'code': 'trial_ended',
+      });
+    }
+
     // Business name for the app's code check (change cloud-hosting).
     if (r.method == 'GET' && path == '/installation') {
       if (suspended) return _problem(503, 'Not available');
@@ -1157,6 +1178,10 @@ class FakeBackend {
 
     if (path.startsWith('/admin/') && me.role != 'admin') {
       return _problem(403, 'Forbidden');
+    }
+    if (path == '/admin/license') {
+      licenseRequests++;
+      return _json(200, license);
     }
     final salonResponse = salon._routes(r, body, me);
     if (salonResponse != null) return salonResponse;

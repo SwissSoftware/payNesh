@@ -3576,6 +3576,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'USB printers need Chrome or Edge on a computer, or the Android app.'**
   String get printerUsbUnsupported;
+
+  /// No description provided for @authTrialEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'The trial of this business has ended. The contact person has received an e-mail with the next steps.'**
+  String get authTrialEnded;
+
+  /// No description provided for @authRegisterBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'Register a new business'**
+  String get authRegisterBusiness;
+
+  /// No description provided for @trialDaysLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =0{Last trial day: {date}} =1{1 trial day left, until {date}} other{{days} trial days left, until {date}}}'**
+  String trialDaysLeft(int days, String date);
+
+  /// No description provided for @trialDetailsByEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Details were sent by e-mail.'**
+  String get trialDetailsByEmail;
+
+  /// No description provided for @trialRequestLicense.
+  ///
+  /// In en, this message translates to:
+  /// **'Request a licence'**
+  String get trialRequestLicense;
 }
 
 class _AppLocalizationsDelegate

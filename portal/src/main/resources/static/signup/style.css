@@ -1,0 +1,19 @@
+:root { color-scheme: light dark; --accent: #1b6e53; --on-accent: #fff; --error: #b3261e; --line: #8a8f8c; }
+@media (prefers-color-scheme: dark) { :root { --accent: #7fd6b4; --on-accent: #00382a; --error: #f2b8b5; } }
+* { box-sizing: border-box; }
+body { font: 1rem/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 34rem; padding: 1rem; }
+header { display: flex; flex-wrap: wrap; gap: .5rem 1rem; justify-content: space-between; }
+.brand { font-weight: 700; font-size: 1.2rem; }
+nav { display: flex; flex-wrap: wrap; gap: .25rem .75rem; }
+nav a[aria-current] { font-weight: 700; text-decoration: none; }
+a { color: var(--accent); }
+h1 { font-size: 1.6rem; line-height: 1.2; }
+label { display: block; font-weight: 600; margin-top: 1.25rem; }
+input, select, textarea { border: 1px solid var(--line); border-radius: .4rem; font: inherit; margin-top: .25rem; padding: .65rem; width: 100%; }
+.check { align-items: start; display: flex; font-weight: 400; gap: .6rem; margin-top: .5rem; }
+.check input { height: 1.4rem; margin: 0; width: 1.4rem; flex: none; }
+.links { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin: 1.5rem 0 0; }
+.hint { font-size: .9rem; margin: .25rem 0 0; opacity: .8; overflow-wrap: anywhere; }
+.error { color: var(--error); font-weight: 600; margin: .25rem 0 0; }
+button, .button { background: var(--accent); border: 0; border-radius: .4rem; color: var(--on-accent); cursor: pointer; display: inline-block; font: inherit; font-weight: 600; margin-top: 1.5rem; padding: .75rem 1.25rem; text-decoration: none; }
+.extra { height: 1px; left: -9999px; overflow: hidden; position: absolute; width: 1px; }

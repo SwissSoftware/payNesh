@@ -3,6 +3,10 @@ package ch.paynesh.pos.auth;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.io.IOException;
+import java.util.List;
+import java.util.Properties;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
@@ -37,6 +41,24 @@ class PinServiceTest {
 	@Test
 	void samePinGivesDifferentHashes() {
 		assertThat(pins.hash("4711")).isNotEqualTo(pins.hash("4711"));
+	}
+
+	/** The same file is checked in portal/ (change add-registration-and-trial, design D4). */
+	@Test
+	void acceptsAndProducesTheHashesOfTheRegistrationService() throws IOException {
+		var vector = new Properties();
+		try (var in = getClass().getResourceAsStream("/pin-hash-vector.properties")) {
+			vector.load(in);
+		}
+		String hash = vector.getProperty("hash");
+
+		assertThat(pins.matches(vector.getProperty("pin"), hash)).isTrue();
+		assertThat(settingsOf(pins.hash("482913"))).isEqualTo(settingsOf(hash));
+	}
+
+	/** Algorithm, version, and cost of an encoded hash, without salt and digest. */
+	private static List<String> settingsOf(String hash) {
+		return List.of(hash.split("\\$")).subList(1, 4);
 	}
 
 	@Test

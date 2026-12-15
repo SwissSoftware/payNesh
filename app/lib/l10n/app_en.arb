@@ -1815,5 +1815,16 @@
   "exportStatusVoided": "Voided",
   "exportStatusAll": "All",
   "exportDownload": "Download",
-  "printerUsbUnsupported": "USB printers need Chrome or Edge on a computer, or the Android app."
+  "printerUsbUnsupported": "USB printers need Chrome or Edge on a computer, or the Android app.",
+  "authTrialEnded": "The trial of this business has ended. The contact person has received an e-mail with the next steps.",
+  "authRegisterBusiness": "Register a new business",
+  "trialDaysLeft": "{days, plural, =0{Last trial day: {date}} =1{1 trial day left, until {date}} other{{days} trial days left, until {date}}}",
+  "@trialDaysLeft": {
+    "placeholders": {
+      "days": {"type": "int"},
+      "date": {"type": "String"}
+    }
+  },
+  "trialDetailsByEmail": "Details were sent by e-mail.",
+  "trialRequestLicense": "Request a licence"
 }

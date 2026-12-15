@@ -576,5 +576,10 @@
   "exportStatusVoided": "Stornati",
   "exportStatusAll": "Tutti",
   "exportDownload": "Scarica",
-  "printerUsbUnsupported": "Le stampanti USB richiedono Chrome o Edge su un computer, oppure l’app Android."
+  "printerUsbUnsupported": "Le stampanti USB richiedono Chrome o Edge su un computer, oppure l’app Android.",
+  "authTrialEnded": "Il periodo di prova di questa attività è terminato. La persona di contatto ha ricevuto un'e-mail con i prossimi passi.",
+  "authRegisterBusiness": "Registra una nuova attività",
+  "trialDaysLeft": "{days, plural, =0{Ultimo giorno di prova: {date}} =1{Ancora 1 giorno di prova, fino al {date}} other{Ancora {days} giorni di prova, fino al {date}}}",
+  "trialDetailsByEmail": "I dettagli sono stati inviati per e-mail.",
+  "trialRequestLicense": "Richiedi una licenza"
 }

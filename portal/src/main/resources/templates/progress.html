@@ -1,0 +1,9 @@
+<th:block xmlns:th="http://www.thymeleaf.org"
+	th:replace="~{layout :: layout(${#messages.msg('progress.' + progress + '.title')}, ~{:: content}, ${'/confirm?t=' + token})}">
+	<th:block th:fragment="content">
+		<p th:text="${#messages.msg('progress.' + progress + '.text', registration.code())}">Text</p>
+		<p th:if="${progress == 'ready'}">
+			<a class="button" th:href="${businessUrl}" th:text="#{progress.ready.open}">Open</a>
+		</p>
+	</th:block>
+</th:block>
