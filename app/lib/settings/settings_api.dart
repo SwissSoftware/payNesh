@@ -1,6 +1,7 @@
 import '../admin/menu_admin_api.dart' show PickedImage;
 import '../api/api_client.dart';
 import 'settings_models.dart';
+import 'trial_banner.dart';
 
 class SettingsApi {
   SettingsApi(this.api);
@@ -9,6 +10,10 @@ class SettingsApi {
 
   Future<AppSettings> load() async =>
       AppSettings.fromJson(await api.get('/settings') as Map<String, dynamic>);
+
+  /// Plan and last day of a hosted business (admin).
+  Future<LicenseStatus> license() async =>
+      LicenseStatus.fromJson(await api.get('/admin/license') as Map<String, dynamic>);
 
   /// Saves the business details, the VAT setting, and the logo switches
   /// `logoOnReceipts` and `logoOnTickets` (admin).

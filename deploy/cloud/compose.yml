@@ -8,6 +8,8 @@ services:
   postgres:
     image: postgres:17-alpine
     restart: unless-stopped
+    # Each backend keeps up to 10 connections; the default of 100 would be used up by about 10 businesses.
+    command: ["postgres", "-c", "max_connections=300"]
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POS_PG_ADMIN_PASSWORD:?set POS_PG_ADMIN_PASSWORD in deploy/cloud/.env}
@@ -70,6 +72,38 @@ services:
       - ./tenants:/tenants:ro
       - ${POS_BACKUP_DIR:-./backups}:/backups
       # The image volume of each business is added by compose.tenants.yml as /images/<code>.
+
+  # Registration form, licence requests and e-mails on the bare domain (change add-registration-and-trial, design D1).
+  # Started by tenant.sh while registration is on; it has no access to Docker or to the businesses' databases.
+  portal:
+    profiles: ["signup"]
+    build: ../../portal
+    image: paynesh-cloud-portal:latest
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 384m
+    environment:
+      POS_PORTAL_DB_URL: jdbc:postgresql://postgres:5432/paynesh_portal
+      POS_PORTAL_DB_USER: paynesh_portal
+      POS_PORTAL_DB_PASSWORD: ${POS_PORTAL_DB_PASSWORD:-}
+      POS_CLOUD_DOMAIN: ${POS_CLOUD_DOMAIN}
+      POS_SIGNUP_SECRET: ${POS_SIGNUP_SECRET:-}
+      POS_SIGNUP_OPERATOR_EMAIL: ${POS_SIGNUP_OPERATOR_EMAIL:-}
+      POS_SIGNUP_TERMS_URL: ${POS_SIGNUP_TERMS_URL:-}
+      POS_SIGNUP_PRIVACY_URL: ${POS_SIGNUP_PRIVACY_URL:-}
+      POS_SIGNUP_TERMS_VERSION: ${POS_SIGNUP_TERMS_VERSION:-}
+      POS_SIGNUP_TRIAL_DAYS: ${POS_SIGNUP_TRIAL_DAYS:-30}
+      POS_SIGNUP_RESERVED_CODES: ${POS_SIGNUP_RESERVED_CODES:-}
+      POS_PRICING_URL: ${POS_PRICING_URL:-}
+      POS_SMTP_HOST: ${POS_SMTP_HOST:-}
+      POS_SMTP_PORT: ${POS_SMTP_PORT:-587}
+      POS_SMTP_USER: ${POS_SMTP_USER:-}
+      POS_SMTP_PASSWORD: ${POS_SMTP_PASSWORD:-}
+      POS_SMTP_FROM: ${POS_SMTP_FROM:-}
+      POS_SMTP_AUTH: ${POS_SMTP_AUTH:-true}
+      POS_SMTP_STARTTLS: ${POS_SMTP_STARTTLS:-true}
 
 volumes:
   db:

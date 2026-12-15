@@ -1,0 +1,10 @@
+# Installed by deploy/cloud/signup.sh setup (change add-registration-and-trial, design D1).
+[Unit]
+Description=paynesh: run signup.sh every minute
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=1min
+
+[Install]
+WantedBy=timers.target

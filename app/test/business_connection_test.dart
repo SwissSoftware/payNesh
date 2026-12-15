@@ -4,10 +4,12 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:paynesh_pos/api/api_client.dart';
 import 'package:paynesh_pos/auth/business.dart';
+import 'package:paynesh_pos/auth/business_code_screen.dart';
 import 'package:paynesh_pos/auth/session.dart';
 import 'package:paynesh_pos/auth/token_store.dart';
 import 'package:paynesh_pos/bridge/bridge_screen.dart';
 import 'package:paynesh_pos/bridge/bridge_store.dart';
+import 'package:paynesh_pos/l10n/app_localizations.dart';
 import 'package:paynesh_pos/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -29,6 +31,10 @@ class _Cloud {
   final sonne = FakeBackend();
   bool online = true;
 
+  /// Answer of the registration service; null while registration is off, when
+  /// the bare domain answers plain text.
+  String? signupInfo;
+
   FakeBackend? backendOf(String host) => switch (host) {
     'baeren.test' => baeren,
     'sonne.test' => sonne,
@@ -39,7 +45,9 @@ class _Cloud {
   late final http.Client lookupClient = MockClient((r) async {
     if (!online) throw http.ClientException('offline', r.url);
     if (r.url.host == 'probe.test') {
-      return http.Response('{"status":"UP"}', 200);
+      return r.url.path == '/signup-info'
+          ? http.Response(signupInfo ?? 'paynesh', 200)
+          : http.Response('{"status":"UP"}', 200);
     }
     final backend = backendOf(r.url.host);
     if (backend == null) throw http.ClientException('no site', r.url);
@@ -90,6 +98,8 @@ class _StoreApp {
       api,
       baseUrlFor: (code) => 'https://$code.test/api',
       probeUrl: Uri.parse('https://probe.test/health'),
+      signupInfoUrl: Uri.parse('https://probe.test/signup-info'),
+      registerUrl: Uri.parse('https://probe.test/register'),
       httpClient: cloud.lookupClient,
     );
     final session = SessionController(api);
@@ -348,6 +358,90 @@ void main() {
       findsOneWidget,
     );
     expect(app.codeScreen, findsOneWidget);
+  });
+
+  testWidgets('an ended trial is reported with its own message and nothing is saved', (tester) async {
+    final app = _StoreApp(tester);
+    app.cloud.baeren.trialEnded = true;
+    await app.start();
+
+    await app.enterCode('baeren');
+
+    expect(
+      app.error('The trial of this business has ended. The contact person has received an e-mail with the next steps.'),
+      findsOneWidget,
+    );
+    expect((await SharedPreferences.getInstance()).getString('business_code'), isNull);
+  });
+
+  testWidgets('a connected device keeps its business through the end of the trial', (tester) async {
+    final app = _StoreApp(tester, {'business_code': 'baeren', 'business_name': 'Restaurant Bären'});
+    app.cloud.baeren
+      ..addStaff('anna', 'waiter', '4711', displayName: 'Anna')
+      ..trialEnded = true;
+    await app.start();
+
+    Future<void> login() async {
+      await tester.enterText(find.byKey(const Key('login-username')), 'anna');
+      await tester.enterText(find.byKey(const Key('login-pin')), '4711');
+      await tester.tap(find.byKey(const Key('login-submit')));
+      await tester.pumpAndSettle();
+    }
+
+    await login();
+    expect(find.textContaining('The trial of this business has ended'), findsOneWidget);
+    expect(app.businessOnLogin('Restaurant Bären'), findsOneWidget);
+
+    app.cloud.baeren.trialEnded = false; // the licence was activated
+    await login();
+    expect(app.cloud.baeren.sessions, hasLength(1));
+  });
+
+  group('registration', () {
+    final button = find.byKey(const Key('register-business'));
+
+    testWidgets('is offered while the server has it switched on', (tester) async {
+      final app = _StoreApp(tester);
+      app.cloud.signupInfo = '{"enabled":true}';
+      await app.start();
+
+      expect(button, findsOneWidget);
+      expect(find.text('Register a new business'), findsOneWidget);
+    });
+
+    testWidgets('is not offered while it is off or cannot be checked', (tester) async {
+      final app = _StoreApp(tester);
+      await app.start();
+      expect(app.codeScreen, findsOneWidget);
+      expect(button, findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+      app.cloud.online = false;
+      await app.start();
+      expect(app.codeScreen, findsOneWidget);
+      expect(button, findsNothing);
+    });
+
+    testWidgets('opens the form in the browser in the app language', (tester) async {
+      final app = _StoreApp(tester);
+      app.cloud.signupInfo = '{"enabled":true}';
+      await app.start();
+      final opened = <Uri>[];
+      await tester.pumpWidget(MaterialApp(
+        locale: const Locale('fr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: BusinessCodeScreen(
+          business: app.business,
+          session: SessionController(app.api),
+          openUrl: (url) async => opened.add(url),
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Inscrire un nouvel établissement'));
+      expect(opened, [Uri.parse('https://probe.test/register?lang=fr')]);
+    });
   });
 
   testWidgets('without connection the app says so and lets the user retry', (

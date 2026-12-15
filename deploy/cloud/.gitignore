@@ -1,8 +1,15 @@
 # Secrets and generated files (change cloud-hosting, design D2).
 .env
 tenants/*.env
+tenants/*.plan
+tenants/*.tmp
 caddy/*.caddy
+caddy/*.portal
 compose.tenants.yml
+compose.tenants.yml.tmp
+.lock
+.signup.lock
+.signup-*.log
 backups/
 .caddy-root.crt
 .create-*.log

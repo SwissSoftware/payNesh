@@ -33,6 +33,7 @@ import '../settings/settings_api.dart';
 import '../settings/settings_controller.dart';
 import '../settings/settings_models.dart';
 import '../settings/settings_screen.dart';
+import '../settings/trial_banner.dart';
 import '../station/station_api.dart';
 import '../station/station_devices.dart';
 import '../station/station_screen.dart';
@@ -83,7 +84,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   late final _menuApi = MenuApi(widget.session.api);
   late final _orderApi = OrderApi(widget.session.api);
   late final _tablesApi = TablesApi(widget.session.api);
-  late final _settings = SettingsController(SettingsApi(widget.session.api), language: widget.language);
+  late final _settings = SettingsController(
+    SettingsApi(widget.session.api),
+    language: widget.language,
+    admin: widget.session.me!.isAdmin,
+  );
   late final _customerApi = CustomerApi(widget.session.api);
   late final _invoiceApi = InvoiceApi(widget.session.api);
 
@@ -288,7 +293,21 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             ),
           ],
         ),
-        body: Row(
+        body: Column(
+          children: [
+            if (_settings.license case final license? when license.trial)
+              TrialBanner(status: license),
+            Expanded(child: _sectionArea(sections, index, wide)),
+          ],
+        ),
+        bottomNavigationBar: !wide && sections.length > 1
+            ? _bottomBar(sections, index)
+            : null,
+      ),
+    );
+  }
+
+  Widget _sectionArea(List<_Section> sections, int index, bool wide) => Row(
           children: [
             if (wide && sections.length > 1)
               NavigationRail(
@@ -308,13 +327,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               ),
             Expanded(child: sections[index].build()),
           ],
-        ),
-        bottomNavigationBar: !wide && sections.length > 1
-            ? _bottomBar(sections, index)
-            : null,
-      ),
-    );
-  }
+        );
 
   /// The compact logo before the section title (change add-app-logo, design
   /// D4); below 400 px the logo shrinks to the mark.

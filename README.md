@@ -9,7 +9,8 @@ Planning lives in `openspec/changes/add-pos-ordering-system/`.
 |---|---|
 | `backend/` | Java 21, Spring Boot, Maven, Flyway migrations (`src/main/resources/db/migration`) |
 | `app/` | Flutter app (waiter and admin), built for web |
-| `deploy/` | Docker Compose files: `docker-compose.dev.yml` (dev database), `docker-compose.yml` (on-site production with HTTPS and backups), `cloud/` (hosted installations of many businesses, `tenant.sh`) |
+| `portal/` | Registration service of the hosted server (Spring Boot): form, e-mails, licence requests |
+| `deploy/` | Docker Compose files: `docker-compose.dev.yml` (dev database), `docker-compose.yml` (on-site production with HTTPS and backups), `cloud/` (hosted installations of many businesses, `tenant.sh`, `signup.sh`) |
 | `docs/` | API description (`api/openapi.json`), printer setup (`printing.md`), installation and operations (`operations.md`), setup guides per business template: event and restaurant (`event-setup.md`), salon (`salon-setup.md`), counter sales (`counter-setup.md`) |
 
 ## Local development
@@ -43,6 +44,7 @@ fixed at build time).
 
 ```sh
 cd backend && ./mvnw test   # needs the container runtime (Testcontainers)
+cd portal && ./mvnw test    # needs the container runtime too
 cd app && flutter test
 ```
 

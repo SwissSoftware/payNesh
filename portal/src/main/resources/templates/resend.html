@@ -1,0 +1,21 @@
+<th:block xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(#{licence.title}, ~{:: content}, '/licence')}">
+	<th:block th:fragment="content">
+		<p th:text="#{resend.text}">Text</p>
+		<p class="error" role="alert" th:if="${problem}" th:text="${#messages.msg(problem)}">Problem</p>
+		<form method="post" action="/licence/link" novalidate>
+			<input type="hidden" name="lang" th:value="${language.code()}">
+
+			<label for="code" th:text="#{register.code}">Code</label>
+			<input id="code" name="code" type="text" maxlength="30" autocapitalize="none" spellcheck="false" required
+				th:value="${code}">
+			<th:block th:replace="~{layout :: error('code')}"/>
+
+			<label for="email" th:text="#{register.email}">E-mail</label>
+			<input id="email" name="email" type="email" maxlength="254" autocomplete="email" required th:value="${email}">
+			<th:block th:replace="~{layout :: error('email')}"/>
+
+			<th:block th:replace="~{layout :: trap}"/>
+			<button type="submit" th:text="#{resend.submit}">Send</button>
+		</form>
+	</th:block>
+</th:block>

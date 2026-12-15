@@ -422,6 +422,21 @@ class UpgradeMigrationTest {
 		jdbc.sql("DROP SCHEMA " + SCHEMA + " CASCADE").update();
 	}
 
+	/** Change add-registration-and-trial, design D5: an existing installation gets no plan. */
+	@Test
+	void licenseMigrationLeavesExistingInstallationsWithoutAPlan() {
+		jdbc.sql("DROP SCHEMA IF EXISTS " + SCHEMA + " CASCADE").update();
+		flyway("25").migrate();
+		in(SCHEMA, "UPDATE installation_settings SET business_name = 'Gasthof Sonne', language = 'fr';");
+
+		assertThat(flyway(null).migrate().success).isTrue();
+
+		assertThat(rows("SELECT plan FROM installation_license")).isEmpty();
+		assertThat(one("SELECT business_name || ':' || language FROM installation_settings"))
+			.isEqualTo("Gasthof Sonne:fr");
+		jdbc.sql("DROP SCHEMA " + SCHEMA + " CASCADE").update();
+	}
+
 	private java.util.List<String> rows(String sql) {
 		return jdbc.sql(sql.replaceAll("\\b(FROM|JOIN) (\\w+)", "$1 " + SCHEMA + ".$2")).query(String.class).list();
 	}

@@ -1,0 +1,6 @@
+<th:block xmlns:th="http://www.thymeleaf.org"
+	th:replace="~{layout :: layout(${#messages.msg(page + '.title')}, ~{:: content}, ${null})}">
+	<th:block th:fragment="content">
+		<p th:text="${#messages.msgWithParams(page + '.text', args)}">Text</p>
+	</th:block>
+</th:block>

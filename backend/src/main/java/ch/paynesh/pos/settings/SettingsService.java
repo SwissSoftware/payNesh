@@ -166,6 +166,16 @@ public class SettingsService {
 	}
 
 	/**
+	 * Sets language and default terms of a new installation (change add-registration-and-trial, design D7). Only for a
+	 * database without staff; see {@code InitialAdminSeeder}.
+	 */
+	@Transactional
+	public void initializeLanguage(Language language) {
+		Settings current = repository.lockForUpdate();
+		repository.updateLanguageAndTerms(language, termsAfterLanguageChange(current, language), clock.instant());
+	}
+
+	/**
 	 * Terms still equal to the active template's defaults in the old language get the defaults in the new one; renamed
 	 * terms stay (spec business-features, "Configurable terms"; change add-multilanguage-support, design D5).
 	 */

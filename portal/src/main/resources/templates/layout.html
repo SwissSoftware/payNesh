@@ -1,0 +1,40 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<!-- Frame of every page: layout(title, content, switchPath). switchPath is the address the language links keep. -->
+<th:block th:fragment="layout(title, content, switchPath)">
+<html th:lang="${language.code()}">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title th:text="${title} + ' – paynesh'">paynesh</title>
+	<link rel="stylesheet" href="/signup/style.css">
+	<th:block th:if="${refresh}"><meta http-equiv="refresh" content="5"></th:block>
+</head>
+<body>
+	<header>
+		<span class="brand">paynesh</span>
+		<nav th:if="${switchPath}" th:attr="aria-label=#{page.language}">
+			<a th:each="l : ${languages}" th:href="${switchPath + (#strings.contains(switchPath, '?') ? '&' : '?') + 'lang=' + l.code()}"
+				th:text="${l.label()}" th:lang="${l.code()}" th:attr="aria-current=${l == language ? 'true' : null}">Deutsch</a>
+		</nav>
+	</header>
+	<main>
+		<h1 th:text="${title}">Title</h1>
+		<th:block th:replace="${content}"/>
+	</main>
+</body>
+</html>
+</th:block>
+
+<!-- Error below a field: error(field) -->
+<th:block th:fragment="error(field)">
+	<p class="error" th:if="${errors.containsKey(field)}" th:id="${field} + '-error'" role="alert"
+		th:text="${#messages.msgWithParams(errors.get(field).key(), errors.get(field).args())}">Error</p>
+</th:block>
+
+<!-- Field people do not see; programs fill it in. -->
+<div class="extra" aria-hidden="true" th:fragment="trap">
+	<label for="website">Website</label>
+	<input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+</div>
+</html>

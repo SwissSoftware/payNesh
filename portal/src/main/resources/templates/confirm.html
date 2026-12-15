@@ -1,0 +1,20 @@
+<th:block xmlns:th="http://www.thymeleaf.org"
+	th:replace="~{layout :: layout(#{confirm.title}, ~{:: content}, ${'/confirm?t=' + token})}">
+	<th:block th:fragment="content">
+		<p th:text="#{confirm.text(${registration.code()})}">Text</p>
+		<form method="post" action="/confirm" novalidate>
+			<input type="hidden" name="lang" th:value="${language.code()}">
+			<input type="hidden" name="t" th:value="${token}">
+
+			<label for="pin" th:text="#{confirm.pin}">PIN</label>
+			<input id="pin" name="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" required>
+
+			<label for="pinRepeat" th:text="#{confirm.pinRepeat}">Repeat</label>
+			<input id="pinRepeat" name="pinRepeat" type="password" inputmode="numeric" maxlength="8"
+				autocomplete="new-password" required>
+			<p class="error" role="alert" th:if="${errors.containsKey('pin')}" th:text="${#messages.msg(errors.get('pin'))}">Error</p>
+
+			<button type="submit" th:text="#{confirm.submit}">Set up</button>
+		</form>
+	</th:block>
+</th:block>

@@ -2,60 +2,52 @@
 # Manages the hosted installations: one backend and one database per business (change cloud-hosting, design D1-D3).
 #
 #   ./tenant.sh create <code> "<name>"   new business at https://<code>.<domain>; prints the one-time admin PIN
-#   ./tenant.sh list                     all businesses with state and health
+#            [--trial <days>]            as a trial that ends after so many days; without it, licensed without end
+#            [--language <code>]         business language: de, en, fr, it or es
+#            [--admin-pin-hash-stdin]    read the Argon2id hash of the admin PIN instead of printing a one-time PIN
+#   ./tenant.sh create --continue <code> finish a creation that stopped half-way
+#   ./tenant.sh list                     all businesses with state, health, plan and last day
+#   ./tenant.sh license <code> <date|unlimited>   activate or extend a licence; ends a suspension
+#   ./tenant.sh extend-trial <code> <date>        new last trial day; resumes an ended trial
+#   ./tenant.sh end-trial <code>         suspend a trial whose last day has passed (signup.sh does this daily)
+#   ./tenant.sh license-link <code> <url>         page for requesting a licence, shown to admins in the app
 #   ./tenant.sh suspend <code>           answer "not available", keep all data
 #   ./tenant.sh resume <code>            run the business again
 #   ./tenant.sh update-all [--no-pull]   pull, build once, restart every business one by one
 #   ./tenant.sh backup [<code>]          back up one or all businesses now
 #   ./tenant.sh restore <code> <stamp>   restore one business from a backup, e.g. 2026-11-30_0330
-#   ./tenant.sh generate                 rewrite compose.tenants.yml and caddy/*.caddy from tenants/*.env
+#   ./tenant.sh generate                 rewrite compose.tenants.yml and caddy/* from tenants/*.env and .env
 #
 # tenants/<code>.env is the registry (design D2); everything else is generated from it. Run from any directory.
+# tenants/<code>.plan holds plan and last day; without it a business is licensed without end (change
+# add-registration-and-trial, design D5).
+# Commands that change something wait for each other (change add-registration-and-trial, design D7).
 set -eu
 
 cd "$(dirname "$0")"
 here=$(pwd)
-
-die() {
-	echo "tenant.sh: $*" >&2
-	exit 1
-}
-
-[ -f .env ] || die "deploy/cloud/.env is missing; copy .env.example and fill it in"
-
-# Value of KEY in an env file (no sourcing: values may contain spaces).
-envval() {
-	sed -n "s/^$1=//p" "$2" | tail -n 1
-}
-
-domain=$(envval POS_CLOUD_DOMAIN .env)
-[ -n "$domain" ] || die "POS_CLOUD_DOMAIN is not set in .env"
-
-dc() {
-	docker compose --env-file .env -f compose.yml -f compose.tenants.yml "$@"
-}
-
-role_of() {
-	echo "pos_$(echo "$1" | tr '-' '_')"
-}
-
-tenant_file() {
-	echo "tenants/$1.env"
-}
-
-tenants() {
-	for f in tenants/*.env; do
-		[ -f "$f" ] && basename "$f" .env
-	done
-	return 0
-}
-
-state_of() {
-	envval POS_TENANT_STATE "$(tenant_file "$1")"
-}
+. ./lib.sh
 
 require_tenant() {
 	[ -f "$(tenant_file "$1")" ] || die "no business with code '$1'"
+}
+
+require_created() {
+	require_tenant "$1"
+	[ "$(state_of "$1")" != "creating" ] ||
+		die "'$1' is not finished; run: ./tenant.sh create --continue $1"
+}
+
+# Whether the backend of a business belongs into the generated files: active, or being created right now. After a
+# creation that stopped half-way the business stays in state "creating" and is treated like a suspended one.
+creating=""
+runs() {
+	[ "$(state_of "$1")" = "active" ] || [ "$1" = "$creating" ]
+}
+
+# Letters, digits, spaces and & ' . , - ( ) / + ! only: the name ends up in an env file, which Compose expands.
+valid_name() {
+	perl -CA -e 'exit !($ARGV[0] =~ m{\A[\p{L}\p{M}\p{Nd} &\x27.,\-()/+!]{1,80}\z} && $ARGV[0] =~ /[\p{L}\p{Nd}]/)' -- "$1"
 }
 
 valid_code() {
@@ -64,14 +56,51 @@ valid_code() {
 
 # --- generated files
 
+# Page of a business whose trial has ended (design D6): with the link to the licence page while the registration
+# service runs, otherwise with the request to contact the operator.
+trial_ended_texts() {
+	ended_language=$1
+	link="https://$domain/licence?lang=$1"
+	case "$1" in
+	en)
+		ended_title="The trial has ended."
+		ended_text="All data is kept. <a href=\"$link\">Request a licence</a> to continue."
+		contact="All data is kept. Please contact your provider to request a licence."
+		;;
+	fr)
+		ended_title="La période d’essai est terminée."
+		ended_text="Toutes les données sont conservées. <a href=\"$link\">Demandez une licence</a> pour continuer."
+		contact="Toutes les données sont conservées. Contactez votre fournisseur pour demander une licence."
+		;;
+	it)
+		ended_title="Il periodo di prova è terminato."
+		ended_text="Tutti i dati sono conservati. <a href=\"$link\">Richieda una licenza</a> per continuare."
+		contact="Tutti i dati sono conservati. Contatti il Suo fornitore per richiedere una licenza."
+		;;
+	es)
+		ended_title="El período de prueba ha terminado."
+		ended_text="Todos los datos se conservan. <a href=\"$link\">Solicite una licencia</a> para continuar."
+		contact="Todos los datos se conservan. Contacte con su proveedor para solicitar una licencia."
+		;;
+	*)
+		ended_language=de
+		link="https://$domain/licence?lang=de"
+		ended_title="Die Testphase ist beendet."
+		ended_text="Alle Daten bleiben erhalten. <a href=\"$link\">Fordern Sie eine Lizenz an</a>, um weiterzuarbeiten."
+		contact="Alle Daten bleiben erhalten. Wenden Sie sich für eine Lizenz an Ihren Anbieter."
+		;;
+	esac
+	signup_on || ended_text=$contact
+}
+
 generate() {
-	tmp_compose=$(mktemp)
+	tmp_compose=compose.tenants.yml.tmp
 	{
 		echo "# Generated by tenant.sh from tenants/*.env. Do not edit."
 		echo "services:"
 		have_services=false
 		for t in $(tenants); do
-			[ "$(state_of "$t")" = "active" ] || continue
+			runs "$t" || continue
 			have_services=true
 			cat <<-EOF
 			  backend-$t:
@@ -85,6 +114,8 @@ generate() {
 			      POS_DB_URL: jdbc:postgresql://postgres:5432/$(role_of "$t")
 			      POS_DB_USER: $(role_of "$t")
 			      POS_BUSINESS_CODE: $t
+			      # Fixed here, so that a new state in the env file does not recreate the container.
+			      POS_TENANT_STATE: active
 			      POS_CORS_ALLOWED_ORIGINS: https://$t.$domain
 			      POS_PRINTING_DIRECT: "false"
 			      POS_API_DOCS: "false"
@@ -113,9 +144,19 @@ generate() {
 	} >"$tmp_compose"
 	mv "$tmp_compose" compose.tenants.yml
 
-	rm -f caddy/*.caddy
+	rm -f caddy/*.caddy caddy/*.portal
+	if signup_on; then
+		cat >caddy/signup.portal <<-'EOF'
+		# Generated by tenant.sh. Registration service on the bare domain; imported by the Caddyfile.
+		@signup path /register /register/* /confirm /licence /licence/* /signup-info /signup/*
+		handle @signup {
+			encode zstd gzip
+			reverse_proxy portal:8082
+		}
+		EOF
+	fi
 	for t in $(tenants); do
-		if [ "$(state_of "$t")" = "active" ]; then
+		if runs "$t"; then
 			cat >"caddy/$t.caddy" <<-EOF
 			# Generated by tenant.sh. Business '$t'.
 			$t.$domain {
@@ -131,6 +172,21 @@ generate() {
 				# The app shell must be revalidated so updates reach the browsers.
 				@shell path / /index.html /flutter_bootstrap.js /flutter_service_worker.js
 				header @shell Cache-Control "no-cache"
+			}
+			EOF
+		elif [ "$(state_of "$t")" = "trial-ended" ]; then
+			trial_ended_texts "$(envval POS_LANGUAGE "$(plan_file "$t")")"
+			cat >"caddy/$t.caddy" <<-EOF
+			# Generated by tenant.sh. The trial of business '$t' has ended.
+			$t.$domain {
+				handle /api/* {
+					header Content-Type application/problem+json
+					respond \`{"status":503,"title":"Service Unavailable","detail":"The trial of this installation has ended","code":"trial_ended"}\` 503
+				}
+				handle {
+					header Content-Type "text/html; charset=utf-8"
+					respond \`<!doctype html><html lang="$ended_language"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>$ended_title</title></head><body style="font-family:sans-serif;text-align:center;margin-top:20vh"><h1>$ended_title</h1><p>$ended_text</p></body></html>\` 503
+				}
 			}
 			EOF
 		else
@@ -157,42 +213,40 @@ reload_caddy() {
 	fi
 }
 
+# Starts the registration service, or removes its container when registration is off.
+sync_portal() {
+	if signup_on; then
+		docker image inspect paynesh-cloud-portal:latest >/dev/null 2>&1 || dc build portal
+		dc up -d portal
+	elif [ -n "$(dc --profile signup ps -aq portal 2>/dev/null)" ]; then
+		dc --profile signup rm -sf portal
+	fi
+}
+
+# After changes in .env, e.g. switching registration on or off.
+cmd_generate() {
+	generate
+	if [ "$(envval POS_SIGNUP_ENABLED .env)" = "true" ] && ! signup_on; then
+		echo "WARNING: registration stays off, .env has no value for:" $(missing_signup_values) >&2
+	fi
+	if [ -n "$(dc ps -q web 2>/dev/null)" ]; then
+		sync_portal
+		reload_caddy
+	fi
+}
+
 apply() {
 	generate
 	dc up -d --remove-orphans postgres web backup $(for c in $(tenants); do
-		[ "$(state_of "$c")" = "active" ] && echo "backend-$c"
+		runs "$c" && echo "backend-$c"
 	done)
 	reload_caddy
 }
 
 # --- waiting
 
-container_health() {
-	id=$(dc ps -q "backend-$1" 2>/dev/null || true)
-	[ -n "$id" ] || {
-		echo "stopped"
-		return
-	}
-	docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$id"
-}
-
 wait_backend() {
-	i=0
-	while [ $i -lt 90 ]; do
-		[ "$(container_health "$1")" = "healthy" ] && return 0
-		sleep 2
-		i=$((i + 1))
-	done
-	return 1
-}
-
-wait_postgres() {
-	i=0
-	until dc exec -T postgres pg_isready -U postgres >/dev/null 2>&1; do
-		i=$((i + 1))
-		[ $i -lt 60 ] || die "PostgreSQL does not start; see: docker compose logs postgres"
-		sleep 2
-	done
+	wait_healthy "backend-$1"
 }
 
 # https://<code>.<domain>/api/health over the public address with a valid certificate. With
@@ -216,8 +270,34 @@ https_health() {
 	return 1
 }
 
-psql_admin() {
-	dc exec -T postgres psql -v ON_ERROR_STOP=1 -q -U postgres "$@"
+# Copies the plan file into the business's database, which the backend reads on every request (design D5). Without a
+# plan file the table is emptied, e.g. after restoring a dump from another server.
+copy_plan() {
+	f=$(plan_file "$1")
+	if [ -f "$f" ]; then
+		psql_admin -d "$(role_of "$1")" -v plan="$(plan_of "$1")" -v until="$(last_day_of "$1")" \
+			-v url="$(envval POS_LICENSE_URL "$f")" <<-'EOF'
+		INSERT INTO installation_license (id, plan, valid_until, license_url)
+		    VALUES (1, :'plan', NULLIF(:'until', '')::date, NULLIF(:'url', ''))
+		    ON CONFLICT (id) DO UPDATE SET plan = excluded.plan, valid_until = excluded.valid_until,
+		        license_url = excluded.license_url;
+		EOF
+	else
+		psql_admin -d "$(role_of "$1")" -c 'DELETE FROM installation_license'
+	fi
+}
+
+# Sets the PIN hash of the first admin. The backend creates that account right after it starts, so wait for it. The
+# hash goes in on standard input, where no process list shows it; its characters were checked before.
+set_admin_pin_hash() {
+	i=0
+	while [ $i -lt 15 ]; do
+		[ "$(printf "\\\\set hash '%s'\nUPDATE staff SET pin_hash = :'hash' WHERE username = 'admin' RETURNING 1;\n" "$2" |
+			psql_admin -d "$(role_of "$1")" -tA)" = 1 ] && return 0
+		sleep 2
+		i=$((i + 1))
+	done
+	return 1
 }
 
 ensure_images() {
@@ -226,43 +306,117 @@ ensure_images() {
 	fi
 	if [ "${1:-}" = "--rebuild" ]; then
 		dc build web backup
+		! signup_on || dc build portal
 	fi
 }
 
 # --- commands
 
+# On any exit before the end of a creation: say how to go on.
+create_stopped() {
+	echo "tenant.sh: '$creating' is not finished. Fix the cause, then run: ./tenant.sh create --continue $creating" >&2
+}
+
+pin_from_log() {
+	dc logs --no-log-prefix "backend-$1" 2>&1 | sed -n 's/.*One-time PIN: \([0-9][0-9]*\).*/\1/p' | tail -n 1
+}
+
+# Every step after the registry file can be repeated, so a stopped creation continues from the start.
 cmd_create() {
-	code=${1:-}
-	name=${2:-}
-	[ -n "$code" ] && [ -n "$name" ] || die 'usage: tenant.sh create <code> "<name>"'
+	usage='usage: tenant.sh create <code> "<name>" [--trial <days>] [--language <code>] [--admin-pin-hash-stdin]
+       tenant.sh create --continue <code> [--admin-pin-hash-stdin]'
+	continue=false
+	trial=""
+	language=""
+	pin_hash=""
+	code=""
+	name=""
+	while [ $# -gt 0 ]; do
+		case "$1" in
+		--continue) continue=true ;;
+		--trial)
+			trial=${2:-}
+			echo "$trial" | grep -Eq '^[1-9][0-9]{0,2}$' || die "--trial needs a number of days from 1 to 999"
+			shift
+			;;
+		--language)
+			language=${2:-}
+			case "$language" in
+			de | en | fr | it | es) ;;
+			*) die "--language must be de, en, fr, it or es" ;;
+			esac
+			shift
+			;;
+		--admin-pin-hash-stdin)
+			IFS= read -r pin_hash || true
+			echo "$pin_hash" | grep -Eq '^\$argon2id\$v=[0-9]+\$m=[0-9]+,t=[0-9]+,p=[0-9]+\$[A-Za-z0-9+/]+\$[A-Za-z0-9+/]+$' ||
+				die "standard input has no Argon2id hash"
+			;;
+		--*) die "$usage" ;;
+		*)
+			if [ -z "$code" ]; then
+				code=$1
+			elif [ -z "$name" ]; then
+				name=$1
+			else
+				die "$usage"
+			fi
+			;;
+		esac
+		shift
+	done
+	[ -n "$code" ] || die "$usage"
 	valid_code "$code" || die "invalid code '$code': 3 to 30 lower-case letters, digits or hyphens, starting with a letter"
-	[ ${#name} -le 80 ] || die "the name may have at most 80 characters"
-	[ ! -f "$(tenant_file "$code")" ] || die "a business with code '$code' already exists"
 	role=$(role_of "$code")
+	file=$(tenant_file "$code")
+
+	if $continue; then
+		[ -z "$name$trial$language" ] || die "$usage"
+		require_tenant "$code"
+		[ "$(state_of "$code")" = "creating" ] || die "the creation of '$code' is already finished"
+		name=$(envval POS_TENANT_NAME "$file")
+		trial=$(envval POS_TRIAL_DAYS "$file")
+		[ -n "$pin_hash" ] || [ "$(envval POS_ADMIN_PIN_CHOSEN "$file")" != "true" ] ||
+			die "'$code' registered online and has chosen its PIN; use: ./signup.sh retry $code"
+	else
+		[ -n "$name" ] || die "$usage"
+		valid_name "$name" ||
+			die "invalid name: at most 80 letters, digits, spaces and & ' . , - ( ) / + ! are allowed"
+		[ ! -f "$file" ] || die "a business with code '$code' already exists"
+	fi
 
 	generate
 	dc up -d postgres
 	wait_postgres
-	if [ -n "$(psql_admin -tA -c "SELECT 1 FROM pg_roles WHERE rolname = '$role' UNION SELECT 1 FROM pg_database WHERE datname = '$role'")" ]; then
-		die "code '$code' was used before (its database still exists); choose another code"
+	if ! $continue; then
+		if [ -n "$(psql_admin -tA -c "SELECT 1 FROM pg_roles WHERE rolname = '$role' UNION SELECT 1 FROM pg_database WHERE datname = '$role'")" ]; then
+			die "code '$code' was used before (its database or role still exists); choose another code"
+		fi
+		umask 077
+		cat >"$file.tmp" <<-EOF
+		POS_TENANT_CODE=$code
+		POS_TENANT_NAME="$name"
+		POS_TENANT_STATE=creating
+		POS_DB_PASSWORD=$(openssl rand -hex 24)
+		POS_INITIAL_LANGUAGE=$language
+		POS_TRIAL_DAYS=$trial
+		POS_ADMIN_PIN_CHOSEN=$([ -n "$pin_hash" ] && echo true || echo false)
+		EOF
+		mv "$file.tmp" "$file"
+		umask 022
 	fi
+	creating=$code
+	trap create_stopped EXIT
 
-	password=$(openssl rand -hex 24)
-	psql_admin -v role="$role" -v pw="$password" <<-'EOF'
-	CREATE ROLE :"role" LOGIN PASSWORD :'pw';
-	CREATE DATABASE :"role" OWNER :"role";
+	psql_admin -v role="$role" -v pw="$(envval POS_DB_PASSWORD "$file")" <<-'EOF'
+	SELECT format('CREATE ROLE %I LOGIN', :'role')
+	    WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'role') \gexec
+	ALTER ROLE :"role" PASSWORD :'pw';
+	SELECT format('CREATE DATABASE %I OWNER %I', :'role', :'role')
+	    WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = :'role') \gexec
 	REVOKE CONNECT, TEMPORARY ON DATABASE :"role" FROM PUBLIC;
 	GRANT CONNECT, TEMPORARY ON DATABASE :"role" TO :"role";
 	EOF
-
-	umask 077
-	cat >"$(tenant_file "$code")" <<-EOF
-	POS_TENANT_CODE=$code
-	POS_TENANT_NAME=$name
-	POS_TENANT_STATE=active
-	POS_DB_PASSWORD=$password
-	EOF
-	umask 022
 
 	ensure_images
 	apply
@@ -270,16 +424,39 @@ cmd_create() {
 	# The image volume may have been created by the backup container first; the backend writes as user pos.
 	dc exec -T -u root "backend-$code" chown pos:pos /data/images
 
-	pin=$(dc logs --no-log-prefix "backend-$code" 2>&1 | sed -n 's/.*One-time PIN: \([0-9][0-9]*\).*/\1/p' | tail -n 1)
+	if [ -n "$pin_hash" ]; then
+		pin=""
+		set_admin_pin_hash "$code" "$pin_hash" || die "the admin account of '$code' does not exist"
+	else
+		pin=$(pin_from_log "$code")
+	fi
+	if [ -z "$pin$pin_hash" ]; then
+		# An earlier attempt created the admin and its log is gone. Nobody knows that PIN, so the restart below
+		# creates the admin again.
+		psql_admin -d "$role" -c 'DELETE FROM staff'
+	fi
 	printf "UPDATE installation_settings SET business_name = :'name' WHERE id = 1;\n" |
 		psql_admin -d "$role" -v name="$name"
 	# The backend caches the settings; restart so it shows the name.
 	dc restart "backend-$code" >/dev/null
 	wait_backend "$code" || die "the backend of '$code' does not become healthy after setting its name"
+	[ -n "$pin$pin_hash" ] || pin=$(pin_from_log "$code")
 	https_health "$code" || die "https://$code.$domain/api/health does not answer; check DNS and: docker compose logs web"
+	if [ -n "$trial" ]; then
+		# The trial starts today, the day the installation is ready.
+		set_plan_value "$code" POS_PLAN trial
+		set_plan_value "$code" POS_VALID_UNTIL "$(add_days "$(today)" "$trial")"
+	fi
+	copy_plan "$code"
+	set_state "$code" active
+	trap - EXIT
+	creating=""
 
 	echo "Business '$code' ($name) is ready at https://$code.$domain/"
-	if [ -n "$pin" ]; then
+	[ -z "$trial" ] || echo "Trial until $(last_day_of "$code")"
+	if [ -n "$pin_hash" ]; then
+		echo "First admin: username admin, with the given PIN"
+	elif [ -n "$pin" ]; then
 		echo "First admin: username admin, one-time PIN $pin (shown only now; set a new PIN after logging in)"
 	else
 		echo "WARNING: one-time PIN not found in the log; see: docker compose logs backend-$code" >&2
@@ -287,10 +464,11 @@ cmd_create() {
 }
 
 cmd_list() {
-	printf '%-30s %-10s %-10s %s\n' CODE STATE HEALTH NAME
+	printf '%-30s %-12s %-10s %-9s %-11s %s\n' CODE STATE HEALTH PLAN "LAST DAY" NAME
 	for code in $(tenants); do
-		f=$(tenant_file "$code")
-		printf '%-30s %-10s %-10s %s\n' "$code" "$(state_of "$code")" "$(container_health "$code")" "$(envval POS_TENANT_NAME "$f")"
+		last_day=$(last_day_of "$code")
+		printf '%-30s %-12s %-10s %-9s %-11s %s\n' "$code" "$(state_of "$code")" "$(service_health "backend-$code")" \
+			"$(plan_of "$code")" "${last_day:--}" "$(envval POS_TENANT_NAME "$(tenant_file "$code")")"
 	done
 }
 
@@ -303,20 +481,96 @@ set_state() {
 
 cmd_suspend() {
 	code=${1:?usage: tenant.sh suspend <code>}
-	require_tenant "$code"
+	require_created "$code"
 	set_state "$code" suspended
 	apply
 	echo "Business '$code' is suspended; its data is kept."
 }
 
-cmd_resume() {
-	code=${1:?usage: tenant.sh resume <code>}
-	require_tenant "$code"
-	set_state "$code" active
+# Runs a suspended business again.
+start_business() {
+	set_state "$1" active
 	ensure_images
 	apply
-	wait_backend "$code" || die "the backend of '$code' does not become healthy; see: docker compose logs backend-$code"
+	wait_backend "$1" || die "the backend of '$1' does not become healthy; see: docker compose logs backend-$1"
+	copy_plan "$1"
+}
+
+cmd_resume() {
+	code=${1:?usage: tenant.sh resume <code>}
+	require_created "$code"
+	if [ "$(state_of "$code")" = "trial-ended" ] || {
+		[ "$(plan_of "$code")" = "trial" ] && before "$(last_day_of "$code")" "$(today)"
+	}; then
+		die "the trial of '$code' has ended. Use one of:
+  ./tenant.sh license $code <date|unlimited>
+  ./tenant.sh extend-trial $code <date>"
+	fi
+	start_business "$code"
 	echo "Business '$code' runs again."
+}
+
+cmd_license() {
+	code=${1:-}
+	until=${2:-}
+	[ -n "$code" ] && [ -n "$until" ] || die "usage: tenant.sh license <code> <YYYY-MM-DD|unlimited>"
+	require_created "$code"
+	if [ "$until" = "unlimited" ]; then
+		until=""
+	else
+		require_future_day "$until"
+	fi
+	set_plan_value "$code" POS_PLAN licensed
+	set_plan_value "$code" POS_VALID_UNTIL "$until"
+	if [ "$(state_of "$code")" = "active" ]; then
+		copy_plan "$code" # the running backend is not touched
+	else
+		start_business "$code"
+	fi
+	echo "Business '$code' is licensed ${until:+until }${until:-without end}."
+}
+
+cmd_extend_trial() {
+	code=${1:-}
+	until=${2:-}
+	[ -n "$code" ] && [ -n "$until" ] || die "usage: tenant.sh extend-trial <code> <YYYY-MM-DD>"
+	require_created "$code"
+	[ "$(plan_of "$code")" = "trial" ] || die "'$code' has a licence, not a trial"
+	require_future_day "$until"
+	set_plan_value "$code" POS_VALID_UNTIL "$until"
+	if [ "$(state_of "$code")" = "trial-ended" ]; then
+		start_business "$code"
+	else
+		copy_plan "$code"
+	fi
+	echo "The trial of '$code' runs until $until."
+	[ "$(state_of "$code")" = "active" ] || echo "'$code' is still suspended; run: ./tenant.sh resume $code"
+}
+
+cmd_end_trial() {
+	code=${1:?usage: tenant.sh end-trial <code>}
+	require_created "$code"
+	[ "$(plan_of "$code")" = "trial" ] || die "'$code' has a licence, not a trial"
+	last_day=$(last_day_of "$code")
+	before "$last_day" "$(today)" ||
+		die "the trial of '$code' runs until $last_day; to stop it earlier use: ./tenant.sh suspend $code"
+	# The page shown from now on is in the business language.
+	set_plan_value "$code" POS_LANGUAGE \
+		"$(psql_admin -d "$(role_of "$code")" -tA -c 'SELECT language FROM installation_settings WHERE id = 1')"
+	set_state "$code" trial-ended
+	apply
+	echo "The trial of '$code' has ended; its data is kept."
+}
+
+cmd_license_link() {
+	code=${1:-}
+	url=${2:-}
+	[ -n "$code" ] && [ -n "$url" ] || die "usage: tenant.sh license-link <code> <url>"
+	require_created "$code"
+	[ ${#url} -le 500 ] && echo "$url" | grep -Eq '^https://[A-Za-z0-9./?&=_%-]+$' || die "invalid address '$url'"
+	[ -f "$(plan_file "$code")" ] || set_plan_value "$code" POS_PLAN licensed
+	set_plan_value "$code" POS_LICENSE_URL "$url"
+	copy_plan "$code"
 }
 
 cmd_update_all() {
@@ -326,6 +580,7 @@ cmd_update_all() {
 	ensure_images --rebuild
 	generate
 	dc up -d --remove-orphans postgres web backup
+	sync_portal
 	reload_caddy
 	failed=""
 	for code in $(tenants); do
@@ -348,7 +603,7 @@ cmd_update_all() {
 
 cmd_backup() {
 	if [ -n "${1:-}" ]; then
-		require_tenant "$1"
+		require_created "$1"
 	fi
 	dc exec -T backup /scripts/backup.sh ${1:+"$1"}
 }
@@ -357,7 +612,7 @@ cmd_restore() {
 	code=${1:-}
 	stamp=${2:-}
 	[ -n "$code" ] && [ -n "$stamp" ] || die "usage: tenant.sh restore <code> <stamp>, e.g. 2026-11-30_0330"
-	require_tenant "$code"
+	require_created "$code"
 	dc exec -T backup /scripts/restore.sh "$code" "$stamp" --check
 	dc stop "backend-$code"
 	if dc exec -T backup /scripts/restore.sh "$code" "$stamp"; then
@@ -367,22 +622,35 @@ cmd_restore() {
 	fi
 	dc start "backend-$code"
 	wait_backend "$code" || die "the backend of '$code' does not become healthy after the restore"
+	copy_plan "$code" # the plan is not part of a restore
 	[ $status -eq 0 ] || die "restore of '$code' failed; the database was left unchanged"
 	echo "Business '$code' restored from $stamp."
 }
 
-[ -f compose.tenants.yml ] || generate
-
 command=${1:-}
 [ $# -gt 0 ] && shift
+case "$command" in
+create | suspend | resume | update-all | backup | restore | generate | license | extend-trial | end-trial | license-link)
+	lock
+	;;
+esac
+[ -f compose.tenants.yml ] || {
+	lock
+	generate
+}
+
 case "$command" in
 create) cmd_create "$@" ;;
 list) cmd_list ;;
 suspend) cmd_suspend "$@" ;;
 resume) cmd_resume "$@" ;;
+license) cmd_license "$@" ;;
+extend-trial) cmd_extend_trial "$@" ;;
+end-trial) cmd_end_trial "$@" ;;
+license-link) cmd_license_link "$@" ;;
 update-all) cmd_update_all "$@" ;;
 backup) cmd_backup "$@" ;;
 restore) cmd_restore "$@" ;;
-generate) generate ;;
-*) sed -n '2,13s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+generate) cmd_generate ;;
+*) sed -n '2,/^$/s/^# \{0,1\}//p' "$0" | sed '/^set /d' >&2; exit 2 ;;
 esac

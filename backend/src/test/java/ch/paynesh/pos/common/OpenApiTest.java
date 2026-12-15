@@ -44,6 +44,7 @@ class OpenApiTest extends IntegrationTest {
 		assertThat(api.getPaths()).containsKeys("/orders/{orderId}/invoice", "/invoices", "/invoices/{id}",
 				"/invoices/{id}/payment", "/invoices/{id}/receipt", "/invoices/{id}/pdf", "/admin/invoices/{id}/cancel",
 				"/admin/invoices/{id}/payment/undo");
+		assertThat(api.getPaths()).containsKey("/admin/license");
 		assertThat(api.getPaths()).containsKeys("/admin/reports/sales", "/admin/reports/sales.xlsx");
 		assertThat(api.getPaths()).containsKeys("/station/printers", "/station/tickets", "/station/tickets/{id}/resolve",
 				"/station/tickets/{id}/reprint", "/station/orders/{id}", "/station/orders/{id}/lines/{lineId}/cancel",

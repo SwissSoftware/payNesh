@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paynesh_pos/l10n/language.dart';
+import 'package:paynesh_pos/orders/order_screen.dart';
 
 import 'support/app_harness.dart';
 import 'support/phone.dart';
@@ -22,10 +23,19 @@ Future<_Setup> _start(
   Size size,
   double scale, {
   bool admin = false,
+  bool trial = false,
   AppLanguage language = AppLanguage.en,
 }) async {
   final s = _Setup()..app = AppHarness(tester);
   final b = s.app.backend;
+  if (trial) {
+    b.license = {
+      'plan': 'trial',
+      'validUntil': '2027-03-31',
+      'remainingDays': 90,
+      'licenseUrl': 'https://paynesh.test/licence?b=baeren&t=abc',
+    };
+  }
   b.language = language.code;
   b.salon.settings = {...b.salon.settings, 'language': language.code};
   b.addStaff('anna', 'waiter', '4711', displayName: 'Anna');
@@ -192,6 +202,23 @@ void main() {
             await _tap(tester, find.byKey(const Key('nav-more')));
             await _tap(tester, find.text(l10n.homeSectionSettings));
 
+            await _expectUsable(tester);
+            semantics.dispose();
+          });
+
+          // Change add-registration-and-trial, task 8.4.
+          testWidgets('trial hint above the order screen', (tester) async {
+            final semantics = tester.ensureSemantics();
+            await _start(tester, size, scale, admin: true, trial: true, language: language);
+
+            final banner = tester.getRect(find.byKey(const Key('trial-banner')));
+            final button = tester.getRect(find.byKey(const Key('trial-request-license')));
+            expect(banner.top, tester.getRect(find.byType(AppBar)).bottom);
+            expect(banner.contains(button.topLeft) && banner.contains(button.bottomRight - const Offset(1, 1)), isTrue);
+            expect(
+              tester.getRect(find.byType(OrderScreen)).top,
+              greaterThanOrEqualTo(banner.bottom),
+            );
             await _expectUsable(tester);
             semantics.dispose();
           });
