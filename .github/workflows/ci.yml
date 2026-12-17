@@ -1,4 +1,4 @@
-# Lint, test, and build the backend, the registration service and the Flutter web app (task 1.6).
+# Lint, test, and build the backend, the registration service and the Flutter web app (task 1.6), and check the website.
 name: CI
 
 on:
@@ -113,3 +113,11 @@ jobs:
       - name: Logs on failure
         if: failure()
         run: docker compose --env-file .env -f compose.yml -f compose.tenants.yml --profile signup logs --tail 200
+
+  # Static website for paynesh.com (change add-contact-onepager, task 1.2): pages, links and sections.
+  website:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check pages
+        run: sh website/check.sh

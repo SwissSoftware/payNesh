@@ -1420,6 +1420,80 @@ void main() {
       expect(find.byKey(const Key('nav-more')), findsNothing);
     });
 
+    // Spec phone-usability, "Icon-only bottom navigation on phones".
+    NavigationBar bar(WidgetTester tester) =>
+        tester.widget<NavigationBar>(find.byType(NavigationBar));
+    Finder barTooltip(String name) =>
+        find.descendant(of: find.byType(NavigationBar), matching: find.byTooltip(name));
+
+    testWidgets('the phone bar shows icons only and is lower', (tester) async {
+      await start(tester, size: const Size(400, 800), admin: true);
+
+      expect(bar(tester).labelBehavior, NavigationDestinationLabelBehavior.alwaysHide);
+      expect(tester.getSize(find.byType(NavigationBar)).height, lessThan(80));
+      expect(barTooltip('Order'), findsOneWidget);
+      expect(barTooltip('More'), findsOneWidget);
+      // Screen readers announce the name ("Order\nTab 1 of 4").
+      expect(tester.getSemantics(barTooltip('Order')).label, startsWith('Order'));
+
+      // Touch targets of at least 48 × 48 that do not overlap.
+      final rects = [
+        for (final e in destinations().evaluate())
+          tester.getRect(find.byWidget(e.widget)),
+      ];
+      expect(rects, hasLength(4));
+      for (final r in rects) {
+        expect(r.width, greaterThanOrEqualTo(48));
+        expect(r.height, greaterThanOrEqualTo(48));
+      }
+      for (var i = 1; i < rects.length; i++) {
+        expect(rects[i].left, greaterThanOrEqualTo(rects[i - 1].right));
+      }
+
+      await tester.tap(barTooltip('More'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the selected destination stays without a label', (tester) async {
+      await start(tester, size: const Size(400, 800));
+
+      await tester.tap(barTooltip('History'));
+      await tester.pumpAndSettle();
+      expect(bar(tester).selectedIndex, 1);
+      expect(bar(tester).labelBehavior, NavigationDestinationLabelBehavior.alwaysHide);
+      expect(
+        find.descendant(of: find.byType(AppBar), matching: find.text('History')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('German destinations are named by their tooltip', (tester) async {
+      await start(
+        tester,
+        size: const Size(390, 800),
+        admin: true,
+        setup: (b) => b.salon.settings = {...b.salon.settings, 'language': 'de'},
+      );
+
+      expect(bar(tester).labelBehavior, NavigationDestinationLabelBehavior.alwaysHide);
+      expect(barTooltip('Bestellung'), findsOneWidget);
+      expect(barTooltip('Mehr'), findsOneWidget);
+    });
+
+    testWidgets('the wide side navigation keeps its labels', (tester) async {
+      await start(tester, admin: true);
+
+      expect(find.byType(NavigationBar), findsNothing);
+      final rail = tester.widget<NavigationRail>(find.byType(NavigationRail));
+      expect(rail.labelType, NavigationRailLabelType.all);
+      expect(
+        find.descendant(of: find.byType(NavigationRail), matching: find.text('Order')),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('admins reach the admin sections through More', (tester) async {
       await start(tester, size: const Size(400, 800), admin: true);
       expect(destinations(), findsNWidgets(4));

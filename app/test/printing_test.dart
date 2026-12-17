@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paynesh_pos/admin/printers_api.dart';
 import 'package:paynesh_pos/admin/printers_screen.dart';
@@ -1176,6 +1177,159 @@ void main() {
           findsNothing,
         );
       });
+
+      // Layout of the result rows (change show-found-printer-details).
+      Finder foundRow(String address) =>
+          find.byKey(Key('printer-found-$address'));
+      Finder foundStatus(String address) =>
+          find.byKey(Key('printer-found-status-$address'));
+      Finder foundAdd(String address) =>
+          find.byKey(Key('printer-found-add-$address'));
+      Finder foundSetup(String address) =>
+          find.byKey(Key('printer-found-setup-$address'));
+
+      /// The number of lines the text found by [finder] is laid out on.
+      int lineCount(WidgetTester tester, Finder finder) {
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(of: finder, matching: find.byType(RichText)),
+        );
+        final length = paragraph.text.toPlainText().length;
+        return paragraph
+            .getBoxesForSelection(
+              TextSelection(baseOffset: 0, extentOffset: length),
+            )
+            .map((box) => box.top)
+            .toSet()
+            .length;
+      }
+
+      void expectBelow(WidgetTester tester, Finder lower, Finder upper) =>
+          expect(
+            tester.getRect(lower).top,
+            greaterThanOrEqualTo(tester.getRect(upper).bottom),
+          );
+
+      testWidgets(
+        'on a phone each action is below its own printer and above the next',
+        (tester) async {
+          final (app, _, _) = await start(tester, admin: true);
+          app.backend.foundPrinters['192.168.1'] = [
+            {'address': '192.168.1.77', 'state': 'EPOS_OFF'},
+            {'address': '192.168.1.115', 'state': 'READY'},
+            {'address': '192.168.1.133', 'state': 'READY'},
+          ];
+          await open(tester, 'Printers');
+          await pumpPhone(tester, 390);
+          await openSearch(tester);
+
+          expect(lineCount(tester, find.text('192.168.1.133')), 1);
+          for (final a in ['192.168.1.77', '192.168.1.115', '192.168.1.133']) {
+            expectBelow(tester, foundStatus(a), find.text(a));
+          }
+          expectBelow(
+            tester,
+            foundSetup('192.168.1.77'),
+            foundStatus('192.168.1.77'),
+          );
+          expectBelow(
+            tester,
+            foundRow('192.168.1.115'),
+            foundSetup('192.168.1.77'),
+          );
+          expectBelow(
+            tester,
+            foundAdd('192.168.1.115'),
+            foundStatus('192.168.1.115'),
+          );
+          expectBelow(
+            tester,
+            foundRow('192.168.1.133'),
+            foundAdd('192.168.1.115'),
+          );
+          expectBelow(
+            tester,
+            foundAdd('192.168.1.133'),
+            foundStatus('192.168.1.133'),
+          );
+          expect(tester.takeException(), isNull);
+
+          await tester.ensureVisible(foundAdd('192.168.1.133'));
+          await tester.tap(foundAdd('192.168.1.133'));
+          await tester.pumpAndSettle();
+
+          expect(
+            tester
+                .widget<TextField>(find.byKey(const Key('printer-address')))
+                .controller!
+                .text,
+            '192.168.1.133',
+          );
+        },
+      );
+
+      testWidgets('with enlarged text on a small phone Add is below the hint', (
+        tester,
+      ) async {
+        final (app, _, _) = await start(tester, admin: true);
+        app.backend.foundPrinters['192.168.1'] = [
+          {
+            'address': '192.168.1.116',
+            'state': 'READY',
+            'hint': 'The device ID is not local_printer',
+          },
+        ];
+        await open(tester, 'Printers');
+        tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await pumpPhone(tester, 360);
+        await openSearch(tester);
+
+        // The hint is the last line of the status text.
+        expect(
+          tester.widget<Text>(foundStatus('192.168.1.116')).data,
+          endsWith('The device ID is not local_printer'),
+        );
+        expectBelow(
+          tester,
+          foundAdd('192.168.1.116'),
+          foundStatus('192.168.1.116'),
+        );
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets(
+        'on a wide screen Add is below too, and an added printer has no button',
+        (tester) async {
+          final (app, _, _) = await start(tester, admin: true);
+          app.backend.addPrinter('Bar', address: '192.168.1.50');
+          app.backend.foundPrinters['192.168.1'] = [
+            {'address': '192.168.1.50', 'state': 'READY'},
+            {'address': '192.168.1.115', 'state': 'READY'},
+          ];
+          await open(tester, 'Printers');
+          await pumpPhone(tester, 1280, height: 900);
+          await openSearch(tester);
+
+          expectBelow(
+            tester,
+            foundAdd('192.168.1.115'),
+            foundStatus('192.168.1.115'),
+          );
+          expect(find.text('Added as Bar'), findsOneWidget);
+          expect(
+            find.descendant(
+              of: foundRow('192.168.1.50'),
+              matching: find.bySubtype<ButtonStyleButton>(),
+            ),
+            findsNothing,
+          );
+          // No empty gap where the button would be.
+          expect(
+            tester.getSize(foundRow('192.168.1.50')).height,
+            lessThan(tester.getSize(foundRow('192.168.1.115')).height - 8),
+          );
+        },
+      );
 
       testWidgets('Open setup opens the printer\'s web configuration', (
         tester,

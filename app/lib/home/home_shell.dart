@@ -369,9 +369,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     ),
   );
 
-  /// Phone navigation. More than [_maxBarItems] sections do not fit (the labels
-  /// wrap), so the waiter sections stay in the bar and the admin sections move
-  /// into "More".
+  /// Phone navigation, icon-only (spec phone-usability, "Icon-only bottom
+  /// navigation on phones"): the labels stay as tooltips and accessibility
+  /// names. More than [_maxBarItems] icons would crowd the bar and shrink the
+  /// touch targets, so the waiter sections stay in the bar and the admin
+  /// sections move into "More".
   static const _maxBarItems = 4;
   static const _barSections = _maxBarItems - 1;
 
@@ -379,6 +381,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final overflow = sections.length > _maxBarItems;
     final inBar = overflow ? sections.take(_barSections).toList() : sections;
     return NavigationBar(
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
+      height: 64,
       selectedIndex: overflow && index >= _barSections ? _barSections : index,
       onDestinationSelected: (i) {
         if (overflow && i == _barSections) {

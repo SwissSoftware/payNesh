@@ -166,7 +166,14 @@ void main() {
           testWidgets('order details with a ticket', (tester) async {
             final semantics = tester.ensureSemantics();
             final s = await _start(tester, size, scale, language: language);
-            await _tap(tester, find.text(l10n.homeSectionHistory));
+            // The phone bar is icon-only; its names are tooltips.
+            await _tap(
+              tester,
+              find.descendant(
+                of: find.byType(NavigationBar),
+                matching: find.byTooltip(l10n.homeSectionHistory),
+              ),
+            );
             final row = find.byKey(Key('history-order-${s.order['id']}'));
             await tester.ensureVisible(row);
             await tester.pumpAndSettle();

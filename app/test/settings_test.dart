@@ -198,7 +198,7 @@ void main() {
 
       final customerDestination = find.descendant(
         of: find.byType(NavigationBar),
-        matching: find.text('Customer'),
+        matching: find.byTooltip('Customer'),
       );
       expect(customerDestination, findsOneWidget);
       await tester.tap(customerDestination);

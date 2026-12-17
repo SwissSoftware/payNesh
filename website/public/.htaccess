@@ -1,0 +1,27 @@
+# paynesh.com one-pager (change add-contact-onepager, design D4). Needs mod_rewrite and mod_headers.
+
+# One canonical address: http:// and paynesh.com go to https://www.paynesh.com with the same path.
+# Only for the paynesh.com hosts, so a local test server or a temporary *.infomaniak.site address keeps working.
+RewriteEngine On
+
+RewriteCond %{HTTP_HOST} ^paynesh\.com$ [NC]
+RewriteRule ^ https://www.paynesh.com%{REQUEST_URI} [R=301,L]
+
+# Behind a proxy, HTTPS may only be visible in X-Forwarded-Proto.
+RewriteCond %{HTTP_HOST} ^www\.paynesh\.com$ [NC]
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+RewriteRule ^ https://www.paynesh.com%{REQUEST_URI} [R=301,L]
+
+# No scripts, nothing from other servers, no framing. No HSTS yet (hard to undo while hosting is set up).
+Header always set Content-Security-Policy "default-src 'self'; script-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+Header always set X-Content-Type-Options "nosniff"
+Header always set Referrer-Policy "no-referrer"
+
+# The pages are UTF-8; the <meta charset> says so too.
+AddDefaultCharset utf-8
+
+# New texts appear on the next load.
+<FilesMatch "\.html$">
+  Header set Cache-Control "no-cache"
+</FilesMatch>

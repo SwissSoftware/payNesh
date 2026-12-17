@@ -1202,15 +1202,24 @@ class _SearchDialogState extends State<_SearchDialog> {
         p.ready ? Icons.print_outlined : Icons.print_disabled_outlined,
         color: problem ? Theme.of(context).colorScheme.error : null,
       ),
+      titleAlignment: ListTileTitleAlignment.top,
       title: Text(p.address),
-      subtitle: Text(
-        [status, ?p.hint].join('\n'),
-        key: Key('printer-found-status-${p.address}'),
-        style: problem
-            ? TextStyle(color: Theme.of(context).colorScheme.error)
-            : null,
+      // The action is below the details, not trailing: beside them it leaves
+      // no width for the address on a phone (change
+      // show-found-printer-details, design D1).
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            [status, ?p.hint].join('\n'),
+            key: Key('printer-found-status-${p.address}'),
+            style: problem
+                ? TextStyle(color: Theme.of(context).colorScheme.error)
+                : null,
+          ),
+          if (action != null) ...[const SizedBox(height: 8), action],
+        ],
       ),
-      trailing: action,
     );
   }
 
