@@ -14,7 +14,7 @@ Gives prospects a public page on `paynesh.com` that explains what paynesh offers
 - **THEN** the German page appears with the offer, the note "Preise auf Anfrage" and the contact section, without a certificate warning
 
 ### Requirement: English version
-`https://www.paynesh.com/en/` SHALL show the same content in English. Each version SHALL link to the other with a visible language switch.
+`https://www.paynesh.com/en/` SHALL show the same content in English. Each version SHALL link to all other versions with a visible language switch.
 
 #### Scenario: Switching to English
 - **WHEN** a visitor on the German page follows the language switch "EN"
@@ -23,6 +23,21 @@ Gives prospects a public page on `paynesh.com` that explains what paynesh offers
 #### Scenario: Switching back to German
 - **WHEN** a visitor on the English page follows the language switch "DE"
 - **THEN** the German page appears
+
+### Requirement: French, Italian and Spanish versions
+`https://www.paynesh.com/fr/`, `https://www.paynesh.com/it/` and `https://www.paynesh.com/es/` SHALL show the same content in French, Italian and Spanish, with the same language switch as the other versions.
+
+#### Scenario: Switching to French
+- **WHEN** a visitor on the German page follows the language switch "FR"
+- **THEN** the French page appears with the same sections
+
+#### Scenario: Switching between the new languages
+- **WHEN** a visitor on the Italian page follows the language switch "ES"
+- **THEN** the Spanish page appears with the same sections
+
+#### Scenario: Readable on a phone with five languages
+- **WHEN** a visitor opens any version on a phone 360 pixels wide
+- **THEN** the logo and all five language links are visible without scrolling sideways
 
 ### Requirement: Contact by e-mail
 Each version SHALL show the operator's contact e-mail address as a link that opens a new e-mail. A phone number SHALL be shown only if the operator provides one.

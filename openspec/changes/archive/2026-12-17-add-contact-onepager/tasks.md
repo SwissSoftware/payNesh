@@ -22,6 +22,13 @@
 - [ ] 4.1 With the operator: set up the hosting and certificate, publish, and verify the spec scenarios on the real site: `https://www.paynesh.com/` and `/en/` without certificate warning, `http://paynesh.com/en/` ends on `https://www.paynesh.com/en/`, `/publish.sh` and `/check.sh` answer 404, and in the developer tools all requests go to `www.paynesh.com` and no cookie is stored
 - [x] 4.2 Update task 2.1 of the change `redirect-domain-to-website` so that it reuses `website/public/` instead of creating its own English page; verify with `openspec validate redirect-domain-to-website`
 
+## 5. French, Italian and Spanish
+
+- [x] 5.1 Extend `website/check.sh` to the pages `fr/`, `it/` and `es/` (design D5); verify that it fails for a missing `fr` page, a wrong `lang` on the `it` page and different sections on the `es` page, and passes for the five pages
+- [x] 5.2 Create `website/public/fr/index.html`, `it/index.html` and `es/index.html` with the same sections, and add the switch "DE | EN | FR | IT | ES" and `hreflang` links for all five languages to every page (design D2); verify with `website/check.sh` and in a browser at 360 and 1280 pixels width (no horizontal scrolling, all language links visible, switching between every pair works)
+- [x] 5.3 Update `docs/website.md` (layout, upload of the folders `fr`, `it`, `es`, changing texts in all languages) and the `website/` row in `README.md`; verify that file names and folders match `website/public/`
+- [ ] 5.4 With the operator: upload the new folders and the changed `index.html` and `en/index.html`, and verify `/fr/`, `/it/` and `/es/` on the real site with the language switch in both directions
+
 ## Workflow follow-up
 
 - Archive the change after the page is live and reviewed.

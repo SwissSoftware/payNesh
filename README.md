@@ -11,7 +11,7 @@ Planning lives in `openspec/changes/add-pos-ordering-system/`.
 | `app/` | Flutter app (waiter and admin), built for web |
 | `portal/` | Registration service of the hosted server (Spring Boot): form, e-mails, licence requests |
 | `deploy/` | Docker Compose files: `docker-compose.dev.yml` (dev database), `docker-compose.yml` (on-site production with HTTPS and backups), `cloud/` (hosted installations of many businesses, `tenant.sh`, `signup.sh`) |
-| `website/` | Public one-pager on `www.paynesh.com` (German and English, static HTML): `public/` is published to Infomaniak with `publish.sh`, `check.sh` runs in CI. See [docs/website.md](docs/website.md) |
+| `website/` | Public one-pager on `www.paynesh.com` (German, English, French, Italian and Spanish; static HTML): `public/` is published to Infomaniak with `publish.sh`, `check.sh` runs in CI. See [docs/website.md](docs/website.md) |
 | `docs/` | API description (`api/openapi.json`), printer setup (`printing.md`), installation and operations (`operations.md`), setup guides per business template: event and restaurant (`event-setup.md`), salon (`salon-setup.md`), counter sales (`counter-setup.md`), website publishing (`website.md`) |
 
 ## Local development

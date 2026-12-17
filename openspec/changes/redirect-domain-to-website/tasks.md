@@ -9,7 +9,7 @@
 
 ## 2. Website delivered with the release
 
-- [ ] 2.1 Reuse `website/public/` of the change `add-contact-onepager` (German at `/`, English at `/en/`, contact details already given by the operator) instead of creating a separate English page; serve only `website/public/`, never `website/` itself, so `check.sh` and `publish.sh` stay private. The trial link of design D3 and D6 needs `site.js`, which `website/check.sh` and the page's Content-Security-Policy forbid: decide with the operator before implementing whether it is dropped or built without a script, and update design D3 and D6 to match; verify that `website/check.sh` passes and that nothing is loaded from other servers
+- [ ] 2.1 Reuse `website/public/` of the change `add-contact-onepager` (German at `/`, English at `/en/`, French, Italian and Spanish at `/fr/`, `/it/`, `/es/`, contact details already given by the operator) instead of creating a separate English page; serve only `website/public/`, never `website/` itself, so `check.sh` and `publish.sh` stay private. The trial link of design D3 and D6 needs `site.js`, which `website/check.sh` and the page's Content-Security-Policy forbid: decide with the operator before implementing whether it is dropped or built without a script, and update design D3 and D6 to match; verify that `website/check.sh` passes and that nothing is loaded from other servers
 - [ ] 2.2 Mount `website/` in `compose.yml` and serve it for `local` in `generate`, with the redirect of `www.<domain>`; extend `selftest.sh` with: page at `/`, its style sheet, unchanged `/health` and `/signup-info` with registration on and off, switching from external to `local`, and a changed file visible without a restart; verify that the self-test passes
 
 ## 3. Documentation

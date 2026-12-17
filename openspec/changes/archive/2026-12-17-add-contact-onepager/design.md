@@ -33,6 +33,9 @@ website/
   public/              ← exactly what is published
     index.html         German
     en/index.html      English
+    fr/index.html      French
+    it/index.html      Italian
+    es/index.html      Spanish
     style.css
     paynesh-mark.svg   copy of app/assets/branding/paynesh_mark.svg
     favicon.png        copy of app/web/favicon.png
@@ -43,15 +46,16 @@ website/
 
 Only `public/` is uploaded, so the scripts can never be reached on the website (spec: scripts stay private).
 
-- *Alternative:* one `index.html` with both languages and a switch by script. Rejected: needs JavaScript, and search
+- *Alternative:* one `index.html` with all languages and a switch by script. Rejected: needs JavaScript, and search
   engines index one language badly.
-- *Alternative:* a generator (one template, two languages). Rejected for two short pages; it adds a build step.
-  `check.sh` keeps the two pages in step instead (D5).
+- *Alternative:* a generator (one template, two languages). Rejected for five short pages; it adds a build step.
+  `check.sh` keeps the pages in step instead (D5). Reconsider a generator if more languages or pages follow.
 
 ### D2: One page per language, German first
 
-German at `/` (Swiss market), English at `/en/`. Both carry `<html lang>`, `<link rel="alternate" hreflang>` for each
-other and a visible switch "DE | EN" at the top. Sections, in this order: header with logo and switch; what paynesh is;
+German at `/` (Swiss market), English at `/en/`, French at `/fr/`, Italian at `/it/`, Spanish at `/es/`. Each page
+carries `<html lang>`, `<link rel="alternate" hreflang>` for all five and `x-default` pointing to German, and a visible
+switch "DE | EN | FR | IT | ES" at the top that wraps below the logo on narrow screens. Sections, in this order: header with logo and switch; what paynesh is;
 features (phones and tablets, kitchen and bar tickets, tables, invoices, reports, setups for restaurant, event, salon,
 counter); "Preise auf Anfrage"; contact; footer with legal notice and privacy statement. Fonts are the system font
 stack; nothing is loaded from elsewhere.
@@ -79,10 +83,11 @@ HTTPS" does the same for `http://` and may be turned on in addition.
 
 A POSIX shell script, no dependencies, that fails when:
 
-- `public/index.html` or `public/en/index.html` is missing, or `lang` is not `de` or `en`;
+- one of `public/index.html`, `public/en/`, `public/fr/`, `public/it/` or `public/es/index.html` is missing, or its
+  `lang` is not `de`, `en`, `fr`, `it` or `es` respectively;
 - a page contains `<script`, `<iframe`, or a `src=`, `href=` or `url(` pointing to `http://` or `https://`, except
   `href` links to `paynesh.com`, `www.paynesh.com` and `paynesh.ch`;
-- the two pages do not have the same section `id`s in the same order;
+- a page does not have the same section `id`s in the same order as the German page;
 - a page still contains `TODO` or a placeholder in the form `{{…}}`.
 
 CI runs it as a step in `.github/workflows/ci.yml`. Checking with a browser stays a manual task.
@@ -107,7 +112,10 @@ check out the previous commit and publish again.
 - [The e-mail address attracts spam] → Accepted; an address only for the website can be filtered or replaced.
 - [The legal notice and privacy statement are written without a lawyer] → The text stays short and states only facts
   (operator, no cookies, logs of the host); the operator reviews it before publishing.
-- [The two languages drift apart] → `check.sh` compares the sections; texts are reviewed together in each pull request.
+- [The languages drift apart] → `check.sh` compares the sections; texts are changed in all languages in the same pull
+  request.
+- [French, Italian and Spanish texts, including the legal notice and privacy statement, are not written by a native
+  speaker] → Short, factual texts; the operator has them read by a native speaker before or soon after publishing.
 - [SSH may not be included in the chosen Infomaniak hosting offer] → Fallback by file manager or SFTP in the guide.
 
 ## Migration Plan

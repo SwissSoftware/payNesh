@@ -1,7 +1,8 @@
 # Website paynesh.com
 
-Anleitung für die öffentliche Seite auf `https://www.paynesh.com/` (Deutsch) und `https://www.paynesh.com/en/`
-(Englisch), Change `add-contact-onepager`. Die Seite ist reines HTML und CSS ohne JavaScript, Cookies oder Inhalte von
+Anleitung für die öffentliche Seite auf `https://www.paynesh.com/` in fünf Sprachen: Deutsch unter `/`, Englisch
+unter `/en/`, Französisch unter `/fr/`, Italienisch unter `/it/` und Spanisch unter `/es/` (Change
+`add-contact-onepager`). Die Seite ist reines HTML und CSS ohne JavaScript, Cookies oder Inhalte von
 anderen Servern. Sie läuft auf dem Webhosting von Infomaniak, unabhängig vom App-Server auf `paynesh.ch`.
 
 ```
@@ -9,6 +10,9 @@ website/
   public/              wird 1:1 veröffentlicht
     index.html         Deutsch
     en/index.html      Englisch
+    fr/index.html      Französisch
+    it/index.html      Italienisch
+    es/index.html      Spanisch
     style.css
     paynesh-mark.svg   Kopie von app/assets/branding/paynesh_mark.svg
     favicon.png        Kopie von app/web/favicon.png
@@ -82,14 +86,16 @@ Enthält das Hosting kein SSH:
 
 1. `./website/check.sh` ausführen; es muss `website ok` melden.
 2. Im Manager den **Dateimanager** (oder einen SFTP-Client) öffnen und den Ordner `paynesh.com` wählen.
-3. Den **Inhalt** von `website/public/` hochladen, inklusive des Ordners `en/` und der versteckten Datei `.htaccess`
-   (im Finder mit `Cmd+Shift+.` sichtbar machen). Die Ordner `website/` selbst, `check.sh` und `publish.sh` nicht
+3. Den **Inhalt** von `website/public/` hochladen, inklusive der Ordner `en/`, `fr/`, `it/` und `es/` (je mit ihrer
+   `index.html`) und der versteckten Datei `.htaccess` (im Finder mit `Cmd+Shift+.` sichtbar machen). In WebFTP
+   zuerst den Ordner anlegen, dann die Datei hineinladen. Die Ordner `website/` selbst, `check.sh` und `publish.sh` nicht
    hochladen.
 4. Dateien, die es im Repository nicht mehr gibt, von Hand löschen; `.well-known` stehen lassen.
 
 ## 4. Prüfen nach dem Veröffentlichen
 
-- `https://www.paynesh.com/` und `https://www.paynesh.com/en/` öffnen sich ohne Zertifikatswarnung.
+- `https://www.paynesh.com/`, `/en/`, `/fr/`, `/it/` und `/es/` öffnen sich ohne Zertifikatswarnung, und der
+  Sprachumschalter „DE | EN | FR | IT | ES“ führt jeweils zur richtigen Sprache.
 - `http://paynesh.com/en/` endet auf `https://www.paynesh.com/en/`.
 - `https://www.paynesh.com/publish.sh` und `https://www.paynesh.com/check.sh` antworten mit 404.
 - In den Entwicklertools des Browsers gehen alle Anfragen an `www.paynesh.com`, und unter „Cookies“ ist nichts
@@ -120,11 +126,18 @@ Im Notfall lässt sich die Website im Infomaniak Manager auch ganz ausschalten.
 
 ## 6. Texte ändern
 
-- Deutsch steht in `website/public/index.html`, Englisch in `website/public/en/index.html`. Jede Änderung **in beiden
-  Dateien** machen, im selben Pull Request.
-- Beide Seiten haben dieselben Abschnitte in derselben Reihenfolge (`<section id="about">`, `features`, `pricing`,
-  `contact`, `legal`, `privacy`). Ein neuer Abschnitt braucht auf beiden Seiten dieselbe `id`.
-- Kontaktdaten (E-Mail, Telefon, Adresse) stehen auf jeder Seite zweimal: im Abschnitt Kontakt und im Impressum.
+- Deutsch steht in `website/public/index.html`, die anderen Sprachen in `website/public/<sprache>/index.html` (`en`,
+  `fr`, `it`, `es`). Jede Änderung **in allen fünf Dateien** machen, im selben Pull Request.
+- Alle Seiten haben dieselben Abschnitte in derselben Reihenfolge (`<section id="about">`, `features`, `pricing`,
+  `contact`, `legal`, `privacy`). Ein neuer Abschnitt braucht auf allen Seiten dieselbe `id`.
+- Sprachumschalter und `<link rel="alternate" hreflang>` stehen auf jeder Seite für alle fünf Sprachen. Eine neue
+  Sprache braucht einen eigenen Ordner, einen Eintrag in `languages` in `website/check.sh` und auf allen Seiten einen
+  Link im Umschalter und im `<head>`.
+- Französisch: vor `?`, `:`, `;` und `!` ein geschütztes Leerzeichen (`&nbsp;`) setzen, damit das Zeichen nicht allein
+  auf eine neue Zeile rutscht.
+- Französisch, Italienisch und Spanisch wurden nicht von Muttersprachlern geschrieben; Änderungen dort möglichst
+  gegenlesen lassen.
+- Kontaktdaten (E-Mail, Telefon, Adresse) stehen auf jeder der fünf Seiten zweimal: im Abschnitt Kontakt und im Impressum.
 - Erlaubt sind nur Dateien aus `website/public/`. Kein `<script>`, kein `<iframe>`, keine Bilder, Schriften oder CSS
   von anderen Servern, kein `style="…"` (die Content-Security-Policy blockiert es). Links nach aussen nur auf
   `paynesh.com`, `www.paynesh.com` und `paynesh.ch`; `mailto:` und `tel:` sind erlaubt.

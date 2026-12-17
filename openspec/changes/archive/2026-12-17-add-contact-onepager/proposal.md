@@ -3,15 +3,16 @@
 ## Why
 
 The app runs on `paynesh.ch`, but there is no public page where prospects can see what paynesh is and get in touch.
-Before a full website exists, `paynesh.com` should show one page for customer contact, in German and English, that the
+Before a full website exists, `paynesh.com` should show one page for customer contact, in German, English, French, Italian and Spanish, that the
 operator keeps in this repository and publishes to Infomaniak web hosting independently of the app server.
 
 The request named "paymash.com"; the operator confirmed that `paynesh.com` is meant (Paymash is a competitor).
 
 ## What Changes
 
-- New folder `website/` with a static one-page site in two languages: German at `https://www.paynesh.com/`, English at
-  `https://www.paynesh.com/en/`, each linking to the other.
+- New folder `website/` with a static one-page site in five languages: German at `https://www.paynesh.com/`, English
+  at `/en/`, French at `/fr/`, Italian at `/it/` and Spanish at `/es/`, each linking to all others. French, Italian
+  and Spanish were added at the operator's request on 2026-12-17, after German and English were live.
 - Content: what paynesh offers (POS for restaurants, events, salons and counter sales; app on phones, ticket printing,
   invoicing), prices on request, contact by e-mail (and phone if the operator wants one), legal notice and a short
   privacy statement.
@@ -20,7 +21,7 @@ The request named "paymash.com"; the operator confirmed that `paynesh.com` is me
   runs against the files.
 - A short guide for publishing, HTTPS, and the `paynesh.com` to `www.paynesh.com` redirect at Infomaniak.
 
-Out of scope: a full website with several pages, a contact form, a link to the trial registration, more languages, and
+Out of scope: a full website with several pages, a contact form, a link to the trial registration, languages beyond these five, and
 any change to `app/`, `backend/`, `portal/` or the hosted server.
 
 ## Capabilities

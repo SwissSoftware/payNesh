@@ -1,7 +1,7 @@
 #!/bin/sh
 # Checks the static website before it is published and in CI (change add-contact-onepager, design D5).
 # Fails when a page is missing or has the wrong language, runs scripts, loads something from another server,
-# links to a server other than paynesh, when the two languages have different sections, or when a TODO or a
+# links to a server other than paynesh, when a language has other sections than German, or when a TODO or a
 # {{placeholder}} is left.
 #
 # Usage: website/check.sh [public-dir]      (default: the public/ folder next to this script)
@@ -14,15 +14,19 @@ err() {
   fail=1
 }
 
-de=$dir/index.html
-en=$dir/en/index.html
-for page in "$de" "$en"; do
-  [ -f "$page" ] || err "missing page $page"
+# German is the reference at the root; every other language has its own folder.
+languages='de en fr it es'
+page() {
+  if [ "$1" = de ]; then echo "$dir/index.html"; else echo "$dir/$1/index.html"; fi
+}
+for lang in $languages; do
+  [ -f "$(page "$lang")" ] || err "missing page $(page "$lang")"
 done
 [ "$fail" -eq 0 ] || exit 1
 
-grep -Eiq '<html[^>]*[[:space:]]lang="de"' "$de" || err "$de: needs <html lang=\"de\">"
-grep -Eiq '<html[^>]*[[:space:]]lang="en"' "$en" || err "$en: needs <html lang=\"en\">"
+for lang in $languages; do
+  grep -Eiq "<html[^>]*[[:space:]]lang=\"$lang\"" "$(page "$lang")" || err "$(page "$lang"): needs <html lang=\"$lang\">"
+done
 
 # Links may only point to these hosts; everything else must come from the site itself.
 allowed_hosts='paynesh.com www.paynesh.com paynesh.ch'
@@ -57,11 +61,13 @@ IFS=$old_ifs
 sections() {
   grep -Eio '<section[^>]*[[:space:]]id="[^"]*"' "$1" | sed -E 's/.*id="([^"]*)"/\1/' | tr '\n' ' '
 }
-de_sections=$(sections "$de")
-en_sections=$(sections "$en")
-[ -n "$de_sections" ] || err "$de: no <section id=...> found"
-[ "$de_sections" = "$en_sections" ] ||
-  err "sections differ: de [${de_sections% }] en [${en_sections% }]"
+de_sections=$(sections "$(page de)")
+[ -n "$de_sections" ] || err "$(page de): no <section id=...> found"
+for lang in $languages; do
+  other=$(sections "$(page "$lang")")
+  [ "$de_sections" = "$other" ] ||
+    err "sections differ: de [${de_sections% }] $lang [${other% }]"
+done
 
 if [ "$fail" -ne 0 ]; then
   echo "check.sh: website check failed" >&2
