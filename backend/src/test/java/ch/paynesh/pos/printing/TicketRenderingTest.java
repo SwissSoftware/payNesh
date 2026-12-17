@@ -44,7 +44,7 @@ class TicketRenderingTest extends PrintingTestSupport {
 
 		assertThat(jobs(id)).hasSize(2);
 		assertThat(job(id, Station.BAR).content()).isEqualTo("""
-				# BAR 0001
+				N BAR 0001
 				# Table 12
 				# Order %d
 				# anna Display
@@ -53,7 +53,7 @@ class TicketRenderingTest extends PrintingTestSupport {
 				# 2 x Cola
 				# 1 x Beer""".formatted(id, LINE));
 		assertThat(job(id, Station.KITCHEN).content()).isEqualTo("""
-				# KITCHEN 0001
+				N KITCHEN 0001
 				# Table 12
 				# Order %d
 				# anna Display
@@ -89,7 +89,7 @@ class TicketRenderingTest extends PrintingTestSupport {
 		assertThat(storno.printerName()).isEqualTo("Bar");
 		assertThat(storno.ticketNo()).isEqualTo(2);
 		assertThat(storno.content()).isEqualTo("""
-				# BAR 0002
+				N BAR 0002
 				# *** VOID ***
 				# Table 12
 				# Order %d
@@ -112,7 +112,7 @@ class TicketRenderingTest extends PrintingTestSupport {
 		var voidTickets = jobs(id).stream().filter(j -> j.kind() == PrintJob.Kind.STORNO).skip(1).toList();
 		assertThat(voidTickets).hasSize(2);
 		assertThat(voidTickets.get(0).content()).isEqualTo("""
-				# BAR 0003
+				N BAR 0003
 				# *** VOID ***
 				# Table 12
 				# Order %d voided
@@ -122,7 +122,7 @@ class TicketRenderingTest extends PrintingTestSupport {
 				%s
 				# Reason: guests left""".formatted(id, LINE, LINE));
 		assertThat(voidTickets.get(1).printerName()).isEqualTo("Kitchen");
-		assertThat(voidTickets.get(1).content()).startsWith("# KITCHEN 0002\n")
+		assertThat(voidTickets.get(1).content()).startsWith("N KITCHEN 0002\n")
 			.contains("# 1 x Margherita")
 			.doesNotContain("Cola");
 	}
@@ -139,7 +139,7 @@ class TicketRenderingTest extends PrintingTestSupport {
 		assertThat(reprint.kind()).isEqualTo(PrintJob.Kind.REPRINT);
 		assertThat(reprint.reprintOf()).isEqualTo(original.id());
 		assertThat(reprint.content()).isEqualTo("# *** REPRINT ***\n" + original.content());
-		assertThat(original.content()).startsWith("# KITCHEN 0001\n");
+		assertThat(original.content()).startsWith("N KITCHEN 0001\n");
 		assertThat(reprint.ticketNo()).isEqualTo(original.ticketNo()).isEqualTo(1);
 	}
 
@@ -184,7 +184,7 @@ class TicketRenderingTest extends PrintingTestSupport {
 		assertThat(ticket.rows().get(2).text()).isEqualTo("Table 12");
 		assertThat(ticket.rows()).filteredOn(Ticket.Row::isImage).hasSize(1);
 
-		Ticket moved = ticket.relabeled("Bar", 9);
+		Ticket moved = ticket.relabeled("Bar", 9, Printer.PaperWidth.MM80);
 		assertThat(moved.rows().get(0).text()).isEqualTo("BAR 0009");
 		assertThat(moved.rows().subList(1, moved.rows().size()))
 			.isEqualTo(ticket.rows().subList(1, ticket.rows().size()));
@@ -199,7 +199,7 @@ class TicketRenderingTest extends PrintingTestSupport {
 
 		PrintJob storno = jobs(id).getLast();
 		assertThat(storno.kind()).isEqualTo(PrintJob.Kind.STORNO);
-		assertThat(storno.content()).startsWith("# BAR 0002\n@ " + ref + "\n# *** VOID ***\n");
+		assertThat(storno.content()).startsWith("N BAR 0002\n@ " + ref + "\n# *** VOID ***\n");
 	}
 
 	@Test
@@ -262,6 +262,58 @@ class TicketRenderingTest extends PrintingTestSupport {
 		String content = jobs(id).stream().filter(j -> j.printerId() == pass).findFirst().orElseThrow().content();
 		assertThat(content).contains("\n  " + "-".repeat(32) + "\n").doesNotContain("-".repeat(33));
 		assertThat(job(id, Station.KITCHEN).content()).contains(LINE);
+	}
+
+
+	// --- 58 mm paper (change fit-prints-to-58mm-paper)
+
+	private static final Printer KASSE = new Printer(3, "Kasse Terrasse", OFFLINE, "local_printer", true, true, true,
+			Printer.Connection.ESCPOS, 9100, Printer.PaperWidth.MM58, null);
+
+	private static ch.paynesh.pos.order.Order order58() {
+		return new ch.paynesh.pos.order.Order(42, "12", ch.paynesh.pos.order.OrderStatus.SENT, 1, "anna Display",
+				java.time.Instant.parse("2026-10-29T18:30:00Z"), 1, null, null, null, null, null, null);
+	}
+
+	private static ch.paynesh.pos.order.OrderLine line58(String name, String note) {
+		return new ch.paynesh.pos.order.OrderLine(1, 42, 1, name, "Mains", 2500, 2, note,
+				ch.paynesh.pos.order.LineStatus.SENT, null, null, null, 81);
+	}
+
+	private static void assertFits58mm(Ticket ticket) {
+		assertThat(ticket.rows()).allSatisfy(
+				row -> assertThat(row.text().length()).as(row.text()).isLessThanOrEqualTo(row.large() ? 16 : 32));
+	}
+
+	/** Scenario "Long line on 58 mm paper". */
+	@Test
+	void longLineAndNoteWrapOn58mmPaper() {
+		Ticket ticket = renderer.order(order58(), List.of(line58("Cordon bleu mit Pommes frites", "ohne Zitrone bitte")),
+				null, Printer.PaperWidth.MM58, Language.DE);
+
+		assertFits58mm(ticket);
+		List<String> large = ticket.rows().stream().filter(Ticket.Row::large).map(Ticket.Row::text).toList();
+		assertThat(large).containsSubsequence("2 x Cordon bleu", "mit Pommes", "frites", "  > ohne Zitrone", "bitte");
+		String words = String.join(" ", large);
+		for (String word : "2 x Cordon bleu mit Pommes frites ohne Zitrone bitte".split(" ")) {
+			assertThat(words).contains(word);
+		}
+	}
+
+	@Test
+	void orderStornoAndTestPrintFit58mmPaperWithTheirNumber() {
+		var lines = List.of(line58("Cordon bleu mit Pommes frites", "ohne Zitrone bitte"));
+		List<Ticket> tickets = List.of(
+				renderer.order(order58(), lines, null, Printer.PaperWidth.MM58, Language.DE),
+				renderer.storno(order58(), lines, "Gast hat es sich anders überlegt", true, null,
+						Printer.PaperWidth.MM58, Language.DE),
+				renderer.testTicket(KASSE, List.of(new PrinterRepository.CategoryRef(1, "Hauptgerichte"),
+						new PrinterRepository.CategoryRef(2, "Getränke")), null, Language.DE));
+		for (Ticket ticket : tickets) {
+			Ticket numbered = ticket.numbered(KASSE.name(), 142, Printer.PaperWidth.MM58);
+			assertFits58mm(numbered);
+			assertThat(numbered.rows()).extracting(Ticket.Row::text).startsWith("KASSE TERRASSE", "0142");
+		}
 	}
 
 }

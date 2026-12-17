@@ -51,7 +51,7 @@ class InvoiceLanguageTest extends InvoiceTestSupport {
 		assertThat(pdfText(invoice, "Facture-2026-0001.pdf")).contains("Facture 2026-0001", "Quantité",
 				"Désignation", "Merci de votre visite.");
 		assertThat(receipts(invoice)).singleElement()
-			.satisfies(r -> assertThat(r.content()).contains("# Facture 2026-0001", "  Date ", "Merci beaucoup!"));
+			.satisfies(r -> assertThat(r.content()).contains("# Facture n° 2026-0001", "  Date ", "Merci beaucoup!"));
 	}
 
 	@Test
@@ -99,7 +99,7 @@ class InvoiceLanguageTest extends InvoiceTestSupport {
 
 		List<PrintJob> receipts = receipts(invoice);
 		assertThat(receipts).hasSize(2);
-		assertThat(receipts.getLast().content()).contains("# *** COPIA ***", "# Fattura 2026-0001", "Grazie mille!")
+		assertThat(receipts.getLast().content()).contains("# *** COPIA ***", "# Fattura n. 2026-0001", "Grazie mille!")
 			.doesNotContain("COPY", "Invoice");
 	}
 
@@ -113,7 +113,7 @@ class InvoiceLanguageTest extends InvoiceTestSupport {
 
 		as(staff, post("/invoices/" + invoice + "/receipt")).andExpect(status().isCreated());
 
-		assertThat(receipts(invoice).getLast().content()).contains("# *** KOPIE ***", "# Rechnung 2026-0001");
+		assertThat(receipts(invoice).getLast().content()).contains("# *** KOPIE ***", "# Rechnungs-Nr. 2026-0001");
 	}
 
 	/** The receipt was printed, so a copy may be printed. */

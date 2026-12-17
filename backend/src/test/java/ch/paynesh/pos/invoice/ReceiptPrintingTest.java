@@ -51,7 +51,7 @@ class ReceiptPrintingTest extends InvoiceTestSupport {
 		runFor(Duration.ofMinutes(2));
 
 		assertThat(counter.printedTickets()).singleElement().satisfies(r -> {
-			assertThat(r).contains("Rechnung 2026-0001").contains("Laura Meier").contains("120.00");
+			assertThat(r).contains("Rechnungs-Nr. 2026-0001").contains("Laura Meier").contains("120.00");
 		});
 		as(staff, get("/invoices/" + invoice)).andExpect(jsonPath("$.receipt.status").value("printed"))
 			.andExpect(jsonPath("$.receipt.label").value("COUNTER 0001"));
@@ -205,9 +205,9 @@ class ReceiptPrintingTest extends InvoiceTestSupport {
 		runFor(Duration.ofMinutes(1));
 
 		assertThat(counter.printedTickets()).hasSize(3);
-		assertThat(counter.printedTickets().get(1)).contains("Rechnung 2026-0002").doesNotContain("<image");
+		assertThat(counter.printedTickets().get(1)).contains("Rechnungs-Nr. 2026-0002").doesNotContain("<image");
 		assertThat(counter.printedTickets().get(2)).contains("*** KOPIE ***")
-			.contains("Rechnung 2026-0001")
+			.contains("Rechnungs-Nr. 2026-0001")
 			.contains("<image ");
 		assertThat(withoutLogo).isNotEqualTo(withLogo);
 	}

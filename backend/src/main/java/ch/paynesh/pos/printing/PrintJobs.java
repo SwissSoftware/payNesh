@@ -222,7 +222,7 @@ public class PrintJobs implements TicketPrinting {
 					NO_ACTIVE_PRINTER, clock.instant());
 		}
 		int no = keepNo != null ? keepNo : printers.nextTicketNo(printer.id());
-		Ticket content = keepNo != null ? ticket : ticket.numbered(printer.name(), no);
+		Ticket content = keepNo != null ? ticket : ticket.numbered(printer.name(), no, printer.paperWidth());
 		return jobs.insertPending(orderId, invoiceId, printer.id(), kind, content.encode(), reprintOf, no, lineCount,
 				clock.instant());
 	}

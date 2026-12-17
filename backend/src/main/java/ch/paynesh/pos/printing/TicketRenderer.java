@@ -53,7 +53,7 @@ public class TicketRenderer {
 		t.large(order.sentByName());
 		t.large(format(order.sentAt()));
 		t.separator();
-		lines(t.builder(), lines);
+		lines(t, lines);
 		return t.build();
 	}
 
@@ -69,7 +69,7 @@ public class TicketRenderer {
 		t.large(texts.get(language, orderVoided ? "ticket.orderVoided" : "ticket.order", String.valueOf(order.id())));
 		t.large(format(clock.instant()));
 		t.separator();
-		lines(t.builder(), lines);
+		lines(t, lines);
 		t.separator();
 		t.large(texts.get(language, "ticket.reason", reason));
 		return t.build();
@@ -110,7 +110,8 @@ public class TicketRenderer {
 		return logoRef == null ? t : t.image(logoRef);
 	}
 
-	private static void lines(Ticket.Builder t, List<OrderLine> lines) {
+	/** Item lines and notes, wrapped like the label rows (change fit-prints-to-58mm-paper, design D6). */
+	private static void lines(Labels t, List<OrderLine> lines) {
 		for (OrderLine line : lines) {
 			t.large(line.qty() + " x " + line.name());
 			if (line.note() != null) {

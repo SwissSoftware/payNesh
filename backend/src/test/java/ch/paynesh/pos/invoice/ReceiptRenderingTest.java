@@ -36,7 +36,7 @@ class ReceiptRenderingTest {
 				  3000 Bern
 				  Tel. 031 123 45 67
 				  ------------------------------------------------
-				# Rechnung 2026-0042
+				# Rechnungs-Nr. 2026-0042
 				  Datum 13.11.2026
 				  Kunde Nr. 42
 				  Laura Meier
@@ -72,7 +72,7 @@ class ReceiptRenderingTest {
 				null, false, null, withCustomer.totalRappen(), withCustomer.status(), null, null, null,
 				withCustomer.lines(), withCustomer.vat(), withCustomer.payments(), withCustomer.language());
 		String text = render(without, false).encode();
-		assertThat(text).contains("# Kosmetik Aurora", "# Rechnung 2026-0042", "Datum 13.11.2026", "1 x Facial",
+		assertThat(text).contains("# Kosmetik Aurora", "# Rechnungs-Nr. 2026-0042", "Datum 13.11.2026", "1 x Facial",
 				"# Total CHF         170.00")
 			.doesNotContain("Kunde Nr.", "Laura Meier", "Bahnhofstrasse 5");
 		assertThat(text.lines().count()).isEqualTo(render(withCustomer, false).encode().lines().count() - 4);
@@ -139,22 +139,89 @@ class ReceiptRenderingTest {
 				i.cancelledAt(), i.cancelledByName(), i.cancelReason(), i.lines(), i.vat(), i.payments(), i.language());
 	}
 
-	@Test
-	void longNamesAreShortenedToKeepTheAmount() {
-		assertThat(ReceiptRenderer.columns("1 x " + "Very long treatment name ".repeat(3), "120.00"))
-			.hasSize(48)
-			.endsWith(". 120.00");
+	// --- receipt rows fit the paper (change fit-prints-to-58mm-paper)
+
+	private String render58(Invoice invoice) {
+		return renderer.render(invoice, false, Printer.PaperWidth.MM58, "CHF").encode();
 	}
 
-	/** Change add-escpos-printers, spec ticket-printing "ESC/POS ticket content", scenario "58 mm paper". */
+	/** Scenario "Invoice number on 58 mm paper". */
+	@Test
+	void invoiceNumberOn58mmPaperGetsItsOwnRow() {
+		assertThat(render58(variant(invoice(false, Invoice.Status.OPEN), "2026-0001", null, null)))
+			.contains("\n# Rechnungs-Nr.\n# 2026-0001\n");
+	}
+
+	/** Scenario "Invoice number on 80 mm paper". */
+	@Test
+	void invoiceNumberOn80mmPaperStaysOnOneRow() {
+		assertThat(render(variant(invoice(false, Invoice.Status.OPEN), "2026-0001", null, null), false).encode())
+			.contains("\n# Rechnungs-Nr. 2026-0001\n");
+	}
+
+	/** Scenario "Long item name is not shortened". */
+	@Test
+	void longItemNameIsNotShortened() {
+		var line = new Invoice.Line(1, "Gesichtsbehandlung Deluxe mit Massage", "Face", 1, 12000, 81, 12000, null);
+		String text = render58(variant(invoice(false, Invoice.Status.OPEN), null, List.of(line), null));
+		assertThat(text).contains("""
+				  1 x Gesichtsbehandlung    120.00
+				      Deluxe mit Massage
+				""").doesNotContain(".  ");
+		assertThat(ReceiptRenderer.amountRows("1 x " + "Very long treatment name ".repeat(3).trim(), "120.00", 48))
+			.containsExactly("1 x Very long treatment name Very long    120.00", "    treatment name Very long treatment name");
+	}
+
+	/** Scenario "Four-digit total on 58 mm paper". */
+	@Test
+	void fourDigitTotalOn58mmPaperPutsTheAmountOnItsOwnRow() {
+		String text = render58(variant(invoice(false, Invoice.Status.OPEN), null, null, 123450L));
+		assertThat(text).contains("\n# Total CHF\n#          1234.50\n");
+		assertThat(render(variant(invoice(false, Invoice.Status.OPEN), null, null, 123450L), false).encode())
+			.contains("\n# Total CHF        1234.50\n");
+	}
+
+	@Test
+	void italianVatTableFits58mmPaper() {
+		Invoice italian = variant(invoice(true, Invoice.Status.OPEN), null, null, null);
+		italian = new Invoice(italian.id(), italian.number(), italian.orderId(), italian.customerId(),
+				italian.invoiceDate(), italian.issuedAt(), italian.issuedByName(), italian.business(), italian.customer(),
+				true, italian.vatUid(), italian.totalRappen(), italian.status(), null, null, null, italian.lines(),
+				italian.vat(), italian.payments(), Language.IT);
+		String text = render58(italian);
+		assertThat(text).contains("  Aliquota   Netto     IVA   Lordo\n  8.1%      157.26   12.74  170.00\n");
+		assertThat(Ticket.decode(text).rows()).allSatisfy(
+				row -> assertThat(row.text().length()).as(row.text()).isLessThanOrEqualTo(row.large() ? 16 : 32));
+	}
+
+	/**
+	 * Change add-escpos-printers, spec ticket-printing "ESC/POS ticket content", scenario "58 mm paper", in every
+	 * language, as copy and cancelled, with the number label of a printer with a long name.
+	 */
 	@Test
 	void receiptOn58mmPaperKeepsRowsWithin32CharactersAndPricesRightAligned() {
-		Invoice invoice = withLongAddress(invoice(true, Invoice.Status.OPEN));
-		List<Ticket.Row> rows = renderer.render(invoice, false, Printer.PaperWidth.MM58, "CHF").rows();
-
-		for (Ticket.Row row : rows) {
-			assertThat(row.text().length()).as(row.text()).isLessThanOrEqualTo(row.large() ? 16 : 32);
+		for (Language language : Language.values()) {
+			for (Invoice.Status status : List.of(Invoice.Status.OPEN, Invoice.Status.CANCELLED)) {
+				for (boolean copy : List.of(false, true)) {
+					Invoice i = withLongAddress(invoice(true, status));
+					i = new Invoice(i.id(), "2026-0001", i.orderId(), i.customerId(), i.invoiceDate(), i.issuedAt(),
+							i.issuedByName(), i.business(), i.customer(), i.vatEnabled(), i.vatUid(), i.totalRappen(),
+							i.status(), i.cancelledAt(), i.cancelledByName(), i.cancelReason(), i.lines(), i.vat(),
+							i.payments(), language);
+					List<Ticket.Row> rows = renderer.render(i, copy, Printer.PaperWidth.MM58, "CHF")
+						.numbered("Kasse Terrasse", 142, Printer.PaperWidth.MM58)
+						.rows();
+					String what = language + " " + status + (copy ? " copy" : "");
+					assertThat(rows).as(what)
+						.allSatisfy(row -> assertThat(row.text().length()).as(what + ": " + row.text())
+							.isLessThanOrEqualTo(row.large() ? 16 : 32));
+					assertThat(rows).as(what).extracting(Ticket.Row::text)
+						.startsWith("KASSE TERRASSE", "0142")
+						.anySatisfy(text -> assertThat(text).contains("2026-0001"));
+				}
+			}
 		}
+		Invoice invoice = withLongAddress(invoice(true, Invoice.Status.OPEN));
 		String text = renderer.render(invoice, false, Printer.PaperWidth.MM58, "CHF").encode();
 		assertThat(text).contains("""
 				  --------------------------------
@@ -195,6 +262,14 @@ class ReceiptRenderingTest {
 				"Anna", BUSINESS, LAURA, vat, vat ? "CHE-116.281.710 MWST" : null, 17000, status,
 				cancelled ? Instant.parse("2026-11-13T23:30:00Z") : null, cancelled ? "Boss" : null,
 				cancelled ? "wrong service" : null, lines, vatRows, List.of(), Language.DE);
+	}
+
+	/** {@code invoice} with another number, lines, or total; null keeps the value. */
+	private static Invoice variant(Invoice i, String number, List<Invoice.Line> lines, Long totalRappen) {
+		return new Invoice(i.id(), number != null ? number : i.number(), i.orderId(), i.customerId(), i.invoiceDate(),
+				i.issuedAt(), i.issuedByName(), i.business(), i.customer(), i.vatEnabled(), i.vatUid(),
+				totalRappen != null ? totalRappen : i.totalRappen(), i.status(), i.cancelledAt(), i.cancelledByName(),
+				i.cancelReason(), lines != null ? lines : i.lines(), i.vat(), i.payments(), i.language());
 	}
 
 }

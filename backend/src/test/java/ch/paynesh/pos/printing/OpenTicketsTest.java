@@ -165,7 +165,7 @@ class OpenTicketsTest extends PrintingTestSupport {
 		long second = sendOrder(waiter, "2", line(pizza, 2));
 		long kitchen = printerAt("Kitchen", kitchenFake.address(), true);
 		lastTicketNo(kitchen, 16);
-		assertThat(jobs(first).get(0).content()).startsWith("# KITCHEN OLD 0003");
+		assertThat(jobs(first).get(0).content()).startsWith("N KITCHEN OLD 0003");
 
 		deleteWith(old, "openTickets=redirect&target=" + kitchen).andExpect(status().isNoContent());
 		worker.deliverDue();
@@ -182,6 +182,24 @@ class OpenTicketsTest extends PrintingTestSupport {
 			assertThat(j.ticketNo()).isEqualTo(18);
 			assertThat(j.status()).isEqualTo(PrintJob.Status.PRINTED);
 		});
+	}
+
+	/** Change fit-prints-to-58mm-paper, scenario "Moved ticket gets a new split label". */
+	@Test
+	void redirectFromA58mmPrinterReplacesTheWholeSplitLabel() throws Exception {
+		long old = printerAt("Kasse Terrasse", OFFLINE, true, "Beer");
+		jdbc.sql("UPDATE printer SET paper_width = 58 WHERE id = ?").param(old).update();
+		lastTicketNo(old, 141);
+		long id = sendOrder(waiter, "12", line(beer, 1));
+		assertThat(jobs(id).get(0).content()).startsWith("N KASSE TERRASSE\nN 0142\n# Table 12\n");
+		long bar = printerAt("Bar", OFFLINE, true);
+		lastTicketNo(bar, 8);
+
+		deactivate(old, "{\"action\":\"redirect\",\"target\":" + bar + "}").andExpect(status().isOk());
+
+		String content = jobs(id).get(0).content();
+		assertThat(content).startsWith("N BAR 0009\n# Table 12\n").doesNotContain("KASSE", "0142");
+		assertThat(Ticket.decode(content).rows()).filteredOn(Ticket.Row::label).hasSize(1);
 	}
 
 	@Test
@@ -331,7 +349,7 @@ class OpenTicketsTest extends PrintingTestSupport {
 		long bar = printerAt("Bar", barFake.address(), true);
 
 		deleteWith(old, "openTickets=redirect&target=" + bar).andExpect(status().isNoContent());
-		assertThat(jobs(id).get(0).content()).startsWith("# BAR 0001\n@ " + ref + "\n# Table 12\n");
+		assertThat(jobs(id).get(0).content()).startsWith("N BAR 0001\n@ " + ref + "\n# Table 12\n");
 		worker.deliverDue();
 
 		assertThat(barFake.printedTickets()).singleElement()
@@ -347,7 +365,7 @@ class OpenTicketsTest extends PrintingTestSupport {
 		long bar = printerAt("Bar", OFFLINE, true);
 
 		deleteWith(old, "openTickets=redirect&target=" + bar).andExpect(status().isNoContent());
-		assertThat(jobs(id).get(0).content()).startsWith("# BAR 0001\n# Table 12\n").doesNotContain("\n@ ");
+		assertThat(jobs(id).get(0).content()).startsWith("N BAR 0001\n# Table 12\n").doesNotContain("\n@ ");
 	}
 
 	private void cancel(long orderId, long lineId) throws Exception {

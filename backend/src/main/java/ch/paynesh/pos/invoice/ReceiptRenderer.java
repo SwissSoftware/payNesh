@@ -2,6 +2,8 @@ package ch.paynesh.pos.invoice;
 
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -20,9 +22,6 @@ import ch.paynesh.pos.settings.Language;
  */
 @Component
 public class ReceiptRenderer {
-
-	/** Characters per line at normal size on 80 mm paper. */
-	static final int WIDTH = Printer.PaperWidth.MM80.columns();
 
 	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
@@ -68,7 +67,8 @@ public class ReceiptRenderer {
 			t.normal(b.website());
 		}
 		t.separator();
-		t.large(texts.get(lang, "invoice.title", invoice.number()));
+		number(t, texts.get(lang, "invoice.receiptNumber", invoice.number()),
+				texts.get(lang, "invoice.receiptNumber", "").trim(), invoice.number(), width / 2);
 		t.normal(texts.get(lang, "invoice.date", DATE.format(invoice.invoiceDate())));
 		// No recipient block for an invoice without customer (change invoices-without-customer, design D3).
 		Invoice.CustomerCopy c = invoice.customer();
@@ -85,7 +85,7 @@ public class ReceiptRenderer {
 		}
 		t.separator();
 		for (Invoice.Line l : invoice.lines()) {
-			t.normal(columns(l.qty() + " x " + l.name(), Money.format(l.amountRappen()), width));
+			amountRows(l.qty() + " x " + l.name(), Money.format(l.amountRappen()), width).forEach(t::normal);
 			if (l.qty() > 1) {
 				t.normal("    " + texts.get(lang, "invoice.unitPrice", Money.format(l.unitPriceRappen())));
 			}
@@ -94,15 +94,17 @@ public class ReceiptRenderer {
 			}
 		}
 		t.separator();
-		t.large(columns(texts.get(lang, "invoice.total", currency), Money.format(invoice.totalRappen()), width / 2));
+		total(t, texts.get(lang, "invoice.total", currency), Money.format(invoice.totalRappen()), width / 2);
 		if (invoice.vatEnabled()) {
 			t.normal("");
 			t.normal(texts.get(lang, "invoice.vatNumber", invoice.vatUid()));
-			t.normal(table(texts.get(lang, "invoice.vat.rate"), texts.get(lang, "invoice.vat.net"),
-					texts.get(lang, "invoice.vat.vat"), texts.get(lang, "invoice.vat.gross"), width));
+			String rateHeader = texts.get(lang, "invoice.vat.rate");
+			int rateWidth = width >= 48 ? 9 : Math.max(5, rateHeader.length());
+			t.normal(table(rateHeader, texts.get(lang, "invoice.vat.net"), texts.get(lang, "invoice.vat.vat"),
+					texts.get(lang, "invoice.vat.gross"), rateWidth, width));
 			for (Vat.Row v : invoice.vat()) {
 				t.normal(table(VatRates.format(v.ratePermille()) + "%", Money.format(v.netRappen()),
-						Money.format(v.vatRappen()), Money.format(v.grossRappen()), width));
+						Money.format(v.vatRappen()), Money.format(v.grossRappen()), rateWidth, width));
 			}
 		}
 		if (invoice.status() == Invoice.Status.CANCELLED) {
@@ -122,26 +124,69 @@ public class ReceiptRenderer {
 		return t.build();
 	}
 
-	/** {@code left} and {@code right} on one line, {@code left} shortened if needed. */
-	static String columns(String left, String right) {
-		return columns(left, right, WIDTH);
+	/** Indent of the rows that continue a receipt line, the same as the unit price and note rows. */
+	private static final String INDENT = "    ";
+
+	/** {@code left} and {@code right} on one line of {@code width}, {@code right} right-aligned. */
+	private static String columns(String left, String right, int width) {
+		return left + " ".repeat(Math.max(1, width - left.length() - right.length())) + right;
 	}
 
-	static String columns(String left, String right, int width) {
-		int room = width - right.length() - 1;
-		String l = left.length() > room ? left.substring(0, Math.max(0, room - 1)) + "." : left;
-		return l + " ".repeat(width - l.length() - right.length()) + right;
+	/**
+	 * The rows of a receipt line: {@code left} and the right-aligned {@code right} on one row if they fit; otherwise the
+	 * part of {@code left} that fits beside {@code right}, cut at a space, and the rest on indented rows below, so no
+	 * text is lost (change fit-prints-to-58mm-paper, design D4).
+	 */
+	static List<String> amountRows(String left, String right, int width) {
+		int room = Math.max(1, width - right.length() - 1);
+		if (left.length() <= room) {
+			return List.of(columns(left, right, width));
+		}
+		int cut = left.lastIndexOf(' ', room);
+		String first = cut > 0 ? left.substring(0, cut) : left.substring(0, room);
+		String rest = (cut > 0 ? left.substring(cut + 1) : left.substring(room)).strip();
+		List<String> rows = new ArrayList<>();
+		rows.add(columns(first, right, width));
+		wrap(rest, width - INDENT.length()).forEach(r -> rows.add(INDENT + r));
+		return rows;
 	}
 
-	/** Rate, net, VAT, and gross in columns of 9/13/13/13 characters (80 mm) or 5/9/9/9 (58 mm). */
-	private static String table(String rate, String net, String vat, String gross, int width) {
-		int first = width >= 48 ? 9 : 5;
+	/**
+	 * The invoice number: {@code full} on one large row if it fits; otherwise the wrapped {@code label}, then the
+	 * {@code number} on its own row, so the number is never split (design D3).
+	 */
+	private static void number(Rows t, String full, String label, String number, int width) {
+		if (full.length() <= width) {
+			t.large(full);
+		}
+		else {
+			t.large(label);
+			t.large(number);
+		}
+	}
+
+	/** The total on one large row if it fits; otherwise the label, then the amount right-aligned below (design D4). */
+	private static void total(Rows t, String label, String amount, int width) {
+		if (label.length() + 1 + amount.length() <= width) {
+			t.large(columns(label, amount, width));
+		}
+		else {
+			t.large(label);
+			t.large(pad(amount, width, true));
+		}
+	}
+
+	/**
+	 * Rate, net, VAT, and gross in columns of 9/13/13/13 characters (80 mm), or on 58 mm a rate column as wide as its
+	 * header (at least 5) and the rest shared by the other three (design D5).
+	 */
+	private static String table(String rate, String net, String vat, String gross, int first, int width) {
 		int other = (width - first) / 3;
 		return pad(rate, first, false) + pad(net, other, true) + pad(vat, other, true) + pad(gross, other, true);
 	}
 
 	/** Splits {@code text} into rows of at most {@code width} characters, at spaces where possible. */
-	static java.util.List<String> wrap(String text, int width) {
+	static List<String> wrap(String text, int width) {
 		return Ticket.wrap(text, width);
 	}
 

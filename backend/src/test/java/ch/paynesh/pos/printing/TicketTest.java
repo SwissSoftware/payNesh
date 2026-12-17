@@ -1,5 +1,7 @@
 package ch.paynesh.pos.printing;
 
+import static ch.paynesh.pos.printing.Printer.PaperWidth.MM58;
+import static ch.paynesh.pos.printing.Printer.PaperWidth.MM80;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
@@ -35,11 +37,74 @@ class TicketTest {
 	@Test
 	void numberedReprintAndRelabelKeepTheLogoBelowTheNumber() {
 		Ticket content = Ticket.builder().image(LOGO).large("Table 1").build();
-		Ticket numbered = content.numbered("Bar", 142);
-		assertThat(numbered.encode()).isEqualTo("# BAR 0142\n@ " + LOGO + "\n# Table 1");
-		assertThat(numbered.relabeled("Kitchen", 7).encode()).isEqualTo("# KITCHEN 0007\n@ " + LOGO + "\n# Table 1");
+		Ticket numbered = content.numbered("Bar", 142, MM80);
+		assertThat(numbered.encode()).isEqualTo("N BAR 0142\n@ " + LOGO + "\n# Table 1");
+		assertThat(numbered.relabeled("Kitchen", 7, MM80).encode())
+			.isEqualTo("N KITCHEN 0007\n@ " + LOGO + "\n# Table 1");
 		assertThat(Ticket.decode(numbered.encode()).asReprint("*** REPRINT ***").encode())
-			.isEqualTo("# *** REPRINT ***\n# BAR 0142\n@ " + LOGO + "\n# Table 1");
+			.isEqualTo("# *** REPRINT ***\nN BAR 0142\n@ " + LOGO + "\n# Table 1");
+	}
+
+	// --- label on narrow paper (change fit-prints-to-58mm-paper)
+
+	private static final Ticket CONTENT = Ticket.builder(MM58).large("Table 1").normal("1 x Beer").build();
+
+	@Test
+	void labelRowsRoundTripAsLargeRows() {
+		Ticket numbered = CONTENT.numbered("Kasse Terrasse", 142, MM58);
+		String content = numbered.encode();
+		assertThat(content).isEqualTo("N KASSE TERRASSE\nN 0142\n# Table 1\n  1 x Beer");
+		Ticket decoded = Ticket.decode(content);
+		assertThat(decoded).isEqualTo(numbered);
+		assertThat(decoded.rows().get(0).large()).isTrue();
+		assertThat(decoded.rows().get(0).label()).isTrue();
+		assertThat(decoded.rows().get(2).label()).isFalse();
+		assertThat(decoded.encode()).isEqualTo(content);
+		assertThat(Ticket.decode("# KITCHEN 0001\n  x").rows()).noneMatch(Ticket.Row::label);
+	}
+
+	/** Scenario "Short label stays on one row". */
+	@Test
+	void shortLabelStaysOnOneRow() {
+		assertThat(CONTENT.numbered("Bar", 142, MM58).encode()).startsWith("N BAR 0142\n# Table 1");
+	}
+
+	/** Scenario "Long printer name on 58 mm paper". */
+	@Test
+	void longPrinterNameOn58mmPaperGetsItsOwnRows() {
+		assertThat(CONTENT.numbered("Kasse Terrasse", 142, MM58).rows()).extracting(Ticket.Row::text)
+			.startsWith("KASSE TERRASSE", "0142", "Table 1");
+		assertThat(CONTENT.numbered("Kasse Theke Erdgeschoss Nord", 142, MM58).rows()).extracting(Ticket.Row::text)
+			.startsWith("KASSE THEKE", "ERDGESCHOSS NORD", "0142", "Table 1")
+			.allSatisfy(text -> assertThat(text.length()).isLessThanOrEqualTo(16));
+	}
+
+	/** Scenario "Long printer name on 80 mm paper". */
+	@Test
+	void longPrinterNameOn80mmPaperStaysOnOneRow() {
+		assertThat(CONTENT.numbered("Kasse Terrasse", 142, MM80).encode()).startsWith("N KASSE TERRASSE 0142\n# Table 1");
+	}
+
+	/** Scenario "Moved ticket gets a new split label". */
+	@Test
+	void movedTicketReplacesAllLabelRows() {
+		Ticket numbered = Ticket.decode(CONTENT.numbered("Kasse Terrasse", 142, MM58).encode());
+		assertThat(numbered.relabeled("Bar", 9, MM58).encode()).isEqualTo("N BAR 0009\n# Table 1\n  1 x Beer");
+	}
+
+	/** Scenario "Ticket stored before the change is moved". */
+	@Test
+	void ticketStoredBeforeTheChangeReplacesRowZero() {
+		Ticket old = Ticket.decode("# KITCHEN 0007\n# Table 1\n  1 x Beer");
+		assertThat(old.relabeled("Kasse Terrasse", 3, MM58).encode())
+			.isEqualTo("N KASSE TERRASSE\nN 0003\n# Table 1\n  1 x Beer");
+	}
+
+	@Test
+	void reprintKeepsTheSplitLabelBelowTheBanner() {
+		Ticket numbered = Ticket.decode(CONTENT.numbered("Kasse Terrasse", 142, MM58).encode());
+		assertThat(numbered.asReprint("*** NACHDRUCK ***").encode())
+			.isEqualTo("# *** NACHDRUCK ***\nN KASSE TERRASSE\nN 0142\n# Table 1\n  1 x Beer");
 	}
 
 }

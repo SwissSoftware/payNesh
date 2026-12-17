@@ -41,7 +41,7 @@ class TicketNumberTest extends PrintingTestSupport {
 
 		assertThat(List.of(first, second, third)).extracting(o -> job(o, Station.BAR).ticketNo())
 			.containsExactly(1, 2, 3);
-		assertThat(job(third, Station.BAR).content()).startsWith("# BAR 0003\n");
+		assertThat(job(third, Station.BAR).content()).startsWith("N BAR 0003\n");
 		long food = sendOrder(waiter, "4", line(pizza, 1));
 		assertThat(job(food, Station.KITCHEN).ticketNo()).isEqualTo(1);
 	}
@@ -58,7 +58,7 @@ class TicketNumberTest extends PrintingTestSupport {
 
 		PrintJob reprint = jobs(id).getLast();
 		assertThat(reprint.ticketNo()).isEqualTo(1);
-		assertThat(reprint.content()).startsWith("# KITCHEN 0001\n# *** REPRINT ***\n");
+		assertThat(reprint.content()).startsWith("N KITCHEN 0001\n# *** REPRINT ***\n");
 	}
 
 	@Test

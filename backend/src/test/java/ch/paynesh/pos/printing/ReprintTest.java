@@ -71,7 +71,7 @@ class ReprintTest extends PrintingTestSupport {
 
 		reprint(id, reprinted).andExpect(status().isCreated());
 
-		assertThat(jobs(id).getLast().content()).startsWith("# *** REPRINT ***\n# KITCHEN 0001\n# Table 12");
+		assertThat(jobs(id).getLast().content()).startsWith("# *** REPRINT ***\nN KITCHEN 0001\n# Table 12");
 	}
 
 	@Test
@@ -161,7 +161,7 @@ class ReprintTest extends PrintingTestSupport {
 
 		logoOnTickets(false);
 		reprint(id, job(id, Station.KITCHEN).id()).andExpect(status().isCreated());
-		assertThat(jobs(id).getLast().content()).startsWith("# *** REPRINT ***\n# KITCHEN 0001\n@ " + ref + "\n");
+		assertThat(jobs(id).getLast().content()).startsWith("# *** REPRINT ***\nN KITCHEN 0001\n@ " + ref + "\n");
 		worker.deliverDue();
 
 		assertThat(kitchen.printedTickets()).hasSize(2)

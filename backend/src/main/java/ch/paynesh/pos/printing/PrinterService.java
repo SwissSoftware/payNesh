@@ -280,7 +280,7 @@ public class PrinterService {
 			Integer no = job.ticketNo();
 			if (job.reprintOf() == null) {
 				no = printers.nextTicketNo(to.id());
-				content = Ticket.decode(content).relabeled(to.name(), no).encode();
+				content = Ticket.decode(content).relabeled(to.name(), no, to.paperWidth()).encode();
 			}
 			if (jobs.redirectPending(job.id(), from.id(), to.id(), content, no) && job.orderId() != null) {
 				orders.add(job.orderId());
