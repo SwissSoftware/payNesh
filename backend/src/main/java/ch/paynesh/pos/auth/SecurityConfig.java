@@ -28,6 +28,8 @@ import ch.paynesh.pos.common.Problems;
 import ch.paynesh.pos.common.Texts;
 import ch.paynesh.pos.printing.BridgeAuthenticationFilter;
 import ch.paynesh.pos.printing.BridgeTokens;
+import ch.paynesh.pos.tenant.Tenant;
+import ch.paynesh.pos.tenant.Tenants;
 
 /**
  * Central permission matrix (spec staff-access, "Role-based permissions"). Admins inherit every waiter permission
@@ -80,16 +82,35 @@ public class SecurityConfig {
 		return RoleHierarchyImpl.fromHierarchy("ROLE_ADMIN > ROLE_WAITER");
 	}
 
+	/**
+	 * Browser origins allowed to call the API: {@code pos.cors-allowed-origins}; in a shared backend only the
+	 * subdomain of the request's business, {@code https://<code>.<pos.cloud-domain>} (change
+	 * shared-backend-for-hosted-businesses, design D6).
+	 */
 	@Bean
-	CorsConfigurationSource corsConfigurationSource(@Value("${pos.cors-allowed-origins}") List<String> origins) {
+	CorsConfigurationSource corsConfigurationSource(@Value("${pos.cors-allowed-origins}") List<String> origins,
+			@Value("${pos.cloud-domain:}") String cloudDomain, Tenants tenants) {
+		if (!tenants.isShared()) {
+			var source = new UrlBasedCorsConfigurationSource();
+			source.registerCorsConfiguration("/**", cors(origins));
+			return source;
+		}
+		if (cloudDomain.isBlank()) {
+			throw new IllegalStateException("pos.tenancy=shared needs pos.cloud-domain (POS_CLOUD_DOMAIN)");
+		}
+		return request -> {
+			Tenant tenant = tenants.currentOrNull();
+			return tenant == null ? null : cors(List.of("https://" + tenant.code() + "." + cloudDomain));
+		};
+	}
+
+	private static CorsConfiguration cors(List<String> origins) {
 		var config = new CorsConfiguration();
 		config.setAllowedOrigins(origins);
 		config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE"));
 		config.setAllowedHeaders(List.of("*"));
 		config.setExposedHeaders(List.of("ETag", "Content-Disposition", IdempotencyFilter.REPLAYED_HEADER));
-		var source = new UrlBasedCorsConfigurationSource();
-		source.registerCorsConfiguration("/**", config);
-		return source;
+		return config;
 	}
 
 }

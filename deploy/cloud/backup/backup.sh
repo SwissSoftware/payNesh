@@ -8,12 +8,23 @@
 # Per business: /backups/<code>/paynesh-<code>-<stamp>.dump (pg_dump custom format) and
 # paynesh-<code>-<stamp>-images.tar.gz, copied to $POS_BACKUP_REMOTE/<code>/ when set. Files older than
 # $POS_BACKUP_KEEP_DAYS days are deleted locally and remotely. A failing business is reported and the others go on.
+# The images of a business in the shared backend are in /images-shared/<code>, the others in /images/<code>; the
+# archive is the same, so a backup restores into either kind (change shared-backend-for-hosted-businesses, design D8).
 set -eu
 
 keep=${POS_BACKUP_KEEP_DAYS:-14}
 
 role_of() {
 	echo "pos_$(echo "$1" | tr '-' '_')"
+}
+
+# Image directory of a business, by the backend kind in its registry file.
+images_of() {
+	if grep -q '^POS_BACKEND=shared' "/tenants/$1.env" 2>/dev/null; then
+		echo "/images-shared/$1"
+	else
+		echo "/images/$1"
+	fi
 }
 
 codes() {
@@ -33,8 +44,9 @@ backup_one() {
 	mkdir -p "$dir"
 	# Temporary names first, so a half-written file never looks like a backup.
 	pg_dump --format=custom --dbname="$(role_of "$code")" --file="$dir/.$name.dump.tmp" || return 1
-	if [ -d "/images/$code" ]; then
-		tar -czf "$dir/.$name-images.tar.gz.tmp" -C "/images/$code" . || return 1
+	images=$(images_of "$code")
+	if [ -d "$images" ]; then
+		tar -czf "$dir/.$name-images.tar.gz.tmp" -C "$images" . || return 1
 	else
 		tar -czf "$dir/.$name-images.tar.gz.tmp" -T /dev/null || return 1
 	fi

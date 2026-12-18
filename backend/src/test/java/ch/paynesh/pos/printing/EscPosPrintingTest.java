@@ -11,6 +11,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import ch.paynesh.pos.support.DirectPrintingOnly;
 import ch.paynesh.pos.support.FakeEscPosPrinter;
 
 /** Spec ticket-printing "Printing to ESC/POS network printers" (change add-escpos-printers, task 3.2). */
@@ -84,6 +85,7 @@ class EscPosPrintingTest extends PrintingTestSupport {
 	}
 
 	@Test
+	@DirectPrintingOnly
 	void testPrintGoesToTheEscposPrinter() throws Exception {
 		long id = escposPrinter("Bar");
 

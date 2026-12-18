@@ -1,8 +1,10 @@
 # Cloud operations
 
 How to run the installations of many businesses on one hosted server (change `cloud-hosting`). Each business gets
-its own subdomain, its own backend container and its own database; nothing is shared except the server, PostgreSQL
-and the web app. For a server inside one restaurant, see [operations.md](operations.md) instead.
+its own subdomain and its own database. Its backend is either the **shared backend**, one container that serves many
+businesses, or a **dedicated** backend container of its own (change `shared-backend-for-hosted-businesses`). New
+businesses go to the shared backend unless you choose otherwise. For a server inside one restaurant, see
+[operations.md](operations.md) instead.
 
 > **Printing:** a hosted installation does not reach network printers in the restaurant; their tickets stay queued.
 > **USB printers** print: they are plugged into a PC, Mac, or Android tablet in the restaurant whose **Print bridge**
@@ -12,25 +14,46 @@ and the web app. For a server inside one restaurant, see [operations.md](operati
 
 ```
   Server (Docker)
-  +--------------------------------------------------------------+
-  |  web (Caddy, ports 80/443, Let's Encrypt per subdomain)      |
-  |    baeren.<domain>  /api/* -> backend-baeren   /* -> web app |
-  |    sonne.<domain>   /api/* -> backend-sonne    /* -> web app |
-  |  postgres: database + role pos_baeren, pos_sonne, ...        |
-  |  backup:   daily, per business, copied off the server        |
-  +--------------------------------------------------------------+
+  +----------------------------------------------------------------------------------+
+  |  web (Caddy, ports 80/443, Let's Encrypt per subdomain)                          |
+  |    baeren.<domain>  /api/* -> backend-shared  (X-Paynesh-Business: baeren)       |
+  |    sonne.<domain>   /api/* -> backend-shared  (X-Paynesh-Business: sonne)        |
+  |    linde.<domain>   /api/* -> backend-linde   (dedicated)                        |
+  |                     /*     -> web app                                            |
+  |  backend-shared: one JVM, one connection pool per business, tenants/shared.json  |
+  |  postgres: database + role pos_baeren, pos_sonne, pos_linde, ...                 |
+  |  backup:   daily, per business, copied off the server                            |
+  +----------------------------------------------------------------------------------+
 ```
 
+Caddy tells the shared backend which business a request is for; whatever a client sends in that header is replaced.
+Each business still has its own database and role, and the shared backend connects to each with that role.
+
 Everything lives in `deploy/cloud/`. `tenants/<code>.env` is the list of businesses; `tenant.sh` generates
-`compose.tenants.yml` and `caddy/<code>.caddy` from it. Do not edit the generated files.
+`compose.tenants.yml`, `caddy/<code>.caddy` and `tenants/shared.json` (the businesses the shared backend serves, with
+their database passwords; mode 0600) from it. Do not edit the generated files. The shared backend reads
+`tenants/shared.json` every 5 seconds, so businesses come and go without restarting it.
+
+**Shared or dedicated?** The shared backend needs a fraction of the memory (see section 1), so far more businesses fit
+on a server. The price: its businesses share one process. A restart or an update interrupts all of them together, and
+one business with very heavy use (large reports, many PDFs at once) slows the others down. A failing database
+migration, on the other hand, only stops that business. Give a business a dedicated backend when it needs to be
+isolated, e.g. a large customer or one you want to update separately. `move` changes it later (section 2).
 
 ## 1. Server
 
 - A Linux VPS (e.g. Infomaniak) with Docker Engine and the Compose plugin, `git`, `curl`, `openssl`, `perl` and
   `flock` (the last two are part of every Debian and Ubuntu).
-- Memory: about 1 GB for PostgreSQL and Caddy plus `POS_BACKEND_MEMORY` (default 512 MB) per business. 16 GB are
-  enough for about 20 businesses. A backend uses about 200–260 MB of it in normal operation; the move to Java 25 with
-  Compact Object Headers did not change that measurably, so the default stays at 512 MB.
+- Memory: about 1 GB for PostgreSQL and Caddy, plus
+  - for the shared backend `POS_SHARED_BACKEND_MEMORY`: `1536m` (the default) for up to 30 businesses, `3g` for up to
+    80. These are starting points from an estimate of about 250 MB plus 15–30 MB per business in use; watch
+    `docker stats` and raise the value if the shared backend comes close to it;
+  - for each dedicated business `POS_BACKEND_MEMORY` (default 512 MB). A dedicated backend uses about 200–260 MB of it
+    in normal operation; the move to Java 25 with Compact Object Headers did not change that measurably.
+
+  16 GB hold about 20 dedicated businesses.
+- PostgreSQL connections: PostgreSQL accepts 300. A dedicated backend keeps up to 10, the shared backend up to 4 per
+  business, and backup and registration about 10. Keep `10 × dedicated + 4 × shared + 10` below 300.
 - Open ports 80 and 443 only.
 
 ### DNS
@@ -66,6 +89,8 @@ Edit `.env`:
 - `POS_CADDY_GLOBAL`: leave empty.
 - `POS_PG_ADMIN_PASSWORD`: `openssl rand -hex 24`. Keep it with your notes.
 - `POS_BACKUP_REMOTE`: `backup:<bucket>/<path>`, and `POS_BACKUP_S3_*` with endpoint, region and key of the bucket.
+- `POS_DEFAULT_BACKEND`: `shared` (the default) or `dedicated`, the backend of new businesses, also of registrations.
+- `POS_SHARED_BACKEND_MEMORY`: see section 1.
 
 Keep a copy of `.env` and of the `tenants/` directory outside the server: they contain the database passwords.
 
@@ -74,8 +99,12 @@ Keep a copy of `.env` and of the `tenants/` directory outside the server: they c
 ### Create
 
 ```sh
-./tenant.sh create baeren "Restaurant Bären"
+./tenant.sh create baeren "Restaurant Bären"               # backend from POS_DEFAULT_BACKEND (shared)
+./tenant.sh create linde "Linde" --dedicated              # a backend of its own
 ```
+
+`--shared` and `--dedicated` choose the backend; without them `POS_DEFAULT_BACKEND` from `.env` applies. Creating a
+shared business does not interrupt the others: the shared backend loads it while it keeps serving them.
 
 The code (`baeren`) becomes the subdomain and is what staff type in the app. It has 3 to 30 lower-case letters,
 digits or hyphens and starts with a letter. A code cannot be used twice, also not after a business was removed.
@@ -112,8 +141,9 @@ waits.
 ./tenant.sh list
 ```
 
-shows code, state (`active`, `suspended`, `trial-ended`, or `creating`), health of the backend (`healthy`, `starting`,
-`unhealthy`, `stopped`), plan (`trial` or `licensed`), last day (`-` without end) and name.
+shows code, state (`active`, `suspended`, `trial-ended`, `creating`, or `moving`), backend (`shared` or `dedicated`),
+health of the business in its backend (`healthy`, `starting`, `unhealthy`, `stopped`), plan (`trial` or `licensed`),
+last day (`-` without end) and name. Businesses created before the shared backend existed are `dedicated`.
 
 ### Suspend and resume
 
@@ -122,6 +152,24 @@ shows code, state (`active`, `suspended`, `trial-ended`, or `creating`), health 
 ./tenant.sh resume baeren
 ```
 
+For a shared business these, and the trial and licence commands below, never restart the shared backend: it drops or
+loads just that business.
+
+### Move between shared and dedicated
+
+```sh
+./tenant.sh move baeren dedicated   # a backend of its own
+./tenant.sh move baeren shared      # back to the shared backend
+```
+
+The business is unavailable while it moves, usually a minute or two; the others are not affected. `move` takes a backup first, stops
+serving the business, copies its images, and starts it on the new backend. The database is not touched, so data,
+logins, PINs, plan and paired print bridges stay as they are. If the business does not become healthy on the new
+backend, `move` puts it back on the old one and says so. A move that stopped half-way leaves the business `moving`;
+run the same command again.
+
+The images on the old side stay, so a move back is quick. `move` prints the command to remove them once you no longer
+need them.
 ### Trial and licence
 
 A business has the plan `trial` or `licensed`. Without a plan file it is licensed without a last day; this covers every
@@ -152,14 +200,25 @@ check `./tenant.sh list` for `trial-ended` from time to time. **This cannot be u
 
 ```sh
 dc() { docker compose --env-file .env -f compose.yml -f compose.tenants.yml "$@"; }
-./tenant.sh list | grep '^tanne '           # must say trial-ended
+./tenant.sh list | grep '^tanne '           # must say trial-ended, and shared or dedicated
 dc exec postgres dropdb -U postgres pos_tanne   # in the database name, "-" of the code is "_"
 rm tenants/tanne.env tenants/tanne.plan
 ./tenant.sh generate
 dc up -d backup
 dc exec web caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
-docker volume rm paynesh-cloud_images-tanne
 rm -r backups/tanne
+```
+
+Then its images: for a **dedicated** business
+
+```sh
+docker volume rm paynesh-cloud_images-tanne
+```
+
+and for a **shared** one (the volume holds the images of all shared businesses; remove only its folder)
+
+```sh
+docker run --rm -v paynesh-cloud_images-shared:/images alpine rm -rf /images/tanne
 ```
 
 Delete the folder `tanne/` in the backup bucket as well. The database role `pos_tanne` stays on purpose: it keeps the
@@ -173,12 +232,17 @@ Take a backup first (`./tenant.sh backup`), then:
 ./tenant.sh update-all
 ```
 
-It pulls the latest version, builds the images once, and restarts the backends one after another; each migrates its
-database when it starts. It lists every business whose backend does not become healthy and then exits with an error;
-the others run the new version. Check a failed business with `docker compose --env-file .env -f compose.yml -f
-compose.tenants.yml logs backend-<code>`. Use `--no-pull` to rebuild the checked-out version.
+It pulls the latest version and builds the images once. Then it restarts the shared backend, which migrates the
+databases of its businesses one after another while it loads them, and then the dedicated backends one after another.
+It lists every business that does not become healthy and then exits with an error; the others run the new version.
 
-Update outside service hours: each backend is unavailable for about half a minute.
+A shared business whose migration fails answers "not available" while the other shared businesses run. Check it with
+`docker compose --env-file .env -f compose.yml -f compose.tenants.yml logs backend-shared` (each line names its
+business) or `logs backend-<code>` for a dedicated one. After fixing the cause, `./tenant.sh suspend <code>` and
+`./tenant.sh resume <code>` load a shared business again. Use `--no-pull` to rebuild the checked-out version.
+
+Update outside service hours: a dedicated backend is unavailable for about half a minute, the shared businesses
+together until the shared backend has loaded them all.
 
 ## 3. Registration
 
@@ -275,7 +339,7 @@ registrations already confirmed wait. `sudo ./signup.sh setup` switches it on ag
 
 ## 4. Backup and restore
 
-Every day at `POS_BACKUP_TIME` the backup container writes, per business,
+Every day at `POS_BACKUP_TIME` the backup container writes, per business, shared or dedicated,
 `backups/<code>/paynesh-<code>-<stamp>.dump` (database) and `...-images.tar.gz` (menu images), and copies both to
 `POS_BACKUP_REMOTE/<code>/`. Files older than `POS_BACKUP_KEEP_DAYS` are deleted on both sides. A failing business is
 logged as `BACKUP FAILED <code>`; the others are still backed up.
@@ -295,8 +359,10 @@ ls backups/baeren             # or list the bucket; pick the stamp, e.g. 2026-11
 ./tenant.sh restore baeren 2026-11-30_0330
 ```
 
-Only `baeren` is stopped and replaced; the other businesses keep running. A backup that is no longer on the server
-is fetched from the bucket. If the restore fails, the database stays as it was.
+Only `baeren` is stopped and replaced; the other businesses keep running, also those in the shared backend, which
+drops `baeren` for the restore and loads it again afterwards. A backup restores into either kind of backend, also
+after a `move`. A backup that is no longer on the server is fetched from the bucket. If the restore fails, the
+database stays as it was.
 
 ### Restore the registration data
 
@@ -321,7 +387,8 @@ Plan files that still exist are kept, because they are newer than the backup.
 
 ### Rebuild a lost server
 
-Install as in section 1 with the saved `.env` and `tenants/` directory, run `./tenant.sh generate`, then for each
+Install as in section 1 with the saved `.env` and `tenants/` directory (`tenants/shared.json` is generated again),
+run `./tenant.sh generate`, then for each
 business copy its newest backup from the bucket and run `./tenant.sh restore <code> <stamp>`.
 
 With registration, delete the saved plan files before `generate`, so that the newer ones from the backup are used:
@@ -347,6 +414,11 @@ Apps built with `API_BASE_URL` (on-site installations) keep connecting to that a
 
 - The backends are not reachable from outside; only Caddy is. Each business's database role can connect to its own
   database only.
+- The shared backend takes the business from Caddy's `X-Paynesh-Business` header only, and only from a proxy in the
+  server's own network; Caddy replaces any value a client sends. A request without a known business gets 404. Every
+  request runs with the database, images, caches and logins of its business only, and log lines name the business.
+- `tenants/shared.json` contains the database passwords of all shared businesses: keep it with the same care as
+  `tenants/*.env`. It is readable only by root and the shared backend.
 - Logins: 5 wrong PINs lock an account for 5 minutes; 20 failed logins from one address within 15 minutes block that
   address for 15 minutes. A blocked address shows in the backend log as `Logins from <address> rejected`.
 - The registration service has no access to Docker or to the businesses' databases. It stores the chosen PIN only as a
@@ -355,7 +427,8 @@ Apps built with `API_BASE_URL` (on-site installations) keep connecting to that a
 
 ## 7. Trial run
 
-`./selftest.sh` checks the whole setup on a trial machine: two businesses, HTTPS, separation, suspend/resume, backup
-and restore, and registration from the form to the licence, with a local mail server. It sets test values in `.env`.
+`./selftest.sh` checks the whole setup on a trial machine: shared and dedicated businesses, HTTPS, separation,
+suspend/resume, backup and restore, updates with a failing migration, moves in both directions, and registration from
+the form to the licence, with a local mail server. It sets test values in `.env`.
 It only runs with `POS_CLOUD_DOMAIN` ending in `.test` and `POS_CADDY_GLOBAL=local_certs`, and is what CI
 runs. Never run it on a production server.

@@ -10,6 +10,7 @@ import java.net.http.HttpResponse;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -27,6 +28,8 @@ import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.Filter;
 
 import ch.paynesh.pos.support.IntegrationTest;
+import ch.paynesh.pos.tenant.TenantFilter;
+import ch.paynesh.pos.tenant.Tenants;
 
 /**
  * Unexpected server errors must not look like authentication failures (spec staff-access, "Server errors keep the
@@ -78,6 +81,9 @@ class ServerErrorSessionTest extends IntegrationTest {
 	int port;
 
 	private final HttpClient http = HttpClient.newHttpClient();
+
+	@Autowired
+	private Tenants tenants;
 
 	private String token;
 
@@ -135,6 +141,10 @@ class ServerErrorSessionTest extends IntegrationTest {
 
 	private HttpResponse<String> get(String path, String bearerToken) throws IOException, InterruptedException {
 		var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).GET();
+		if (tenants.isShared()) {
+			// What Caddy adds in front of the shared backend; this test talks to it from loopback, a trusted proxy.
+			request.header(TenantFilter.HEADER, tenants.current().code());
+		}
 		if (bearerToken != null) {
 			request.header(HttpHeaders.AUTHORIZATION, bearer(bearerToken));
 		}

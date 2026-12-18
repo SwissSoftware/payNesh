@@ -7,6 +7,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 import javax.imageio.IIOImage;
@@ -15,14 +16,16 @@ import javax.imageio.ImageWriteParam;
 import javax.imageio.ImageWriter;
 import javax.imageio.stream.MemoryCacheImageOutputStream;
 
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import ch.paynesh.pos.common.ImageFiles;
+import ch.paynesh.pos.tenant.Tenants;
 
 /**
  * Validates uploaded images, stores a WebP display version (max 512 px) under a content-hash file name, and drops
- * the original (design D8).
+ * the original (design D8). The directory is the image directory of the current business (change
+ * shared-backend-for-hosted-businesses, design D8), created on the first upload.
  */
 @Component
 public class ImageStore {
@@ -33,16 +36,17 @@ public class ImageStore {
 
 	private static final Pattern REF = Pattern.compile("[0-9a-f]{32}\\.webp");
 
-	private final Path dir;
+	private final Supplier<Path> dir;
 
-	public ImageStore(@Value("${pos.image-dir}") Path dir) {
-		this.dir = dir.toAbsolutePath();
-		try {
-			Files.createDirectories(this.dir);
-		}
-		catch (IOException ex) {
-			throw new UncheckedIOException("Cannot create image directory " + this.dir, ex);
-		}
+	@Autowired
+	public ImageStore(Tenants tenants) {
+		this.dir = () -> tenants.current().imageDir();
+	}
+
+	/** A store in a fixed directory, e.g. for tests. */
+	public ImageStore(Path dir) {
+		Path fixed = dir.toAbsolutePath();
+		this.dir = () -> fixed;
 	}
 
 	/** Validates, converts, and stores the image. Returns its reference (file name). */
@@ -50,7 +54,14 @@ public class ImageStore {
 		BufferedImage image = ImageFiles.validateAndDecode(upload);
 		byte[] webp = encodeWebp(ImageFiles.resize(image, MAX_EDGE_PX));
 		String ref = ImageFiles.contentName(webp, "webp");
-		ImageFiles.writeOnce(dir, ref, webp);
+		Path target = dir.get();
+		try {
+			Files.createDirectories(target);
+		}
+		catch (IOException ex) {
+			throw new UncheckedIOException("Cannot create image directory " + target, ex);
+		}
+		ImageFiles.writeOnce(target, ref, webp);
 		return ref;
 	}
 
@@ -58,7 +69,7 @@ public class ImageStore {
 		if (ref == null || !REF.matcher(ref).matches()) {
 			return Optional.empty();
 		}
-		Path path = dir.resolve(ref);
+		Path path = dir.get().resolve(ref);
 		return Files.isRegularFile(path) ? Optional.of(path) : Optional.empty();
 	}
 

@@ -10,20 +10,27 @@ import java.util.concurrent.Executors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
-import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+
+import ch.paynesh.pos.tenant.Tenant;
+import ch.paynesh.pos.tenant.TenantScoped;
+import ch.paynesh.pos.tenant.TenantStartup;
+import ch.paynesh.pos.tenant.Tenants;
 
 /**
  * Delivers queued tickets (design D3; harden-printing-for-events D1, D2). Each printer is served by one task at a time
  * and only its oldest pending job is sent, so tickets arrive in order and a stuck printer does not hold up the other
  * one. When the printer certainly printed nothing (offline, paper end, cover open) the job waits with growing pauses,
  * without a time limit, and later jobs wait behind it. When it may have printed, the job becomes unclear and is never
- * sent again automatically; configuration errors fail at once.
+ * sent again automatically; configuration errors fail at once. The printers being served are tracked per business (change
+ * shared-backend-for-hosted-businesses, design D6).
  */
 @Component
-public class PrintWorker {
+@Order(10)
+public class PrintWorker implements TenantStartup {
 
 	private static final Logger log = LoggerFactory.getLogger(PrintWorker.class);
 
@@ -41,21 +48,26 @@ public class PrintWorker {
 
 	private final PrinterStatusMonitor monitor;
 
-	private final Set<Long> busy = ConcurrentHashMap.newKeySet();
+	private final TenantScoped<Set<Long>> busy;
 
 	private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
 
 	public PrintWorker(PrintJobRepository jobs, PrinterRepository printers, PrinterTransports transports, Clock clock,
-			PrinterStatusMonitor monitor) {
+			PrinterStatusMonitor monitor, Tenants tenants) {
 		this.jobs = jobs;
 		this.printers = printers;
 		this.transports = transports;
 		this.clock = clock;
 		this.monitor = monitor;
+		this.busy = tenants.scoped(ConcurrentHashMap::newKeySet);
 	}
 
-	/** Runs once at startup, before the scheduler starts the worker. */
-	@PostConstruct
+	/** Runs once per business at start, before the scheduler starts the worker. */
+	@Override
+	public void start(Tenant tenant) {
+		startup();
+	}
+
 	void startup() {
 		recoverInterrupted();
 		failPendingOfInactivePrinters();
@@ -86,9 +98,10 @@ public class PrintWorker {
 
 	/** Starts a delivery task for every printer that has a due job and none running. */
 	public void dispatch() {
+		Set<Long> busy = this.busy.get();
 		for (long printerId : jobs.findPrintersWithDueJobs(clock.instant())) {
 			if (busy.add(printerId)) {
-				executor.submit(() -> {
+				executor.submit(Tenants.wrap(() -> {
 					try {
 						drain(printerId);
 					}
@@ -98,7 +111,7 @@ public class PrintWorker {
 					finally {
 						busy.remove(printerId);
 					}
-				});
+				}));
 			}
 		}
 	}

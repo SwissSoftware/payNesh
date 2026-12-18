@@ -8,9 +8,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.TestPropertySource;
 
 import ch.paynesh.pos.support.IntegrationTest;
+import ch.paynesh.pos.tenant.Tenants;
 
 /**
  * Spec hosted-installations, "Business name for the app" (with the business language, change
@@ -19,6 +21,9 @@ import ch.paynesh.pos.support.IntegrationTest;
  */
 @TestPropertySource(properties = { "pos.business-code=baeren", "springdoc.api-docs.enabled=false" })
 class HostedInstallationTest extends IntegrationTest {
+
+	@Autowired
+	private Tenants tenants;
 
 	@Test
 	void theBusinessNameAndLanguageAreAvailableWithoutLoginAndNothingElse() throws Exception {
@@ -36,7 +41,10 @@ class HostedInstallationTest extends IntegrationTest {
 
 	@Test
 	void withoutABusinessNameTheCodeIsShown() throws Exception {
-		mvc.perform(get("/installation")).andExpect(status().isOk()).andExpect(jsonPath("$.businessName").value("baeren"));
+		// "baeren" from the settings; in shared mode the business the request is for.
+		mvc.perform(get("/installation"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.businessName").value(tenants.current().code()));
 	}
 
 	@Test

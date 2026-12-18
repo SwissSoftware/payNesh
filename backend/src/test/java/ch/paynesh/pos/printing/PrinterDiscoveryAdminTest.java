@@ -15,12 +15,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
+import ch.paynesh.pos.support.DirectPrintingOnly;
 import ch.paynesh.pos.support.FakeEposPrinter;
 
 /**
  * Spec ticket-printing, "Find printers in the network", "Network searched for printers", "Configured printers are
  * always checked", and "Check a single printer address".
  */
+@DirectPrintingOnly
 class PrinterDiscoveryAdminTest extends PrintingTestSupport {
 
 	private String admin;

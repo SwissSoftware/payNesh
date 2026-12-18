@@ -10,7 +10,7 @@ Planning lives in `openspec/changes/add-pos-ordering-system/`.
 | `backend/` | Java 25, Spring Boot, Maven, Flyway migrations (`src/main/resources/db/migration`) |
 | `app/` | Flutter app (waiter and admin), built for web |
 | `portal/` | Registration service of the hosted server (Spring Boot): form, e-mails, licence requests |
-| `deploy/` | Docker Compose files: `docker-compose.dev.yml` (dev database), `docker-compose.yml` (on-site production with HTTPS and backups), `cloud/` (hosted installations of many businesses, `tenant.sh`, `signup.sh`) |
+| `deploy/` | Docker Compose files: `docker-compose.dev.yml` (dev database), `docker-compose.yml` (on-site production with HTTPS and backups), `cloud/` (hosted installations of many businesses in a shared backend or in backends of their own, `tenant.sh`, `signup.sh`) |
 | `website/` | Public one-pager on `www.paynesh.com` (German, English, French, Italian and Spanish; static HTML): `public/` is published to Infomaniak with `publish.sh`, `check.sh` runs in CI. See [docs/website.md](docs/website.md) |
 | `docs/` | API description (`api/openapi.json`), printer setup (`printing.md`), installation and operations (`operations.md`), setup guides per business template: event and restaurant (`event-setup.md`), salon (`salon-setup.md`), counter sales (`counter-setup.md`), website publishing (`website.md`) |
 
@@ -37,6 +37,10 @@ connected by USB, so the app on the phone reaches the backend as `localhost:8081
 
 Backend settings come from environment variables: `POS_DB_URL`, `POS_DB_USER`, `POS_DB_PASSWORD`,
 `POS_PORT` (default 8081), `POS_CORS_ALLOWED_ORIGINS` (default `http://localhost:5173`).
+For hosted installations, `POS_TENANCY` (`single`, the default: one business, the database above; `shared`: many
+businesses, each with its own database), `POS_TENANTS_FILE` (with `shared`: the list of businesses and their database
+access, re-read every 5 seconds; written by `deploy/cloud/tenant.sh`), and `POS_CLOUD_DOMAIN` (with `shared`: the
+domain whose subdomains are the businesses, for CORS). See [docs/cloud-operations.md](docs/cloud-operations.md).
 The app reads the backend URL from `--dart-define=API_BASE_URL=...` (default `http://localhost:8081`).
 Android and iOS builds: see [docs/operations.md](docs/operations.md#mobile-apps) (backend URL and root certificate are
 fixed at build time).
@@ -57,8 +61,9 @@ CI (`.github/workflows/ci.yml`) runs the same tests on every push to `main` and 
 The on-site server runs `deploy/docker-compose.yml`: Caddy (HTTPS, serves the web app, proxies `/api` to the
 backend), the backend, PostgreSQL, and a daily backup. See [docs/operations.md](docs/operations.md).
 
-Hosted installations (one backend and database per business on a shared server, one subdomain each) run from
-`deploy/cloud/` and are managed with `deploy/cloud/tenant.sh`. See [docs/cloud-operations.md](docs/cloud-operations.md).
+Hosted installations (one database and one subdomain per business on a shared server; the businesses are served by
+one shared backend, or by a backend of their own where needed) run from `deploy/cloud/` and are managed with
+`deploy/cloud/tenant.sh`. See [docs/cloud-operations.md](docs/cloud-operations.md).
 
 ## API
 

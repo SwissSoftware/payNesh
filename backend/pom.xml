@@ -160,4 +160,34 @@
 		</plugins>
 	</build>
 
+	<profiles>
+		<!-- The whole suite in shared mode with one registered business (change shared-backend-for-hosted-businesses,
+		     task 3.4): ./mvnw test -Pshared-tenancy. Tests that need direct printing to network printers are
+		     single-mode only, because a shared backend refuses to start with it (design D6). -->
+		<profile>
+			<id>shared-tenancy</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-surefire-plugin</artifactId>
+						<configuration>
+							<!-- Next to those of the normal run, which CI keeps as well. -->
+							<reportsDirectory>${project.build.directory}/surefire-reports-shared</reportsDirectory>
+							<systemPropertyVariables>
+								<pos.tenancy>shared</pos.tenancy>
+								<pos.printing.direct>false</pos.printing.direct>
+								<pos.cloud-domain>paynesh.test</pos.cloud-domain>
+								<pos.tenants-file>${project.build.directory}/shared-suite/shared.json</pos.tenants-file>
+							</systemPropertyVariables>
+							<properties>
+								<configurationParameters>junit.jupiter.extensions.autodetection.enabled=true</configurationParameters>
+							</properties>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
+
 </project>

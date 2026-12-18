@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.TestPropertySource;
 
 import ch.paynesh.pos.support.FakeEposPrinter;
+import ch.paynesh.pos.tenant.Tenants;
 
 /**
  * Delivery of queued tickets against a fake printer (spec ticket-printing, "Print status, retry, and failure
@@ -167,7 +168,10 @@ class PrintWorkerTest extends PrintingTestSupport {
 		var bar = fakePrinter();
 		printer("Bar", bar.address(), Station.BAR);
 		long id = sendOrder(waiter, "12", line(cola, 1));
-		bar.onRequest(() -> statusSeenByPrinter = job(id, Station.BAR).status());
+		// The fake printer calls back on its own thread; the business goes along.
+		bar.onRequest(Tenants.wrap(() -> {
+			statusSeenByPrinter = job(id, Station.BAR).status();
+		}));
 
 		worker.deliverDue();
 
@@ -300,6 +304,9 @@ class PrintWorkerTest extends PrintingTestSupport {
 	@Autowired
 	private PrinterStatusMonitor monitor;
 
+	@Autowired
+	private Tenants tenants;
+
 	@Test
 	void ticketMovedAfterItWasReadIsNotSentToTheOldPrinter() throws Exception {
 		var old = fakePrinter();
@@ -318,7 +325,7 @@ class PrintWorkerTest extends PrintingTestSupport {
 				return next;
 			}
 		};
-		var worker = new PrintWorker(racing, printersForWorker, transports, clock, monitor);
+		var worker = new PrintWorker(racing, printersForWorker, transports, clock, monitor, tenants);
 
 		worker.drain(oldId);
 		worker.stop();

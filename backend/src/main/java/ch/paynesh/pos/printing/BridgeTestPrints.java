@@ -15,10 +15,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import ch.paynesh.pos.tenant.TenantScoped;
+import ch.paynesh.pos.tenant.Tenants;
+
 /**
  * Test prints on USB printers (change add-escpos-printers, design D8): the admin's request waits while the printer's
- * next poll hands the test ticket to its bridge and the bridge reports the result. In memory: one server process per
- * installation, and a lost test print is simply tried again.
+ * next poll hands the test ticket to its bridge and the bridge reports the result. In memory, per business (change
+ * shared-backend-for-hosted-businesses, design D6); a lost test print is simply tried again.
  */
 @Component
 public class BridgeTestPrints {
@@ -34,14 +37,15 @@ public class BridgeTestPrints {
 	private record Slot(String id, byte[] data, CompletableFuture<PrintResult> result, AtomicBoolean handedOut) {
 	}
 
-	private final Map<Long, Slot> slots = new ConcurrentHashMap<>();
+	private final TenantScoped<Map<Long, Slot>> slots;
 
 	private final PrinterStatusMonitor monitor;
 
 	private final Duration wait;
 
 	public BridgeTestPrints(PrinterStatusMonitor monitor,
-			@Value("${pos.printing.bridge-test-timeout:25s}") Duration wait) {
+			@Value("${pos.printing.bridge-test-timeout:25s}") Duration wait, Tenants tenants) {
+		this.slots = tenants.scoped(ConcurrentHashMap::new);
 		this.monitor = monitor;
 		this.wait = wait;
 	}
@@ -51,6 +55,7 @@ public class BridgeTestPrints {
 		if (!monitor.bridgeConnected(printerId)) {
 			return new PrintResult.NotPrinted(NOT_CONNECTED);
 		}
+		Map<Long, Slot> slots = this.slots.get();
 		var slot = new Slot(UUID.randomUUID().toString(), data, new CompletableFuture<>(), new AtomicBoolean());
 		if (slots.putIfAbsent(printerId, slot) != null) {
 			return new PrintResult.NotPrinted("a test print is already running");
@@ -75,7 +80,7 @@ public class BridgeTestPrints {
 
 	/** The waiting test ticket of the printer, handed out once. */
 	public Optional<TestDelivery> take(long printerId) {
-		Slot slot = slots.get(printerId);
+		Slot slot = slots.get().get(printerId);
 		if (slot == null || !slot.handedOut().compareAndSet(false, true)) {
 			return Optional.empty();
 		}
@@ -84,7 +89,7 @@ public class BridgeTestPrints {
 
 	/** The bridge's result for test print {@code id}; false when no admin waits for it any more. */
 	public boolean complete(long printerId, String id, PrintResult result) {
-		Slot slot = slots.get(printerId);
+		Slot slot = slots.get().get(printerId);
 		return slot != null && slot.id().equals(id) && slot.result().complete(result);
 	}
 

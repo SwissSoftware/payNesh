@@ -2,7 +2,9 @@
 # Self-test of the hosted setup (change cloud-hosting, task 4.6). For CI and local trials only: it needs
 # POS_CLOUD_DOMAIN ending in ".test" and POS_CADDY_GLOBAL=local_certs in .env, and creates the businesses
 # "baeren", "sonne", "linde" and "tanne", and by registration "ahorn", "buche", "eiche" and "erle", unless they exist. E-mails go to a
-# Mailpit container, and the registration values in .env are set to test values. Remove the trial with:
+# Mailpit container, and the registration values in .env are set to test values. "tanne" and "eiche" get a backend of
+# their own, the others are served by the shared backend (change shared-backend-for-hosted-businesses). Remove the
+# trial with:
 #   docker compose --env-file .env -f compose.yml -f compose.tenants.yml --profile signup down -v
 #   rm -rf tenants/*.env tenants/*.plan caddy/*.caddy caddy/*.portal compose.tenants.yml backups .caddy-root.crt .create-*.log
 set -eu
@@ -50,6 +52,61 @@ login() {
 		-d "{\"username\":\"admin\",\"pin\":\"$2\"}" "https://$1.$domain/api/auth/login"
 }
 
+# Container of a service; empty when it does not run or does not exist.
+cid() {
+	dc ps -q "$1" 2>/dev/null || true
+}
+
+# The selftest's businesses are created with the default of .env, which must be shared.
+case "$(envval POS_DEFAULT_BACKEND .env)" in
+"" | shared) ;;
+*) fail "selftest.sh needs POS_DEFAULT_BACKEND=shared (or unset) in .env" ;;
+esac
+
+# --- generated files for no, one and several shared businesses (without containers)
+
+gen=$(mktemp -d)
+cp tenant.sh lib.sh .env "$gen/"
+mkdir "$gen/tenants" "$gen/caddy"
+fake() { # fake <code> <state> [shared|dedicated]: a registry file in the trial copy
+	{
+		echo "POS_TENANT_NAME=$1"
+		echo "POS_TENANT_STATE=$2"
+		echo "POS_DB_PASSWORD=pw-$1"
+		[ -z "${3:-}" ] || echo "POS_BACKEND=$3"
+	} >"$gen/tenants/$1.env"
+}
+generate_copy() {
+	(cd "$gen" && sh ./tenant.sh generate >/dev/null 2>&1) || fail "tenant.sh generate in the trial copy"
+}
+fake alt active
+generate_copy
+grep -q '^  backend-alt:' "$gen/compose.tenants.yml" || fail "no backend for a business without POS_BACKEND"
+grep -q 'backend-shared' "$gen/compose.tenants.yml" "$gen/caddy/alt.caddy" && fail "a shared backend without shared businesses"
+[ ! -e "$gen/tenants/shared.json" ] || fail "a registry of the shared backend without shared businesses"
+fake eins active shared
+generate_copy
+for line in '^  backend-shared:' '^      POS_TENANCY: shared' '^      POS_TENANTS_FILE: /registry/shared.json' \
+	"^      POS_CLOUD_DOMAIN: $domain\$" '^      POS_PRINTING_DIRECT: "false"' '^      POS_API_DOCS: "false"' \
+	'mem_limit: ${POS_SHARED_BACKEND_MEMORY:-1536m}' '^      - images-shared:/data/images' \
+	'^      - ./tenants/shared.json:/registry/shared.json:ro' '^      - images-shared:/images-shared'; do
+	grep -q "$line" "$gen/compose.tenants.yml" || fail "generated shared backend lacks: $line"
+done
+grep -q '^  backend-eins:' "$gen/compose.tenants.yml" && fail "a shared business got a backend of its own"
+grep -q 'reverse_proxy backend-shared:8081' "$gen/caddy/eins.caddy" &&
+	grep -q 'header_up X-Paynesh-Business eins' "$gen/caddy/eins.caddy" || fail "Caddy site of a shared business"
+fake zwei active shared
+fake drei suspended shared
+generate_copy
+[ "$(grep -c '^  backend-shared:' "$gen/compose.tenants.yml")" = 1 ] || fail "not exactly one shared backend"
+grep -q '"code": "eins"' "$gen/tenants/shared.json" && grep -q '"code": "zwei"' "$gen/tenants/shared.json" ||
+	fail "running shared businesses missing in the registry"
+grep -q '"code": "drei"\|"code": "alt"' "$gen/tenants/shared.json" && fail "a suspended or dedicated business in the registry"
+grep -q '"dbPassword": "pw-zwei"' "$gen/tenants/shared.json" || fail "database access in the registry"
+[ "$(ls -l "$gen/tenants/shared.json" | cut -c1-10)" = "-rw-------" ] || fail "mode of the registry"
+rm -rf "$gen"
+ok "the shared backend, its registry and Caddy sites are generated for no, one and several shared businesses"
+
 # --- create
 
 # Both at the same time: the lock makes them run one after the other.
@@ -67,6 +124,15 @@ baeren_pin=$(sed -n 's/.*one-time PIN \([0-9][0-9]*\).*/\1/p' .create-baeren.log
 sonne_pin=$(sed -n 's/.*one-time PIN \([0-9][0-9]*\).*/\1/p' .create-sonne.log | tail -n 1)
 [ -n "$baeren_pin" ] && [ -n "$sonne_pin" ] || fail "no one-time PIN printed"
 ok "two businesses created by parallel calls"
+
+./tenant.sh list | grep -Eq '^baeren +active +shared +healthy ' && ./tenant.sh list | grep -Eq '^sonne +active +shared ' ||
+	fail "new businesses are not in the shared backend"
+[ -n "$(cid backend-shared)" ] && [ -z "$(cid backend-baeren)$(cid backend-sonne)" ] ||
+	fail "baeren and sonne do not run in the shared backend alone"
+[ "$(ls -l tenants/shared.json | cut -c1-10)" = "-rw-------" ] || fail "mode of tenants/shared.json"
+grep -q '"code": "baeren"' tenants/shared.json && grep -q '"code": "sonne"' tenants/shared.json ||
+	fail "tenants/shared.json lacks baeren or sonne"
+ok "new businesses run in the shared backend"
 
 # --- reachability and certificates
 
@@ -88,6 +154,10 @@ ok "unknown subdomain gets no answer"
 req "https://baeren.$domain/api/installation" | grep -q '"businessName":"Restaurant Bären"' || fail "business name of baeren"
 req "https://sonne.$domain/api/installation" | grep -q '"businessName":"Gasthof Sonne"' || fail "business name of sonne"
 ok "business name without login"
+
+req -H 'X-Paynesh-Business: sonne' "https://baeren.$domain/api/installation" | grep -q 'Restaurant Bären' ||
+	fail "a business header from the client reached another business"
+ok "the business comes from the subdomain, not from a header the client sends"
 
 [ "$(status "https://baeren.$domain/api/v3/api-docs")" != 200 ] || fail "API description is public"
 ok "API description not public"
@@ -134,35 +204,44 @@ if [ ! -f tenants/linde.env ]; then
 	exec "$(command -v docker)" "\$@"
 	EOF
 	chmod +x "$shim/docker"
-	baeren_id=$(dc ps -q backend-baeren)
+	shared_id=$(cid backend-shared)
 	PATH="$shim:$PATH" ./tenant.sh create linde "'s Lindli (Bar & Café)" >.create-linde.log 2>&1 &&
 		fail "create succeeded although the start failed"
 	rm -rf "$shim"
 	grep -q -- '--continue linde' .create-linde.log || fail "the stopped creation does not say how to continue"
 	[ "$(envval POS_TENANT_STATE tenants/linde.env)" = creating ] || fail "state after a stopped creation"
 	./tenant.sh create linde "Again" >/dev/null 2>&1 && fail "create without --continue accepted for a stopped one"
-	./tenant.sh create --continue linde >.create-linde.log 2>&1 || { cat .create-linde.log; fail "create --continue"; }
+	./tenant.sh create --continue linde >.create-linde.log 2>&1 &
+	pid=$!
+	while kill -0 $pid 2>/dev/null; do
+		[ "$(status "https://baeren.$domain/api/installation")" = 200 ] || fail "baeren did not answer while linde was created"
+		sleep 1
+	done
+	wait $pid || { cat .create-linde.log; fail "create --continue"; }
 	linde_pin=$(sed -n 's/.*one-time PIN \([0-9][0-9]*\).*/\1/p' .create-linde.log | tail -n 1)
 	[ "$(login linde "$linde_pin")" = 200 ] || fail "admin login at linde after --continue"
 	req "https://linde.$domain/api/installation" | grep -q "'s Lindli (Bar & Café)" || fail "business name of linde"
-	[ "$(dc ps -q backend-baeren)" = "$baeren_id" ] || fail "creating linde recreated the backend of baeren"
+	[ "$(cid backend-shared)" = "$shared_id" ] || fail "creating linde restarted the shared backend"
 fi
 ./tenant.sh create --continue linde >/dev/null 2>&1 && fail "--continue accepted for a finished business"
 ok "a stopped creation is continued to a working login"
 
 # --- suspend and resume
 
+shared_id=$(cid backend-shared)
 ./tenant.sh suspend sonne >/dev/null
+grep -q '"code": "sonne"' tenants/shared.json && fail "a suspended business stays in tenants/shared.json"
 [ "$(status "https://sonne.$domain/api/installation")" = 503 ] || fail "suspended business does not answer 503"
 [ "$(status "https://sonne.$domain/")" = 503 ] || fail "suspended business does not show the page"
 [ "$(status "https://baeren.$domain/api/installation")" = 200 ] || fail "baeren affected by suspending sonne"
 ./tenant.sh resume sonne >/dev/null
 req "https://sonne.$domain/api/installation" | grep -q 'Gasthof Sonne' || fail "sonne data lost after resume"
-ok "suspend and resume keep the data"
+[ "$(cid backend-shared)" = "$shared_id" ] || fail "suspend or resume restarted the shared backend"
+ok "suspend and resume keep the data and leave the shared backend running"
 
 # --- plan, trial and licence (change add-registration-and-trial)
 
-./tenant.sh list | grep -Eq '^sonne +active +healthy +licensed +- +Gasthof Sonne$' ||
+./tenant.sh list | grep -Eq '^sonne +active +shared +healthy +licensed +- +Gasthof Sonne$' ||
 	fail "a business without a plan file is not listed as licensed"
 ok "a business without a plan file is licensed"
 
@@ -183,7 +262,7 @@ if [ ! -f tenants/tanne.env ]; then
 	echo "not a hash" | ./tenant.sh create tanne "Café Tanne" --admin-pin-hash-stdin >/dev/null 2>&1 &&
 		fail "invalid PIN hash accepted"
 	[ ! -f tenants/tanne.env ] || fail "invalid PIN hash left a registry file"
-	echo "$pin_hash" | ./tenant.sh create tanne "Café Tanne" --trial 30 --language fr --admin-pin-hash-stdin \
+	echo "$pin_hash" | ./tenant.sh create tanne "Café Tanne" --dedicated --trial 30 --language fr --admin-pin-hash-stdin \
 		>.create-tanne.log 2>&1 || { cat .create-tanne.log; fail "create --trial"; }
 	log_pin=$(dc logs --no-log-prefix backend-tanne 2>&1 | sed -n 's/.*One-time PIN: \([0-9][0-9]*\).*/\1/p' | tail -n 1)
 	[ -n "$log_pin" ] || fail "no PIN in the log of tanne"
@@ -194,11 +273,22 @@ if [ ! -f tenants/tanne.env ]; then
 
 	req "https://tanne.$domain/api/installation" | grep -q '"language":"fr"' || fail "language of tanne"
 	last=$(day 30)
-	./tenant.sh list | grep -Eq "^tanne +active +healthy +trial +$last +Café Tanne" || fail "tanne in the list"
+	./tenant.sh list | grep -Eq "^tanne +active +dedicated +healthy +trial +$last +Café Tanne" || fail "tanne in the list"
 	./tenant.sh license-link tanne "https://$domain/licence?b=tanne&t=abc" >/dev/null
 	license_of_tanne | grep -q "\"plan\":\"trial\",\"validUntil\":\"$last\",\"remainingDays\":30,\"licenseUrl\":\"https://$domain/licence?b=tanne&t=abc\"" ||
 		fail "licence status of tanne"
 	ok "plan, last day, language and licence link reach the installation"
+
+	# A business created before the shared backend has no POS_BACKEND: it keeps its own.
+	id=$(cid backend-tanne)
+	grep -v '^POS_BACKEND=' tenants/tanne.env >tenants/tanne.env.tmp
+	chmod 600 tenants/tanne.env.tmp
+	mv tenants/tanne.env.tmp tenants/tanne.env
+	./tenant.sh list | grep -Eq '^tanne +active +dedicated +healthy ' || fail "a business without POS_BACKEND is not dedicated"
+	./tenant.sh generate
+	dc up -d >/dev/null 2>&1
+	[ "$(cid backend-tanne)" = "$id" ] || fail "a business without POS_BACKEND got another backend"
+	ok "a business without POS_BACKEND keeps its own backend"
 
 	./tenant.sh end-trial tanne >/dev/null 2>&1 && fail "a running trial was ended"
 	POS_TEST_NOW="$last 23:00" ./tenant.sh end-trial tanne >/dev/null 2>&1 && fail "a trial was ended on its last day"
@@ -244,6 +334,8 @@ fi
 
 # --- backup and restore of one business
 
+# An image of baeren, a shared business, to see it come back.
+dc exec -T backup sh -c 'mkdir -p /images-shared/baeren && echo selftest >/images-shared/baeren/selftest-marker'
 ./tenant.sh backup >/dev/null
 stamp=$(ls backups/baeren | sed -n 's/^paynesh-baeren-\(.*\)\.dump$/\1/p' | tail -n 1)
 [ -n "$stamp" ] || fail "no backup of baeren"
@@ -252,11 +344,106 @@ ok "backup written for every business"
 
 printf "UPDATE installation_settings SET business_name = 'Changed' WHERE id = 1;\n" |
 	dc exec -T postgres psql -q -U postgres -d pos_baeren
-./tenant.sh restore baeren "$stamp" >/dev/null
+dc exec -T backup rm /images-shared/baeren/selftest-marker
+shared_id=$(cid backend-shared)
+./tenant.sh restore baeren "$stamp" >.restore.log 2>&1 &
+pid=$!
+while kill -0 $pid 2>/dev/null; do
+	[ "$(status "https://sonne.$domain/api/installation")" = 200 ] || fail "sonne did not answer while baeren was restored"
+	sleep 1
+done
+wait $pid || { cat .restore.log; fail "restore of baeren"; }
+[ "$(cid backend-shared)" = "$shared_id" ] || fail "restoring baeren restarted the shared backend"
+dc exec -T backup test -f /images-shared/baeren/selftest-marker || fail "images of baeren not restored"
 req "https://baeren.$domain/api/installation" | grep -q 'Restaurant Bären' || fail "baeren not restored"
 req "https://sonne.$domain/api/installation" | grep -q 'Gasthof Sonne' || fail "sonne changed by restoring baeren"
 [ "$(login baeren "$baeren_pin")" = 200 ] || fail "admin login at baeren after restore"
 ok "one business restored, the other unchanged"
+
+# --- the shared backend: update and move (change shared-backend-for-hosted-businesses)
+
+# A business whose database cannot be migrated: the others of the shared backend still start.
+checksum="UPDATE flyway_schema_history SET checksum = checksum + %s WHERE version = '1';\n"
+printf "$checksum" 1 | dc exec -T postgres psql -q -U postgres -d pos_linde
+# A new memory limit in .env makes the update recreate the shared backend, as a new image does; kept for the commands
+# after it, which would otherwise recreate it once more.
+memory=$(envval POS_SHARED_BACKEND_MEMORY .env)
+[ "$memory" = 1600m ] && memory=1536m || memory=1600m
+{
+	grep -v '^POS_SHARED_BACKEND_MEMORY=' .env
+	echo "POS_SHARED_BACKEND_MEMORY=$memory"
+} >.env.tmp
+cat .env.tmp >.env
+rm .env.tmp
+./tenant.sh update-all --no-pull >.update.log 2>&1 &&
+	fail "update-all succeeded although linde cannot be migrated"
+grep -q '^update failed for: linde$' .update.log || { cat .update.log; fail "update-all does not name linde alone"; }
+grep -q 'baeren: healthy' .update.log && grep -q 'sonne: healthy' .update.log && grep -q 'tanne: healthy' .update.log ||
+	{ cat .update.log; fail "update-all did not update the others"; }
+[ "$(status "https://linde.$domain/api/installation")" = 503 ] || fail "linde does not answer 503 after its failed migration"
+[ "$(status "https://baeren.$domain/api/installation")" = 200 ] || fail "baeren affected by the failure of linde"
+./tenant.sh list | grep -Eq '^linde +active +shared +unhealthy ' || fail "linde not listed as unhealthy"
+printf "$checksum" -1 | dc exec -T postgres psql -q -U postgres -d pos_linde
+./tenant.sh suspend linde >/dev/null
+./tenant.sh resume linde >/dev/null || fail "linde after repairing its database"
+ok "update-all reports a business that fails to migrate and updates the others"
+
+# A paired print bridge of baeren, to see that it keeps working after the moves.
+bridge_token=selftest-bridge-token
+dc exec -T postgres psql -q -U postgres -d pos_baeren -c "DELETE FROM printer WHERE name = 'Selftest Bridge';
+	INSERT INTO printer (name, connection, bridge_token_hash)
+	    VALUES ('Selftest Bridge', 'usb', encode(sha256('$bridge_token'::bytea), 'hex'))"
+bridge_poll() {
+	status -X POST -H "Authorization: Bridge $bridge_token" -H 'Content-Type: application/json' -d '{"status":"ready"}' \
+		"https://baeren.$domain/api/bridge/poll"
+}
+[ "$(bridge_poll)" = 200 ] || fail "print bridge of baeren"
+moved() { # moved <kind>: baeren works in that backend with its data, PIN and print bridge
+	./tenant.sh list | grep -Eq "^baeren +active +$1 +healthy " || fail "baeren is not listed in the $1 backend"
+	req "https://baeren.$domain/api/installation" | grep -q 'Restaurant Bären' || fail "data of baeren after the move"
+	[ "$(login baeren "$baeren_pin")" = 200 ] || fail "admin login at baeren after the move"
+	[ "$(bridge_poll)" = 200 ] || fail "print bridge of baeren after the move"
+	[ "$(status "https://sonne.$domain/api/installation")" = 200 ] || fail "sonne affected by moving baeren"
+	[ "$(cid backend-shared)" = "$shared_id" ] || fail "moving baeren restarted the shared backend"
+}
+shared_id=$(cid backend-shared)
+./tenant.sh move baeren dedicated >.move.log 2>&1 || { cat .move.log; fail "move of baeren to its own backend"; }
+moved dedicated
+[ -n "$(cid backend-baeren)" ] || fail "baeren has no backend of its own"
+grep -q '"code": "baeren"' tenants/shared.json && fail "baeren is still in tenants/shared.json"
+dc exec -T backup test -f /images/baeren/selftest-marker || fail "images of baeren not moved"
+ok "a business moves to a backend of its own with data, PIN, images and print bridge"
+
+# A backup taken in the shared backend restores into the own one.
+dc exec -T backup rm /images/baeren/selftest-marker
+./tenant.sh restore baeren "$stamp" >/dev/null 2>&1 || fail "restore of baeren after the move"
+dc exec -T backup test -f /images/baeren/selftest-marker || fail "images of baeren not restored after the move"
+[ "$(login baeren "$baeren_pin")" = 200 ] || fail "admin login at baeren after the restore"
+ok "a backup restores across a move"
+
+./tenant.sh move baeren shared >.move.log 2>&1 || { cat .move.log; fail "move of baeren to the shared backend"; }
+moved shared
+[ -z "$(cid backend-baeren)" ] || fail "the own backend of baeren still runs"
+dc exec -T backup test -f /images-shared/baeren/selftest-marker || fail "images of baeren not moved back"
+ok "a business moves to the shared backend with data, PIN, images and print bridge"
+
+# The shared backend never gets tanne ready: the move goes back.
+shim=$(mktemp -d)
+cat >"$shim/docker" <<-EOF
+#!/bin/sh
+case "\$*" in *"exec -T backend-shared wget"*"X-Paynesh-Business: tanne"*)
+	printf '  HTTP/1.1 503 Service Unavailable\n  X-Paynesh-Business-State: failed\n'; exit 1 ;;
+esac
+exec "$(command -v docker)" "\$@"
+EOF
+chmod +x "$shim/docker"
+PATH="$shim:$PATH" ./tenant.sh move tanne shared >.move.log 2>&1 && fail "a failed move succeeded"
+rm -rf "$shim"
+grep -q 'runs in the dedicated backend again' .move.log || { cat .move.log; fail "the failed move does not say so"; }
+./tenant.sh list | grep -Eq '^tanne +active +dedicated +healthy ' || fail "tanne is not back in its own backend"
+grep -q '"code": "tanne"' tenants/shared.json && fail "tanne is left in tenants/shared.json"
+[ "$(login tanne 482913)" = 200 ] || fail "admin login at tanne after the failed move"
+ok "a failed move leaves the business in its old backend"
 
 # --- registration, from the form to the licence (change add-registration-and-trial)
 
@@ -361,6 +548,7 @@ if [ ! -f tenants/ahorn.env ]; then
 	dc exec -T backup rm /backups/.running
 	signup_run
 	[ "$(login ahorn 482913)" = 200 ] || fail "login at ahorn with the PIN from the confirmation"
+	[ "$(envval POS_BACKEND tenants/ahorn.env)" = shared ] || fail "a registration did not create a shared business"
 	req "https://ahorn.$domain/api/installation" | grep -q "\"businessName\":\"Café de l'Érable\",\"language\":\"fr\"" ||
 		fail "name and language of ahorn"
 	req "$link" | grep -q 'is ready' || fail "ready page"
@@ -388,7 +576,8 @@ if [ ! -f tenants/ahorn.env ]; then
 	setenv POS_SIGNUP_MAX_ACTIVE 50
 	ok "a registration above a limit waits and follows when there is room"
 
-	# Failure: starting the backend of eiche fails twice
+	# Failure: starting the backend of eiche fails twice. Dedicated, so that only its start can be made to fail.
+	setenv POS_DEFAULT_BACKEND dedicated
 	[ "$(register eiche "Eiche" en)" = 200 ] || fail "registration of eiche"
 	confirm eiche
 	[ "$(register erle "Erle" en)" = 200 ] || fail "registration of erle"
@@ -411,6 +600,7 @@ if [ ! -f tenants/ahorn.env ]; then
 	[ "$(login eiche 482913)" = 200 ] || fail "login at eiche after the retry"
 	wait_mail eiche@example.com "is ready" >/dev/null
 	./signup.sh retry eiche >/dev/null 2>&1 && fail "retry accepted for a finished registration"
+	setenv POS_DEFAULT_BACKEND shared
 	ok "a failed registration does not stop the next one and is completed by retry"
 
 	# Some data, then the end of the trial, a licence request and the licence
@@ -441,7 +631,9 @@ if [ ! -f tenants/ahorn.env ]; then
 		-d "billingAddress=Rue 1" -d "contact=Anna")" = 200 ] || fail "licence request"
 	wait_mail operator@example.com "Licence request: ahorn" | grep -q 'Erable SA' || fail "licence request e-mail"
 	./signup.sh list | grep -q 'Erable SA' || fail "licence request in the list"
+	shared_id=$(cid backend-shared)
 	./tenant.sh license ahorn unlimited >/dev/null 2>&1 || fail "license"
+	[ "$(cid backend-shared)" = "$shared_id" ] || fail "the licence of ahorn restarted the shared backend"
 	[ "$(login ahorn 482913)" = 200 ] || fail "login after the licence"
 	[ "$(status -X POST -H 'Content-Type: application/json' -d '{"username":"marie","pin":"4711"}' \
 		"https://ahorn.$domain/api/auth/login")" = 200 ] || fail "data of ahorn after the licence"

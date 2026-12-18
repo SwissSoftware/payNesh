@@ -51,6 +51,69 @@ state_of() {
 	envval POS_TENANT_STATE "$(tenant_file "$1")"
 }
 
+# Backend of a business: "shared" (one backend for many businesses) or "dedicated" (its own). Businesses created
+# before there was a choice have no value and keep their own backend (change shared-backend-for-hosted-businesses,
+# design D9).
+backend_of() {
+	_sh_kind=$(envval POS_BACKEND "$(tenant_file "$1")")
+	echo "${_sh_kind:-dedicated}"
+}
+
+# Compose service that serves a business.
+service_of() {
+	if [ "$(backend_of "$1")" = shared ]; then
+		echo backend-shared
+	else
+		echo "backend-$1"
+	fi
+}
+
+# Whether any business, in whatever state, belongs to the shared backend.
+any_shared() {
+	for t in $(tenants); do
+		[ "$(backend_of "$t")" = shared ] && return 0
+	done
+	return 1
+}
+
+# State of a business in the shared backend, asked inside the container like Caddy would (change
+# shared-backend-for-hosted-businesses, design D5): ready, starting (being loaded), failed (could not be loaded),
+# removing, unknown (not loaded), or stopped (no shared backend running).
+shared_state() {
+	[ -n "$(dc ps -q backend-shared 2>/dev/null)" ] || {
+		echo stopped
+		return
+	}
+	# BusyBox wget prints the answer's headers with -S, also for an error status.
+	_sh_answer=$(dc exec -T backend-shared wget -S -O /dev/null --header "X-Paynesh-Business: $1" \
+		http://127.0.0.1:8081/health 2>&1 || true)
+	_sh_code=$(echo "$_sh_answer" | sed -n 's/.*HTTP\/[0-9.]* \([0-9][0-9][0-9]\).*/\1/p' | tail -n 1)
+	case "$_sh_code" in
+	200) echo ready ;;
+	404) echo unknown ;;
+	503)
+		_sh_state=$(echo "$_sh_answer" | sed -n 's/^ *X-Paynesh-Business-State: *\([a-z]*\).*/\1/p' | tail -n 1)
+		# A loaded business whose database does not answer has no state header.
+		echo "${_sh_state:-failed}"
+		;;
+	*) echo starting ;; # the backend itself is not up yet
+	esac
+}
+
+# Health of a business like service_health: healthy, starting, unhealthy, or stopped.
+business_health() {
+	if [ "$(backend_of "$1")" = shared ]; then
+		case "$(shared_state "$1")" in
+		ready) echo healthy ;;
+		starting) echo starting ;;
+		unknown | stopped) echo stopped ;;
+		*) echo unhealthy ;;
+		esac
+	else
+		service_health "backend-$1"
+	fi
+}
+
 plan_file() {
 	echo "tenants/$1.plan"
 }
@@ -133,6 +196,36 @@ wait_healthy() {
 		[ "$(service_health "$1")" = "healthy" ] && return 0
 		sleep 2
 		i=$((i + 1))
+	done
+	return 1
+}
+
+# Waits until a business of the shared backend is ready (0), or until it failed to load or did not get ready within
+# POS_SHARED_WAIT seconds (1). Loading migrates its database, so it may take a while.
+wait_shared() {
+	wait_healthy backend-shared || return 1
+	_sh_i=0
+	_sh_limit=$((${POS_SHARED_WAIT:-180} / 2))
+	while [ $_sh_i -lt $_sh_limit ]; do
+		case "$(shared_state "$1")" in
+		ready) return 0 ;;
+		failed) return 1 ;;
+		esac
+		sleep 2
+		_sh_i=$((_sh_i + 1))
+	done
+	return 1
+}
+
+# Waits until the shared backend no longer serves a business (it re-reads its registry every 5 seconds).
+wait_shared_gone() {
+	_sh_i=0
+	while [ $_sh_i -lt 30 ]; do
+		case "$(shared_state "$1")" in
+		unknown | stopped) return 0 ;;
+		esac
+		sleep 1
+		_sh_i=$((_sh_i + 1))
 	done
 	return 1
 }

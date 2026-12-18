@@ -3,6 +3,8 @@
 tenants/*.env
 tenants/*.plan
 tenants/*.tmp
+tenants/shared.json
+tenants/shared.json.tmp
 caddy/*.caddy
 caddy/*.portal
 compose.tenants.yml

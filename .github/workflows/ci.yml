@@ -32,11 +32,17 @@ jobs:
       # Testcontainers uses the Docker daemon of the runner.
       - name: Test and build
         run: ./mvnw -B -ntp verify
+      # The same tests against the shared backend: one business per request, bound from the Caddy header
+      # (change shared-backend-for-hosted-businesses). Tests of direct printing are skipped there.
+      - name: Test in shared mode
+        run: ./mvnw -B -ntp surefire:test -Pshared-tenancy
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: backend-test-reports
-          path: backend/target/surefire-reports/
+          path: |
+            backend/target/surefire-reports/
+            backend/target/surefire-reports-shared/
           if-no-files-found: ignore
 
   # Registration service (change add-registration-and-trial, task 4.1).

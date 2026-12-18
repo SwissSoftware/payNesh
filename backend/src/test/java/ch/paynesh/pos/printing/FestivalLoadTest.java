@@ -23,6 +23,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.context.TestPropertySource;
 
+import ch.paynesh.pos.support.DirectPrintingOnly;
 import ch.paynesh.pos.staff.Role;
 import ch.paynesh.pos.support.FakeEposPrinter;
 import ch.paynesh.pos.support.FakeEposPrinter.Fault;
@@ -34,6 +35,7 @@ import ch.paynesh.pos.support.FakeEposPrinter.Fault;
  * ticket carries the logo raster (change add-business-logo).
  */
 @TestPropertySource(properties = "pos.printing.epos-timeout=300ms")
+@DirectPrintingOnly
 class FestivalLoadTest extends PrintingTestSupport {
 
 	private static final int WAITERS = 15;

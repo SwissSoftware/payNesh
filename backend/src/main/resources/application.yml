@@ -28,12 +28,26 @@ server:
   # from a private proxy address (login limit per address, change cloud-hosting, design D7).
   forward-headers-strategy: native
 
+logging:
+  pattern:
+    # The business of the request or job, e.g. "INFO business=baeren" (change shared-backend-for-hosted-businesses,
+    # design D6); nothing on an on-site installation.
+    level: "%5p%replace( business=%X{business}){' business=$', ''}"
+
 springdoc:
   api-docs:
     # Off on hosted installations, so the API description is not public (change cloud-hosting, design D8).
     enabled: ${POS_API_DOCS:true}
 
 pos:
+  # "single": this backend serves one business (on site, dedicated hosted backend). "shared": it serves the businesses
+  # of pos.tenants-file, each with its own database and pos.image-dir/<code> (change
+  # shared-backend-for-hosted-businesses, design D3).
+  tenancy: ${POS_TENANCY:single}
+  # Shared mode: the registry written by tenant.sh (design D4), re-read every 5 seconds.
+  tenants-file: ${POS_TENANTS_FILE:./data/tenants.json}
+  # Shared mode: the domain of the business subdomains, e.g. "paynesh.ch"; the CORS origin is https://<code>.<domain>.
+  cloud-domain: ${POS_CLOUD_DOMAIN:}
   # Code of a hosted business, e.g. "baeren"; shown as its name until the admin sets one (design D6).
   business-code: ${POS_BUSINESS_CODE:}
   # Business language of a new installation, e.g. "fr"; read only while the database has no staff (change
@@ -42,7 +56,8 @@ pos:
   # Origins allowed to call the API from a browser (Flutter web dev server).
   cors-allowed-origins: ${POS_CORS_ALLOWED_ORIGINS:http://localhost:5173}
   time-zone: Europe/Zurich
-  # Menu item images (design D8). Must be a persistent volume in production.
+  # Menu item images (design D8). Must be a persistent volume in production. In shared mode the root of one directory
+  # per business.
   image-dir: ${POS_IMAGE_DIR:./data/images}
   printing:
     # false on hosted installations: tickets stay queued, no printer address is contacted (change cloud-hosting, D5).

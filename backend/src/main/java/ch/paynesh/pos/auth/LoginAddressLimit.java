@@ -12,11 +12,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import ch.paynesh.pos.tenant.TenantScoped;
+import ch.paynesh.pos.tenant.Tenants;
+
 /**
  * Failed logins per network address (spec staff-access, "Brute-force protection"; change cloud-hosting, design D7):
  * after {@link #MAX_FAILURES} failures within {@link #WINDOW}, every login from that address is rejected for
- * {@link #BLOCK}. Successful logins do not count. Kept in memory: each installation has its own backend, and losing
- * the counters on a restart is acceptable.
+ * {@link #BLOCK}. Successful logins do not count. Kept in memory per business, so failures at one business of a shared
+ * backend do not block the address at another (spec hosted-installations, "Login limits per business"); losing the
+ * counters on a restart is acceptable.
  */
 @Component
 public class LoginAddressLimit {
@@ -32,12 +36,26 @@ public class LoginAddressLimit {
 
 	private static final Logger log = LoggerFactory.getLogger(LoginAddressLimit.class);
 
-	private final Map<String, Deque<Instant>> failures = new HashMap<>();
+	/** The counters of one business. */
+	private record Counters(Map<String, Deque<Instant>> failures, Map<String, Instant> blockedUntil) {
 
-	private final Map<String, Instant> blockedUntil = new HashMap<>();
+		Counters() {
+			this(new HashMap<>(), new HashMap<>());
+		}
+
+	}
+
+	private final TenantScoped<Counters> counters;
+
+	public LoginAddressLimit(Tenants tenants) {
+		this.counters = tenants.scoped(Counters::new);
+	}
 
 	/** Whether logins from {@code address} are currently rejected. */
 	public synchronized boolean blocked(String address, Instant now) {
+		Counters c = counters.get();
+		var failures = c.failures();
+		var blockedUntil = c.blockedUntil();
 		Instant until = blockedUntil.get(key(address));
 		if (until == null) {
 			return false;
@@ -53,6 +71,9 @@ public class LoginAddressLimit {
 	/** Counts a failed login from {@code address} and starts the block when the limit is reached. */
 	public synchronized void failed(String address, Instant now) {
 		String key = key(address);
+		Counters c = counters.get();
+		var failures = c.failures();
+		var blockedUntil = c.blockedUntil();
 		Deque<Instant> recent = failures.computeIfAbsent(key, k -> new ArrayDeque<>());
 		dropOlderThanWindow(recent, now);
 		recent.addLast(now);
@@ -62,17 +83,21 @@ public class LoginAddressLimit {
 					WINDOW);
 		}
 		if (failures.size() > PRUNE_ABOVE) {
-			prune(now);
+			prune(c, now);
 		}
 	}
 
 	/** Forgets everything; for tests. */
 	public synchronized void reset() {
-		failures.clear();
-		blockedUntil.clear();
+		for (Counters c : counters.all()) {
+			c.failures().clear();
+			c.blockedUntil().clear();
+		}
 	}
 
-	private void prune(Instant now) {
+	private static void prune(Counters c, Instant now) {
+		var failures = c.failures();
+		var blockedUntil = c.blockedUntil();
 		for (Iterator<Map.Entry<String, Deque<Instant>>> it = failures.entrySet().iterator(); it.hasNext();) {
 			Map.Entry<String, Deque<Instant>> entry = it.next();
 			dropOlderThanWindow(entry.getValue(), now);

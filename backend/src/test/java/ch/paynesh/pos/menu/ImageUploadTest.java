@@ -12,7 +12,6 @@ import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Random;
@@ -21,15 +20,19 @@ import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.ResultActions;
 
 import com.jayway.jsonpath.JsonPath;
 
+import ch.paynesh.pos.tenant.Tenants;
+
 class ImageUploadTest extends MenuTestSupport {
 
-	private static final Path IMAGE_DIR = Path.of("target/test-images");
+	@Autowired
+	private Tenants tenants;
 
 	private long margherita;
 
@@ -116,8 +119,8 @@ class ImageUploadTest extends MenuTestSupport {
 		String first = imageUrl(upload(margherita, "a.jpg", noiseImage(300, 300, "jpg")));
 		String second = imageUrl(upload(margherita, "b.jpg", noiseImage(300, 300, "jpg")));
 		assertThat(second).isNotEqualTo(first);
-		assertThat(IMAGE_DIR.resolve(fileName(first))).doesNotExist();
-		assertThat(IMAGE_DIR.resolve(fileName(second))).exists();
+		assertThat(imageDir().resolve(fileName(first))).doesNotExist();
+		assertThat(imageDir().resolve(fileName(second))).exists();
 	}
 
 	@Test
@@ -126,7 +129,7 @@ class ImageUploadTest extends MenuTestSupport {
 		mvc.perform(delete("/admin/items/" + margherita + "/image").header(HttpHeaders.AUTHORIZATION, bearer(admin)))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.imageUrl").doesNotExist());
-		assertThat(IMAGE_DIR.resolve(fileName(url))).doesNotExist();
+		assertThat(imageDir().resolve(fileName(url))).doesNotExist();
 		mvc.perform(get(url)).andExpect(status().isNotFound());
 	}
 
@@ -196,13 +199,9 @@ class ImageUploadTest extends MenuTestSupport {
 		return out.toByteArray();
 	}
 
-	static {
-		try {
-			Files.createDirectories(IMAGE_DIR);
-		}
-		catch (Exception ex) {
-			throw new IllegalStateException(ex);
-		}
+	/** The image folder of the business the test runs for ({@code target/test-images}, or its folder in shared mode). */
+	private Path imageDir() {
+		return tenants.current().imageDir();
 	}
 
 }

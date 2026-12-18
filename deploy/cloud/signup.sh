@@ -156,7 +156,8 @@ room_for() {
 	for t in $(tenants); do
 		case "$t $(state_of "$t")" in
 		"$1 "*) ;;
-		*" active" | *" creating") active=$((active + 1)) ;;
+		# Businesses of the shared backend count like the others (change shared-backend-for-hosted-businesses).
+		*" active" | *" creating" | *" moving") active=$((active + 1)) ;;
 		esac
 	done
 	[ "$active" -lt "${max_active:-15}" ] || return 1

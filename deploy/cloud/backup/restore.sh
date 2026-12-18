@@ -1,6 +1,6 @@
 #!/bin/sh
 # Restores one hosted business from a backup written by backup.sh (change cloud-hosting, design D9).
-# Called by tenant.sh restore, which stops the business's backend first:
+# Called by tenant.sh restore, which stops the business's backend (or has the shared backend drop it) first:
 #   restore.sh <code> <stamp> --check   only make sure the backup is here (fetching it from the remote if needed)
 #   restore.sh <code> <stamp>           replace that business's database and images with the backup
 # Called by signup.sh restore, which stops the registration service first:
@@ -39,7 +39,13 @@ fi
 # Objects belong to the business's role, also for a dump taken on an on-site installation (owner "pos").
 pg_restore --clean --if-exists --no-owner --role="$role" --exit-on-error --single-transaction \
 	--dbname="$role" "$dump"
-mkdir -p "/images/$code"
-find "/images/$code" -mindepth 1 -delete
-tar -xzf "$images" -C "/images/$code"
+# Into the image directory of the business's backend kind; the archive is the same for both (design D8).
+if grep -q '^POS_BACKEND=shared' "/tenants/$code.env" 2>/dev/null; then
+	target="/images-shared/$code"
+else
+	target="/images/$code"
+fi
+mkdir -p "$target"
+find "$target" -mindepth 1 -delete
+tar -xzf "$images" -C "$target"
 echo "restored paynesh-$code-$stamp"

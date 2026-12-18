@@ -1,5 +1,6 @@
 # Hosted installations (change cloud-hosting, design D1-D4, D9). Do not run this file alone:
-# deploy/cloud/tenant.sh generates compose.tenants.yml (one backend per business) and runs
+# deploy/cloud/tenant.sh generates compose.tenants.yml (the shared backend and one backend per dedicated business)
+# and runs
 #   docker compose --env-file .env -f compose.yml -f compose.tenants.yml ...
 # See docs/cloud-operations.md.
 name: paynesh-cloud
@@ -8,7 +9,8 @@ services:
   postgres:
     image: postgres:17-alpine
     restart: unless-stopped
-    # Each backend keeps up to 10 connections; the default of 100 would be used up by about 10 businesses.
+    # Each dedicated backend keeps up to 10 connections, the shared backend up to 4 per business; the default of 100
+    # would be used up by about 10 dedicated businesses (docs/cloud-operations.md, "Memory and connections").
     command: ["postgres", "-c", "max_connections=300"]
     environment:
       POSTGRES_USER: postgres

@@ -10,13 +10,18 @@ import javax.imageio.ImageIO;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import ch.paynesh.pos.settings.LogoStore;
+import ch.paynesh.pos.tenant.Tenant;
+import ch.paynesh.pos.tenant.TenantScoped;
+import ch.paynesh.pos.tenant.Tenants;
 
 /**
  * The logo as a mono raster for a paper width (change add-business-logo, design D6; add-escpos-printers, design D2):
- * at most 384 dots wide on 80 mm paper and 256 on 58 mm. Shared by every transport.
+ * at most 384 dots wide on 80 mm paper and 256 on 58 mm. Shared by every transport; cached per business (change
+ * shared-backend-for-hosted-businesses, design D6).
  */
 @Component
 public class LogoRasters {
@@ -28,10 +33,17 @@ public class LogoRasters {
 	/**
 	 * Rasters by logo reference and paper width; files are content-addressed and never change, so entries stay valid.
 	 */
-	private final Map<String, MonoRaster> rasters = new ConcurrentHashMap<>();
+	private final TenantScoped<Map<String, MonoRaster>> rasters;
 
-	public LogoRasters(LogoStore logos) {
+	@Autowired
+	public LogoRasters(LogoStore logos, Tenants tenants) {
 		this.logos = logos;
+		this.rasters = tenants.scoped(ConcurrentHashMap::new);
+	}
+
+	/** Rasters of a store outside the application, e.g. in tests: one cache for whatever business is bound. */
+	public LogoRasters(LogoStore logos) {
+		this(logos, Tenants.single(new Tenant("", java.nio.file.Path.of(""), "")));
 	}
 
 	/**
@@ -40,6 +52,7 @@ public class LogoRasters {
 	 */
 	public Optional<MonoRaster> raster(String ref, Printer.PaperWidth paper) {
 		String key = ref + "@" + paper.mm();
+		Map<String, MonoRaster> rasters = this.rasters.get();
 		MonoRaster cached = rasters.get(key);
 		if (cached != null) {
 			return Optional.of(cached);

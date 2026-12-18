@@ -8,6 +8,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import ch.paynesh.pos.support.DirectPrintingOnly;
 import ch.paynesh.pos.settings.Language;
 
 
@@ -229,6 +230,7 @@ class TicketRenderingTest extends PrintingTestSupport {
 	}
 
 	@Test
+	@DirectPrintingOnly
 	void testPrintShowsTheLogoWhenALogoIsSetAndEitherSwitchIsOn() throws Exception {
 		var fake = fakePrinter();
 		long bar = printer("Test bar", fake.address(), Station.BAR);

@@ -11,7 +11,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.nio.file.Path;
 import java.util.EnumSet;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -28,12 +30,16 @@ import com.jayway.jsonpath.JsonPath;
 import ch.paynesh.pos.staff.Role;
 import ch.paynesh.pos.support.IntegrationTest;
 import ch.paynesh.pos.support.TestImages;
+import ch.paynesh.pos.tenant.Tenants;
 
 /** Business details (spec venue-mode) and features, templates, terms (spec business-features). */
 class SettingsControllerTest extends IntegrationTest {
 
 	private static final String RESTAURANT_WITHOUT_INVOICES = """
 			{"tables":true,"stations":true,"customers":true,"invoices":false,"sales-report":false}""";
+
+	@Autowired
+	private Tenants tenants;
 
 	@Autowired
 	TransactionTemplate tx;
@@ -287,16 +293,25 @@ class SettingsControllerTest extends IntegrationTest {
 		long staff = createStaff("anna", Role.WAITER, "4711");
 		var orderLocked = new CountDownLatch(1);
 		var release = new CountDownLatch(1);
-		var send = CompletableFuture.runAsync(() -> tx.executeWithoutResult(s -> {
+		// The business goes along to the other threads, like for every hand-off in the backend.
+		var send = CompletableFuture.runAsync(Tenants.wrap(() -> tx.executeWithoutResult(s -> {
 			settingsService.lockFeaturesForOrder();
 			jdbc.sql("INSERT INTO orders (table_label, sent_by, sent_at) VALUES ('12', ?, now())")
 				.param(staff)
 				.update();
 			orderLocked.countDown();
 			await(release);
-		}));
+		})));
 		assertThat(orderLocked.await(5, TimeUnit.SECONDS)).isTrue();
-		var change = CompletableFuture.supplyAsync(() -> settingsService.applyTemplate(Template.SALON));
+		Callable<Settings> applying = Tenants.wrap(() -> settingsService.applyTemplate(Template.SALON));
+		var change = CompletableFuture.supplyAsync(() -> {
+			try {
+				return applying.call();
+			}
+			catch (Exception ex) {
+				throw new CompletionException(ex);
+			}
+		});
 		Thread.sleep(300);
 		assertThat(change).isNotDone();
 		release.countDown();
@@ -381,8 +396,8 @@ class SettingsControllerTest extends IntegrationTest {
 		return JsonPath.read(result.andReturn().getResponse().getContentAsString(), "$.logoUrl");
 	}
 
-	private static Path logoFile(String url) {
-		return Path.of("target/test-images/logos").resolve(url.substring("/logos/".length()));
+	private Path logoFile(String url) {
+		return tenants.current().imageDir().resolve("logos").resolve(url.substring("/logos/".length()));
 	}
 
 	private ResultActions save(String token, String body) throws Exception {

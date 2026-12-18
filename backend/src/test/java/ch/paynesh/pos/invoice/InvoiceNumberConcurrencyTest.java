@@ -18,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import ch.paynesh.pos.auth.AuthenticatedStaff;
 import ch.paynesh.pos.common.ApiException;
 import ch.paynesh.pos.staff.Role;
+import ch.paynesh.pos.tenant.Tenants;
 
 /** Invoice numbers have no gaps and no duplicates under load (spec invoicing, "Invoice numbers"; design D5). */
 class InvoiceNumberConcurrencyTest extends InvoiceTestSupport {
@@ -39,10 +40,11 @@ class InvoiceNumberConcurrencyTest extends InvoiceTestSupport {
 		try {
 			List<Future<String>> results = new ArrayList<>();
 			for (long order : orders) {
-				Callable<String> issue = () -> {
+				// For the business of the test, like every hand-off to another thread in the backend.
+				Callable<String> issue = Tenants.wrap(() -> {
 					start.await();
 					return invoices.issue(order, anna).number();
-				};
+				});
 				results.add(pool.submit(issue));
 			}
 			start.countDown();

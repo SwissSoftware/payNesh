@@ -14,6 +14,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import com.jayway.jsonpath.JsonPath;
 
+import ch.paynesh.pos.support.DirectPrintingOnly;
 import ch.paynesh.pos.settings.Template;
 import ch.paynesh.pos.support.FakeEposPrinter;
 
@@ -111,6 +112,7 @@ class PrinterAdminTest extends PrintingTestSupport {
 	}
 
 	@Test
+	@DirectPrintingOnly
 	void testPrintReportsSuccessAndFailure() throws Exception {
 		var fake = fakePrinter();
 		item("Pizza", "Margherita", Station.KITCHEN);
