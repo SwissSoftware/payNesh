@@ -7,7 +7,7 @@ Planning lives in `openspec/changes/add-pos-ordering-system/`.
 
 | Path | Content |
 |---|---|
-| `backend/` | Java 21, Spring Boot, Maven, Flyway migrations (`src/main/resources/db/migration`) |
+| `backend/` | Java 25, Spring Boot, Maven, Flyway migrations (`src/main/resources/db/migration`) |
 | `app/` | Flutter app (waiter and admin), built for web |
 | `portal/` | Registration service of the hosted server (Spring Boot): form, e-mails, licence requests |
 | `deploy/` | Docker Compose files: `docker-compose.dev.yml` (dev database), `docker-compose.yml` (on-site production with HTTPS and backups), `cloud/` (hosted installations of many businesses, `tenant.sh`, `signup.sh`) |
@@ -16,7 +16,7 @@ Planning lives in `openspec/changes/add-pos-ordering-system/`.
 
 ## Local development
 
-Prerequisites: Java 21 (`.java-version` pins it for jenv), Flutter, and a Docker-compatible runtime
+Prerequisites: Java 25 (`.java-version` pins it for jenv), Flutter, and a Docker-compatible runtime
 (Docker Desktop or Podman with `docker-compose`).
 
 ```sh

@@ -29,7 +29,8 @@ Everything lives in `deploy/cloud/`. `tenants/<code>.env` is the list of busines
 - A Linux VPS (e.g. Infomaniak) with Docker Engine and the Compose plugin, `git`, `curl`, `openssl`, `perl` and
   `flock` (the last two are part of every Debian and Ubuntu).
 - Memory: about 1 GB for PostgreSQL and Caddy plus `POS_BACKEND_MEMORY` (default 512 MB) per business. 16 GB are
-  enough for about 20 businesses.
+  enough for about 20 businesses. A backend uses about 200–260 MB of it in normal operation; the move to Java 25 with
+  Compact Object Headers did not change that measurably, so the default stays at 512 MB.
 - Open ports 80 and 443 only.
 
 ### DNS
