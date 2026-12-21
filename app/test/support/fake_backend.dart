@@ -640,6 +640,10 @@ class FakeBackend {
   /// Holds discovery requests open when a test needs to inspect the searching state.
   Completer<void>? discoveryGate;
 
+  /// Holds `GET /settings` open, e.g. to inspect the home screen before the
+  /// settings are known (change show-business-logo-in-app-bar).
+  Completer<void>? settingsGate;
+
   /// A printer that prints the lines of [categoryIds] if [tickets] is on, and
   /// invoice receipts if [receipts] is on (change printer-category-routing).
   int addPrinter(
@@ -1138,6 +1142,9 @@ class FakeBackend {
     final path = r.url.path;
     if (path == '/admin/printers/discover') {
       await discoveryGate?.future;
+    }
+    if (path == '/settings' && r.method == 'GET') {
+      await settingsGate?.future;
     }
     final isJson = r.headers['Content-Type']?.startsWith('application/json') ?? false;
     final body = isJson && r.body.isNotEmpty ? jsonDecode(r.body) as Map<String, dynamic> : null;

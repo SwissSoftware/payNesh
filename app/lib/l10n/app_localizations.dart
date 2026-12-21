@@ -350,6 +350,18 @@ abstract class AppLocalizations {
   /// **'Log out'**
   String get homeLogOut;
 
+  /// No description provided for @homeBusinessLogoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} logo'**
+  String homeBusinessLogoLabel(String name);
+
+  /// No description provided for @homeBusinessLogo.
+  ///
+  /// In en, this message translates to:
+  /// **'Business logo'**
+  String get homeBusinessLogo;
+
   /// No description provided for @stationAlertStatus.
   ///
   /// In en, this message translates to:

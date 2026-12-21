@@ -41,6 +41,8 @@
   "homeSectionStation": "Postazione",
   "homeMore": "Altro",
   "homeLogOut": "Esci",
+  "homeBusinessLogoLabel": "Logo di {name}",
+  "homeBusinessLogo": "Logo aziendale",
   "stationAlertStatus": "{printer}: {status}",
   "stationAlertStatusWaiting": "{printer}: {status}, {count, plural, =1{1 comanda in attesa} other{{count} comande in attesa}}",
   "stationAlertWaitingLong": "{printer}: {count, plural, =1{1 comanda in attesa} other{{count} comande in attesa}} da {seconds} s",

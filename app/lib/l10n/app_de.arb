@@ -41,6 +41,8 @@
   "homeSectionStation": "Station",
   "homeMore": "Mehr",
   "homeLogOut": "Abmelden",
+  "homeBusinessLogoLabel": "Logo {name}",
+  "homeBusinessLogo": "Firmenlogo",
   "stationAlertStatus": "{printer}: {status}",
   "stationAlertStatusWaiting": "{printer}: {status}, {count, plural, =1{1 Bon wartet} other{{count} Bons warten}}",
   "stationAlertWaitingLong": "{printer}: {count, plural, =1{1 Bon wartet} other{{count} Bons warten}} seit {seconds} s",

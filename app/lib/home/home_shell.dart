@@ -9,6 +9,7 @@ import '../admin/staff_screen.dart';
 import '../admin/tables_api.dart';
 import '../admin/tables_screen.dart';
 import '../auth/session.dart';
+import '../branding/business_logo.dart';
 import '../branding/paynesh_logo.dart';
 import '../bridge/bridge_screen.dart';
 import '../customers/customer_api.dart';
@@ -291,7 +292,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       controller: _settings,
       child: Scaffold(
         appBar: AppBar(
-          title: _title(sections[index].label),
+          title: _title(sections[index].label, settings),
           actions: [
             Center(child: Text(me.displayName, key: const Key('current-user'))),
             IconButton(
@@ -339,11 +340,18 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         );
 
   /// The compact logo before the section title (change add-app-logo, design
-  /// D4); below 400 px the logo shrinks to the mark.
-  Widget _title(String label) => Row(
+  /// D4); below 400 px the logo shrinks to the mark. An uploaded business
+  /// logo follows the PayNesh logo and brings its own gap (change
+  /// show-business-logo-in-app-bar, design D4).
+  Widget _title(String label, AppSettings settings) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
       const PayneshLogo.compact(),
+      if (settings.logoUrl case final logoUrl?)
+        BusinessLogo(
+          url: _settings.api.resolve(logoUrl),
+          businessName: settings.businessName,
+        ),
       const SizedBox(width: 12),
       Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
     ],

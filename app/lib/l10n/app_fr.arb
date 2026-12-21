@@ -41,6 +41,8 @@
   "homeSectionStation": "Poste",
   "homeMore": "Plus",
   "homeLogOut": "Se déconnecter",
+  "homeBusinessLogoLabel": "Logo de {name}",
+  "homeBusinessLogo": "Logo de l'entreprise",
   "stationAlertStatus": "{printer} : {status}",
   "stationAlertStatusWaiting": "{printer} : {status}, {count, plural, =1{1 ticket en attente} other{{count} tickets en attente}}",
   "stationAlertWaitingLong": "{printer} : {count, plural, =1{1 ticket en attente} other{{count} tickets en attente}} depuis {seconds} s",

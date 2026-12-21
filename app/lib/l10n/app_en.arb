@@ -51,6 +51,15 @@
   "homeSectionStation": "Station",
   "homeMore": "More",
   "homeLogOut": "Log out",
+  "homeBusinessLogoLabel": "{name} logo",
+  "@homeBusinessLogoLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeBusinessLogo": "Business logo",
   "stationAlertStatus": "{printer}: {status}",
   "@stationAlertStatus": {
     "placeholders": {

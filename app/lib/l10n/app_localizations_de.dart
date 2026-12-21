@@ -139,6 +139,14 @@ class AppLocalizationsDe extends AppLocalizations {
   String get homeLogOut => 'Abmelden';
 
   @override
+  String homeBusinessLogoLabel(String name) {
+    return 'Logo $name';
+  }
+
+  @override
+  String get homeBusinessLogo => 'Firmenlogo';
+
+  @override
   String stationAlertStatus(String printer, String status) {
     return '$printer: $status';
   }
