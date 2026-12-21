@@ -35,7 +35,7 @@
 ## 6. Integration checks
 
 - [x] 6.1 Run `cd backend && ./mvnw test` and `cd app && flutter test`, and confirm that all tests pass.
-- [ ] 6.2 Manual check against a local backend: switch on `inventory`, track "Cola" with 3 and a minimum of 1, send an order with 2 "Cola" (stock 1, marked low), try to send 2 more (rejected with "1 left"), send 1 (tile shows "Sold out"), cancel that line (stock 1, tile available again), record a receipt of 24, export the month, and switch `inventory` off and send 5 "Cola" (accepted, stock unchanged). Verify by checking the journal shows start, sale, sale, cancel, and receipt entries with correct resulting stock.
+- [x] 6.2 Manual check against a local backend: switch on `inventory`, track "Cola" with 3 and a minimum of 1, send an order with 2 "Cola" (stock 1, marked low), try to send 2 more (rejected with "1 left"), send 1 (tile shows "Sold out"), cancel that line (stock 1, tile available again), record a receipt of 24, export the month, and switch `inventory` off and send 5 "Cola" (accepted, stock unchanged). Verify by checking the journal shows start, sale, sale, cancel, and receipt entries with correct resulting stock.
 
 ## Workflow follow-up
 
