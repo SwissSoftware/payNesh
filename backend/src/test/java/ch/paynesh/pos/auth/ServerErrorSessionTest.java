@@ -34,7 +34,8 @@ import ch.paynesh.pos.support.IntegrationTest;
  * 401 came from.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT,
-		properties = { "pos.image-dir=target/test-images", "pos.printing.worker-enabled=false" })
+		properties = { "pos.image-dir=target/test-images", "pos.printing.worker-enabled=false",
+		"pos.guest.jobs-enabled=false" })
 class ServerErrorSessionTest extends IntegrationTest {
 
 	private static final String SECRET = "SELECT card_number FROM secret_table";

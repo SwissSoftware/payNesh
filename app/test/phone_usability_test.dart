@@ -24,6 +24,7 @@ Future<_Setup> _start(
   double scale, {
   bool admin = false,
   bool trial = false,
+  bool selfOrdering = false,
   AppLanguage language = AppLanguage.en,
 }) async {
   final s = _Setup()..app = AppHarness(tester);
@@ -37,6 +38,7 @@ Future<_Setup> _start(
     };
   }
   b.language = language.code;
+  if (selfOrdering) (b.salon.settings['features'] as Map)['self-ordering'] = true;
   b.salon.settings = {...b.salon.settings, 'language': language.code};
   b.addStaff('anna', 'waiter', '4711', displayName: 'Anna');
   b.addStaff('boss', 'admin', '1111', displayName: 'Boss');
@@ -209,6 +211,22 @@ void main() {
             await _tap(tester, find.byKey(const Key('nav-more')));
             await _tap(tester, find.text(l10n.homeSectionSettings));
 
+            await _expectUsable(tester);
+            semantics.dispose();
+          });
+
+          // Change collapsible-table-groups, task 2.5: the toolbar with
+          // "Collapse all" and the QR button still fits.
+          testWidgets('admin tables with self-ordering', (tester) async {
+            final semantics = tester.ensureSemantics();
+            await _start(tester, size, scale, admin: true, selfOrdering: true, language: language);
+            await _tap(tester, find.byKey(const Key('nav-more')));
+            await _tap(tester, find.text(l10n.homeSectionTables));
+
+            expect(find.byKey(const Key('tables-collapse-all')), findsOneWidget);
+            expect(find.byKey(const Key('tables-qr-download')), findsOneWidget);
+            await _expectUsable(tester);
+            await _tap(tester, find.byKey(const Key('tables-collapse-all')));
             await _expectUsable(tester);
             semantics.dispose();
           });

@@ -26,6 +26,8 @@ import ch.paynesh.pos.common.IdempotencyFilter;
 import ch.paynesh.pos.common.IdempotencyRepository;
 import ch.paynesh.pos.common.Problems;
 import ch.paynesh.pos.common.Texts;
+import ch.paynesh.pos.guest.GuestAddressLimit;
+import ch.paynesh.pos.guest.GuestRateLimitFilter;
 import ch.paynesh.pos.printing.BridgeAuthenticationFilter;
 import ch.paynesh.pos.printing.BridgeTokens;
 
@@ -39,7 +41,7 @@ public class SecurityConfig {
 
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http, AuthService auth, IdempotencyRepository idempotencyKeys,
-			BridgeTokens bridgeTokens, Clock clock, Texts texts) throws Exception {
+			BridgeTokens bridgeTokens, Clock clock, Texts texts, GuestAddressLimit guestLimit) throws Exception {
 		http.csrf(csrf -> csrf.disable()) // bearer tokens, no cookies
 			.cors(Customizer.withDefaults())
 			.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -49,6 +51,8 @@ public class SecurityConfig {
 			.addFilterBefore(new TokenAuthenticationFilter(auth), AnonymousAuthenticationFilter.class)
 			// Print bridges of USB printers (change add-escpos-printers, design D4).
 			.addFilterBefore(new BridgeAuthenticationFilter(bridgeTokens), AnonymousAuthenticationFilter.class)
+			// Public guest endpoints, limited per address (change self-ordering, design D7).
+			.addFilterBefore(new GuestRateLimitFilter(guestLimit, texts), AnonymousAuthenticationFilter.class)
 			// After authorization, so only permitted requests claim a key and keys are scoped per staff member.
 			.addFilterAfter(new IdempotencyFilter(idempotencyKeys, clock, texts), AuthorizationFilter.class)
 			.authorizeHttpRequests(routes -> routes
@@ -59,6 +63,10 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.GET, "/health", "/images/*", "/logos/*", "/installation").permitAll()
 				.requestMatchers(HttpMethod.HEAD, "/health", "/images/*", "/logos/*").permitAll()
 				.requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
+				// Guests and payment notifications have no login; these controllers reveal nothing else (change
+				// self-ordering, design D7). A notification is only a hint, confirmed with the provider (design D4).
+				.requestMatchers("/guest/**").permitAll()
+				.requestMatchers(HttpMethod.POST, "/payments/webhook/**").permitAll()
 				.requestMatchers("/v3/api-docs/**").permitAll()
 				// Staff sessions only; a print bridge is authenticated too but may reach nothing but /bridge/**.
 				.requestMatchers("/auth/**").hasAnyRole("WAITER", "STATION")

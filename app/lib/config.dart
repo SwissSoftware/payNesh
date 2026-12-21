@@ -2,7 +2,7 @@
 /// `--dart-define=API_BASE_URL=https://pos.local`.
 const String apiBaseUrl = String.fromEnvironment(
   'API_BASE_URL',
-  defaultValue: 'http://localhost:8081',
+  defaultValue: 'http://localhost:8083',
 );
 
 /// Whether `API_BASE_URL` was given at build time. Builds with a fixed address

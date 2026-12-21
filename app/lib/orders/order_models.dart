@@ -15,6 +15,8 @@ class OrderSummary {
     this.customerNumber,
     this.customerName,
     this.invoice,
+    this.guest = false,
+    this.guestName,
   });
 
   factory OrderSummary.fromJson(Map<String, dynamic> json) => OrderSummary(
@@ -24,7 +26,7 @@ class OrderSummary {
     customerName: json['customerName'] as String?,
     invoice: InvoiceRef.fromJsonOrNull(json['invoice']),
     status: OrderStatus.values.byName(json['status'] as String),
-    waiter: json['waiter'] as String,
+    waiter: json['waiter'] as String? ?? '',
     sentAt: DateTime.parse(json['sentAt'] as String),
     total: json['total'] as String,
     printStatus: switch (json['printStatus'] as String?) {
@@ -32,6 +34,8 @@ class OrderSummary {
       null => null,
     },
     printError: json['printError'] as String?,
+    guest: json['source'] == 'guest',
+    guestName: json['guestName'] as String?,
   );
 
   final int id;
@@ -47,6 +51,11 @@ class OrderSummary {
   final String waiter;
   final DateTime sentAt;
   final String total;
+
+  /// Ordered and paid by a guest (change self-ordering); [guestName] is shown
+  /// in place of the waiter, null once removed after 90 days.
+  final bool guest;
+  final String? guestName;
 
   /// "Table 12", the customer's name, both, or "Order 42" for a counter sale.
   String title(AppLocalizations l10n) => orderTitle(
@@ -65,6 +74,33 @@ class OrderSummary {
 }
 
 enum OrderStatus { sent, voided }
+
+/// A paid guest order whose tickets are not printed 5 minutes after the
+/// payment (change self-ordering, design D13). [problems] name the printers and
+/// why, e.g. "Kitchen: paper end".
+class UnprintedGuestOrder {
+  UnprintedGuestOrder({
+    required this.orderId,
+    this.guestName,
+    this.tableLabel,
+    required this.sentAt,
+    required this.problems,
+  });
+
+  factory UnprintedGuestOrder.fromJson(Map<String, dynamic> json) => UnprintedGuestOrder(
+    orderId: json['orderId'] as int,
+    guestName: json['guestName'] as String?,
+    tableLabel: json['tableLabel'] as String?,
+    sentAt: DateTime.parse(json['sentAt'] as String),
+    problems: [for (final p in json['problems'] as List) p as String],
+  );
+
+  final int orderId;
+  final String? guestName;
+  final String? tableLabel;
+  final DateTime sentAt;
+  final List<String> problems;
+}
 
 /// The invoice of a salon order: the one that is not cancelled, else the latest
 /// cancelled one. [status] is open, paid, or cancelled.

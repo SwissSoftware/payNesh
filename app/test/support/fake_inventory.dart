@@ -14,6 +14,10 @@ extension FakeInventory on FakeBackend {
     _movement(i, 'start', stock, null);
   }
 
+  /// Pieces of [itemId] held by guest orders waiting for payment (change
+  /// self-ordering).
+  void reserve(int itemId, int qty) => items.firstWhere((i) => i['id'] == itemId)['reserved'] = qty;
+
   int? stockOf(int itemId) => items.firstWhere((i) => i['id'] == itemId)['stock'] as int?;
 
   bool get _inventoryOn => salon.has('inventory');
@@ -32,6 +36,7 @@ extension FakeInventory on FakeBackend {
     'stock': _tracked(i) ? i['stock'] : null,
     'minStock': _tracked(i) ? i['minStock'] : null,
     'low': _low(i),
+    'reserved': _tracked(i) ? (i['reserved'] as int? ?? 0) : 0,
   };
 
   void _movement(Map<String, dynamic> i, String kind, int delta, String? note, {int? orderId}) {

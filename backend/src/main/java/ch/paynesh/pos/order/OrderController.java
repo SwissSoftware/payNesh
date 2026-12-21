@@ -44,17 +44,21 @@ public class OrderController {
 
 	private final OrderService service;
 
-	public OrderController(OrderService service) {
+	private final ch.paynesh.pos.guest.UnprintedGuestOrders unprinted;
+
+	public OrderController(OrderService service, ch.paynesh.pos.guest.UnprintedGuestOrders unprinted) {
 		this.service = service;
+		this.unprinted = unprinted;
 	}
 
 	/**
 	 * {@code printStatus} is printed, pending (waiting or printing), unclear, or failed, with {@code printError} the
-	 * error or the reason it waits; null without tickets.
+	 * error or the reason it waits; null without tickets. A guest order has {@code source} guest, no waiter, and its
+	 * {@code guestName}, which is null once removed after 90 days (change self-ordering).
 	 */
 	public record OrderSummaryView(long id, String tableLabel, OrderStatus status, String waiter, Instant sentAt,
 			String total, String printStatus, String printError, Integer customerNumber, String customerName,
-			InvoiceRefView invoice) {
+			InvoiceRefView invoice, OrderSource source, String guestName) {
 	}
 
 	/**
@@ -78,7 +82,7 @@ public class OrderController {
 	public record OrderView(long id, String tableLabel, OrderStatus status, String waiter, Instant sentAt,
 			int version, String total, List<LineView> lines, String voidReason, String voidedBy,
 			String voidedAtStation, List<TicketView> tickets, Long customerId, Integer customerNumber,
-			String customerName, InvoiceRefView invoice) {
+			String customerName, InvoiceRefView invoice, OrderSource source, String guestName) {
 
 		public static OrderView of(OrderService.OrderDetail d) {
 			Order o = d.order();
@@ -88,10 +92,13 @@ public class OrderController {
 						Money.format(l.unitPriceRappen()), l.qty(), l.note(), l.status(), Money.format(l.totalRappen()),
 						l.cancelReason(), l.cancelledByName(), l.cancelledAtStationName()))
 				.toList();
-			return new OrderView(o.id(), o.tableLabel(), o.status(), o.sentByName(), o.sentAt(), o.version(),
+			// Guest orders show the guest name in place of the waiter (change self-ordering); never null, so older
+			// apps that expect a waiter keep working.
+			String waiter = o.guest() ? (o.guestName() == null ? "" : o.guestName()) : o.sentByName();
+			return new OrderView(o.id(), o.tableLabel(), o.status(), waiter, o.sentAt(), o.version(),
 					Money.format(d.totalRappen()), lines, o.voidReason(), o.voidedByName(), o.voidedAtStationName(),
 					d.tickets().stream().map(TicketView::of).toList(), o.customerId(), o.customerNumber(),
-					o.customerName(), InvoiceRefView.of(d.invoice()));
+					o.customerName(), InvoiceRefView.of(d.invoice()), o.source(), o.guestName());
 		}
 
 	}
@@ -116,7 +123,25 @@ public class OrderController {
 			.stream()
 			.map(o -> new OrderSummaryView(o.id(), o.tableLabel(), o.status(), o.waiterName(), o.sentAt(),
 					Money.format(o.totalRappen()), o.printStatus(), o.printError(), o.customerNumber(),
-					o.customerName(), InvoiceRefView.of(o.invoice())))
+					o.customerName(), InvoiceRefView.of(o.invoice()), o.source(), o.guestName()))
+			.toList();
+		return ResponseEntity.ok().cacheControl(CacheControl.noCache()).body(views);
+	}
+
+	/** {@code problems} name the printers and why, e.g. "Kitchen: paper end". */
+	public record UnprintedGuestOrderView(long orderId, String guestName, String tableLabel, Instant sentAt,
+			List<String> problems) {
+	}
+
+	@GetMapping("/unprinted-guest")
+	@Operation(summary = "Paid guest orders not printed after 5 minutes",
+			description = "Polled with the order history; the app shows a warning while the list is not empty "
+					+ "(change self-ordering, design D13).")
+	public ResponseEntity<List<UnprintedGuestOrderView>> unprintedGuestOrders() {
+		var views = unprinted.find()
+			.stream()
+			.map(u -> new UnprintedGuestOrderView(u.orderId(), u.guestName(), u.tableLabel(), u.sentAt(),
+					u.problems()))
 			.toList();
 		return ResponseEntity.ok().cacheControl(CacheControl.noCache()).body(views);
 	}

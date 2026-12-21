@@ -459,6 +459,57 @@ class UpgradeMigrationTest {
 		jdbc.sql("DROP SCHEMA " + SCHEMA + " CASCADE").update();
 	}
 
+	/**
+	 * Change self-ordering, design D1, D5, D8: existing orders become staff orders with their values, every table gets
+	 * its own QR token, stock movements keep their staff, and self-ordering is off.
+	 */
+	@Test
+	void selfOrderingMigrationKeepsOrdersTablesAndStockMovements() {
+		jdbc.sql("DROP SCHEMA IF EXISTS " + SCHEMA + " CASCADE").update();
+		flyway("27").migrate();
+		in(SCHEMA, """
+				UPDATE installation_settings SET feature_tables = TRUE, feature_inventory = TRUE;
+				INSERT INTO staff (id, username, display_name, role, pin_hash) OVERRIDING SYSTEM VALUE
+				    VALUES (1, 'anna', 'Anna', 'waiter', 'h');
+				INSERT INTO category (id, name) OVERRIDING SYSTEM VALUE VALUES (1, 'Drinks');
+				INSERT INTO menu_item (id, category_id, name, price_rappen, stock_tracked, stock_qty)
+				    OVERRIDING SYSTEM VALUE VALUES (1, 1, 'Cola', 450, TRUE, 9);
+				INSERT INTO dining_table (number, name) VALUES ('1', NULL), ('2', 'Window'), ('3', NULL);
+				INSERT INTO orders (id, table_label, sent_by, sent_at, status) OVERRIDING SYSTEM VALUE
+				    VALUES (1, '1', 1, TIMESTAMPTZ '2026-12-01 12:00:00+01', 'sent'),
+				           (2, '2', 1, TIMESTAMPTZ '2026-12-02 12:00:00+01', 'voided');
+				INSERT INTO order_line (id, order_id, menu_item_id, name_snapshot, category_snapshot,
+				    unit_price_snapshot, qty) OVERRIDING SYSTEM VALUE VALUES (1, 1, 1, 'Cola', 'Drinks', 450, 1);
+				INSERT INTO stock_movement (created_at, menu_item_id, item_name, kind, delta, stock_after, staff_id,
+				    order_id) VALUES (now(), 1, 'Cola', 'sale', -1, 9, 1, 1);
+				""");
+
+		assertThat(flyway(null).migrate().success).isTrue();
+
+		assertThat(rows("""
+				SELECT id || ':' || table_label || ':' || status || ':' || source || ':' || sent_by || ':'
+				    || (created_at = sent_at) || ':' || coalesce(guest_name, '-') || ':' || coalesce(guest_key, '-')
+				FROM orders ORDER BY id"""))
+			.containsExactly("1:1:sent:staff:1:true:-:-", "2:2:voided:staff:1:true:-:-");
+		assertThat(rows("SELECT count(DISTINCT qr_token)::text FROM dining_table")).containsExactly("3");
+		assertThat(rows("SELECT length(qr_token)::text FROM dining_table")).containsOnly("32");
+		assertThat(one("SELECT staff_id || ':' || delta FROM stock_movement")).isEqualTo("1:-1");
+		assertThat(one("SELECT feature_self_ordering || ':' || coalesce(payment_provider, '-') FROM installation_settings"))
+			.isEqualTo("false:-");
+		assertThat(one("SELECT length(guest_token)::text FROM installation_settings")).isEqualTo("32");
+		// A staff order still needs its staff member, a guest order has none.
+		org.assertj.core.api.Assertions.assertThatThrownBy(() -> in(SCHEMA,
+				"INSERT INTO orders (table_label, sent_at, created_at) VALUES ('1', now(), now());"))
+			.hasMessageContaining("orders_source_sent_by_check");
+		in(SCHEMA, """
+				INSERT INTO orders (id, source, guest_name, guest_key, status, created_at, expires_at)
+				    OVERRIDING SYSTEM VALUE
+				    VALUES (3, 'guest', 'Mia', 'k1', 'pending_payment', now(), now() + interval '15 minutes');
+				""");
+		assertThat(rows("SELECT count(*)::text FROM orders")).containsExactly("3");
+		jdbc.sql("DROP SCHEMA " + SCHEMA + " CASCADE").update();
+	}
+
 	private java.util.List<String> rows(String sql) {
 		return jdbc.sql(sql.replaceAll("\\b(FROM|JOIN) (\\w+)", "$1 " + SCHEMA + ".$2")).query(String.class).list();
 	}

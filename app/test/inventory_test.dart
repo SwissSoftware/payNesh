@@ -83,6 +83,17 @@ void main() {
     expect(find.text('2 items low'), findsOneWidget);
   });
 
+  // Spec inventory (change self-ordering), scenario "Count with reservations":
+  // the inventory screen shows the reserved quantity.
+  testWidgets('shows the quantity reserved by guest orders', (tester) async {
+    final (app, items) = await start(tester);
+    app.backend.reserve(items.fanta, 3);
+    await openInventory(tester);
+
+    expect(subtitle(tester, items.fanta), endsWith(' · 3 reserved'));
+    expect(subtitle(tester, items.cola), 'Stock 6 · minimum 6');
+  });
+
   // Scenario "Filter low items".
   testWidgets('the filter "Low stock" shows only low items', (tester) async {
     final (_, items) = await start(tester);

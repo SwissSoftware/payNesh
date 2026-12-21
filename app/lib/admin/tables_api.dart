@@ -1,4 +1,5 @@
 import '../api/api_client.dart';
+import '../export/file_saver.dart';
 
 /// A table of the restaurant. [number] is what orders store as their table.
 /// [groupId] is null for tables without a group.
@@ -86,4 +87,16 @@ class TablesApi {
 
   /// The group's tables are kept without a group.
   Future<void> deleteGroup(int id) => _api.delete('/admin/table-groups/$id');
+
+  /// Downloads the QR code cards of all active tables and saves the PDF;
+  /// returns the file name (change self-ordering, task 6.3).
+  Future<String> downloadQrCodes() async {
+    final file = await _api.getBytes('/admin/tables/qr-codes.pdf');
+    final name = file.filename ?? 'Table-QR-codes.pdf';
+    await FileSaver.instance.save(name, 'application/pdf', file.bytes);
+    return name;
+  }
+
+  /// Gives the table a new QR code; the old card stops working at once.
+  Future<void> regenerateQr(int id) => _api.post('/admin/tables/$id/qr-token', null);
 }

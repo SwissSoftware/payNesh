@@ -18,8 +18,10 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class InventoryRepository {
 
+	/** {@code reserved} sums the reservations of orders waiting for payment (change self-ordering, design D5). */
 	private static final String ITEM_COLUMNS = """
-			mi.id, mi.category_id, mi.name, mi.stock_tracked, mi.stock_qty, mi.stock_min""";
+			mi.id, mi.category_id, mi.name, mi.stock_tracked, mi.stock_qty, mi.stock_min,
+			(SELECT coalesce(sum(r.qty), 0) FROM stock_reservation r WHERE r.menu_item_id = mi.id) AS reserved""";
 
 	private final JdbcClient jdbc;
 
@@ -27,8 +29,17 @@ public class InventoryRepository {
 		this.jdbc = jdbc;
 	}
 
-	/** The stock of one menu item. {@code stock} and {@code minStock} are only meaningful while tracked. */
-	public record StockItem(long id, long categoryId, String name, boolean tracked, Integer stock, Integer minStock) {
+	/**
+	 * The stock of one menu item. {@code stock} and {@code minStock} are only meaningful while tracked.
+	 * {@code reserved} is the quantity held by orders waiting for payment (change self-ordering, design D5).
+	 */
+	public record StockItem(long id, long categoryId, String name, boolean tracked, Integer stock, Integer minStock,
+			int reserved) {
+
+		/** Stock minus reservations, never below 0 (spec inventory, "Reserved stock is not available"). */
+		public int available() {
+			return stock == null ? 0 : Math.max(0, stock - reserved);
+		}
 
 		/** At or below the minimum stock (spec inventory, "Minimum stock warning"). */
 		public boolean low() {
@@ -37,27 +48,46 @@ public class InventoryRepository {
 
 	}
 
-	/** A journal entry; {@code staffName} is the display name of who caused it. */
+	/**
+	 * A journal entry; {@code staffName} is the display name of who caused it, both null for the sale of a guest order
+	 * (change self-ordering, design D5).
+	 */
 	public record Movement(long id, Instant createdAt, Long menuItemId, String itemName, String kind, int delta,
-			int stockAfter, long staffId, String staffName, String note, Long orderId, Long orderLineId) {
+			int stockAfter, Long staffId, String staffName, String note, Long orderId, Long orderLineId) {
 	}
 
-	/** One item locked until the transaction ends. */
+	/**
+	 * One item locked until the transaction ends. The stock and reservations are read by a second statement after the
+	 * lock is held, so they include everything committed while this one waited (change self-ordering, design D5).
+	 */
 	public Optional<StockItem> lock(long itemId) {
-		return jdbc.sql("SELECT " + ITEM_COLUMNS + " FROM menu_item mi WHERE mi.id = ? FOR UPDATE")
+		if (jdbc.sql("SELECT id FROM menu_item WHERE id = ? FOR UPDATE").param(itemId).query(Long.class).optional()
+			.isEmpty()) {
+			return Optional.empty();
+		}
+		return jdbc.sql("SELECT " + ITEM_COLUMNS + " FROM menu_item mi WHERE mi.id = ?")
 			.param(itemId)
 			.query(InventoryRepository::mapItem)
 			.optional();
 	}
 
-	/** The tracked ones of {@code itemIds}, locked in id order so two sends cannot deadlock (design D2). */
+	/**
+	 * The tracked ones of {@code itemIds}, locked in id order so two sends cannot deadlock (design D2), then read as in
+	 * {@link #lock(long)}.
+	 */
 	public List<StockItem> lockTracked(Collection<Long> itemIds) {
 		if (itemIds.isEmpty()) {
 			return List.of();
 		}
-		return jdbc.sql("SELECT " + ITEM_COLUMNS
-				+ " FROM menu_item mi WHERE mi.id IN (:ids) AND mi.stock_tracked ORDER BY mi.id FOR UPDATE")
+		List<Long> locked = jdbc.sql("SELECT id FROM menu_item WHERE id IN (:ids) AND stock_tracked ORDER BY id FOR UPDATE")
 			.param("ids", itemIds)
+			.query(Long.class)
+			.list();
+		if (locked.isEmpty()) {
+			return List.of();
+		}
+		return jdbc.sql("SELECT " + ITEM_COLUMNS + " FROM menu_item mi WHERE mi.id IN (:ids) ORDER BY mi.id")
+			.param("ids", locked)
 			.query(InventoryRepository::mapItem)
 			.list();
 	}
@@ -71,9 +101,29 @@ public class InventoryRepository {
 			.list();
 	}
 
-	/** Ids of the tracked items with stock 0, the "sold out" items of the order screen. */
+	/**
+	 * Ids of the tracked items without available stock, the "sold out" items of the order screen and the guest page
+	 * (change self-ordering, design D5).
+	 */
 	public List<Long> findSoldOutIds() {
-		return jdbc.sql("SELECT id FROM menu_item WHERE stock_tracked AND stock_qty = 0").query(Long.class).list();
+		return jdbc.sql("""
+				SELECT mi.id FROM menu_item mi
+				WHERE mi.stock_tracked
+				  AND mi.stock_qty <= (SELECT coalesce(sum(r.qty), 0) FROM stock_reservation r WHERE r.menu_item_id = mi.id)""")
+			.query(Long.class)
+			.list();
+	}
+
+	// --- reservations (change self-ordering, design D5)
+
+	public void insertReservation(long orderId, long itemId, int qty) {
+		jdbc.sql("INSERT INTO stock_reservation (order_id, menu_item_id, qty) VALUES (?, ?, ?)")
+			.params(orderId, itemId, qty)
+			.update();
+	}
+
+	public void deleteReservations(long orderId) {
+		jdbc.sql("DELETE FROM stock_reservation WHERE order_id = ?").param(orderId).update();
 	}
 
 	public void update(long itemId, boolean tracked, Integer stock, Integer minStock) {
@@ -86,7 +136,7 @@ public class InventoryRepository {
 		jdbc.sql("UPDATE menu_item SET stock_qty = ? WHERE id = ?").params(stock, itemId).update();
 	}
 
-	public void insertMovement(Instant at, StockItem item, String kind, int delta, int stockAfter, long staffId,
+	public void insertMovement(Instant at, StockItem item, String kind, int delta, int stockAfter, Long staffId,
 			String note, Long orderId, Long orderLineId) {
 		jdbc.sql("""
 				INSERT INTO stock_movement (created_at, menu_item_id, item_name, kind, delta, stock_after, staff_id, note,
@@ -116,7 +166,7 @@ public class InventoryRepository {
 		return jdbc.sql("""
 				SELECT m.id, m.created_at, m.menu_item_id, m.item_name, m.kind, m.delta, m.stock_after, m.staff_id,
 				    s.display_name, m.note, m.order_id, m.order_line_id
-				FROM stock_movement m JOIN staff s ON s.id = m.staff_id
+				FROM stock_movement m LEFT JOIN staff s ON s.id = m.staff_id
 				WHERE m.created_at >= ? AND m.created_at < ? AND (CAST(? AS BIGINT) IS NULL OR m.menu_item_id = ?)
 				ORDER BY m.created_at DESC, m.id DESC""")
 			.params(Timestamp.from(from), Timestamp.from(to), itemId, itemId)
@@ -127,13 +177,13 @@ public class InventoryRepository {
 	private static StockItem mapItem(ResultSet rs, int n) throws SQLException {
 		return new StockItem(rs.getLong("id"), rs.getLong("category_id"), rs.getString("name"),
 				rs.getBoolean("stock_tracked"), rs.getObject("stock_qty", Integer.class),
-				rs.getObject("stock_min", Integer.class));
+				rs.getObject("stock_min", Integer.class), rs.getInt("reserved"));
 	}
 
 	private static Movement mapMovement(ResultSet rs, int n) throws SQLException {
 		return new Movement(rs.getLong("id"), rs.getTimestamp("created_at").toInstant(),
 				rs.getObject("menu_item_id", Long.class), rs.getString("item_name"), rs.getString("kind"),
-				rs.getInt("delta"), rs.getInt("stock_after"), rs.getLong("staff_id"), rs.getString("display_name"),
+				rs.getInt("delta"), rs.getInt("stock_after"), rs.getObject("staff_id", Long.class), rs.getString("display_name"),
 				rs.getString("note"), rs.getObject("order_id", Long.class), rs.getObject("order_line_id", Long.class));
 	}
 

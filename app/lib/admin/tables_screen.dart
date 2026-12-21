@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../api/api_client.dart';
 import '../l10n/language.dart';
+import '../ui/phone_theme.dart';
+import 'tables_admin_prefs.dart';
 import 'tables_api.dart';
 
 /// Admin: the restaurant's tables, which waiters pick when taking an order,
@@ -10,9 +12,18 @@ import 'tables_api.dart';
 /// Sent orders keep their table number as text, so editing or deleting a
 /// table or group never changes them.
 class TablesScreen extends StatefulWidget {
-  const TablesScreen({super.key, required this.api});
+  const TablesScreen({super.key, required this.api, this.selfOrdering = false, this.prefs});
 
   final TablesApi api;
+
+  /// Remembers the collapsed sections on this device (change
+  /// collapsible-table-groups, design D1). Without it they last only while
+  /// the screen is open.
+  final TablesAdminPrefs? prefs;
+
+  /// While `self-ordering` is on, the QR code cards can be downloaded and a
+  /// table's QR code regenerated (change self-ordering, task 6.3).
+  final bool selfOrdering;
 
   @override
   State<TablesScreen> createState() => _TablesScreenState();
@@ -27,6 +38,11 @@ class _TablesScreenState extends State<TablesScreen> {
   /// selection mode (design D8).
   Set<int>? _selected;
 
+  /// The keys of the collapsed sections: group ids and `none` for "No group"
+  /// (change collapsible-table-groups, design D1).
+  Set<String> _collapsed = {};
+  bool _collapsedLoaded = false;
+
   @override
   void initState() {
     super.initState();
@@ -37,6 +53,14 @@ class _TablesScreenState extends State<TablesScreen> {
     try {
       final tables = await widget.api.list();
       final groups = await widget.api.adminGroups();
+      if (!_collapsedLoaded) {
+        _collapsedLoaded = true;
+        try {
+          _collapsed = await widget.prefs?.loadCollapsed() ?? {};
+        } catch (_) {
+          // The sections just start expanded.
+        }
+      }
       if (mounted) {
         setState(() {
           _tables = tables;
@@ -44,6 +68,9 @@ class _TablesScreenState extends State<TablesScreen> {
           _error = null;
           // Tables deleted meanwhile cannot stay selected.
           _selected?.retainAll({for (final t in tables) t.id});
+          // Remembered groups that no longer exist are ignored; the next
+          // save drops them.
+          _collapsed.retainAll({'none', for (final g in groups) '${g.id}'});
         });
       }
     } on ApiError catch (e) {
@@ -134,6 +161,82 @@ class _TablesScreenState extends State<TablesScreen> {
     await _run(() => widget.api.delete(table.id));
   }
 
+  /// Asks first, then gives [table] a new QR code (spec table-management,
+  /// "Regenerate a table's QR code").
+  Future<void> _regenerateQr(TableData table) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.l10n.adminTablesQrRegenerateTitle(table.number)),
+        content: Text(context.l10n.adminTablesQrRegenerateText),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(context.l10n.commonCancel)),
+          FilledButton(
+              key: const Key('table-qr-confirm'),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(context.l10n.adminTablesQrRegenerate)),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    String message;
+    try {
+      await widget.api.regenerateQr(table.id);
+      message = mounted ? context.l10n.adminTablesQrRegenerated(table.number) : '';
+    } on ApiError catch (e) {
+      message = e.message;
+    }
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _downloadQrCodes() async {
+    try {
+      final name = await widget.api.downloadQrCodes();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.invoiceSaved(name))));
+      }
+    } on ApiError catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
+  /// Collapses or expands one section and remembers it.
+  void _toggleCollapsed(String key) {
+    setState(() {
+      if (!_collapsed.remove(key)) _collapsed.add(key);
+    });
+    _saveCollapsed();
+  }
+
+  /// The keys of the sections shown for [tables]: all groups, and "No group"
+  /// when it has tables.
+  List<String> _sectionKeys(List<TableData> tables) {
+    final groupIds = {for (final g in _groups) g.id};
+    return [
+      for (final g in _groups) '${g.id}',
+      if (tables.any((t) => !groupIds.contains(t.groupId))) 'none',
+    ];
+  }
+
+  /// Collapses all shown sections, or expands all when all are collapsed
+  /// (design D3).
+  void _toggleCollapseAll(List<String> keys) {
+    setState(() {
+      _collapsed = keys.every(_collapsed.contains) ? {} : {...keys};
+    });
+    _saveCollapsed();
+  }
+
+  Future<void> _saveCollapsed() async {
+    try {
+      await widget.prefs?.saveCollapsed({..._collapsed});
+    } catch (_) {
+      // The state stays in memory for this session.
+    }
+  }
+
   void _toggle(TableData table) => setState(() {
         final selected = _selected ??= {};
         if (!selected.remove(table.id)) selected.add(table.id);
@@ -188,6 +291,13 @@ class _TablesScreenState extends State<TablesScreen> {
     final selecting = _selected != null;
     final l10n = context.l10n;
     final id = group == null ? 'none' : '${group.id}';
+    final collapsed = _collapsed.contains(id);
+    final chevron = IconButton(
+      key: Key('group-collapse-$id'),
+      tooltip: collapsed ? l10n.adminTablesExpand : l10n.adminTablesCollapse,
+      icon: Icon(collapsed ? Icons.chevron_right : Icons.expand_more),
+      onPressed: () => _toggleCollapsed(id),
+    );
     return ListTile(
       key: Key('group-$id'),
       leading: selecting
@@ -207,10 +317,11 @@ class _TablesScreenState extends State<TablesScreen> {
               ? null
               : () => _openGroupForm(group),
       trailing: group == null || selecting
-          ? null
+          ? chevron
           : Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                chevron,
                 IconButton(
                   key: Key('group-up-${group.id}'),
                   tooltip: l10n.adminTablesMoveUp,
@@ -253,11 +364,23 @@ class _TablesScreenState extends State<TablesScreen> {
       onLongPress: selecting ? null : () => _toggle(t),
       trailing: selecting
           ? null
-          : IconButton(
-              key: Key('table-delete-${t.number}'),
-              tooltip: context.l10n.commonDelete,
-              icon: const Icon(Icons.delete_outline),
-              onPressed: () => _delete(t),
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (widget.selfOrdering)
+                  IconButton(
+                    key: Key('table-qr-${t.number}'),
+                    tooltip: context.l10n.adminTablesQrRegenerate,
+                    icon: const Icon(Icons.qr_code_2),
+                    onPressed: () => _regenerateQr(t),
+                  ),
+                IconButton(
+                  key: Key('table-delete-${t.number}'),
+                  tooltip: context.l10n.commonDelete,
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () => _delete(t),
+                ),
+              ],
             ),
     );
   }
@@ -276,17 +399,27 @@ class _TablesScreenState extends State<TablesScreen> {
           for (final t in tables)
             if (t.groupId == g.id) t,
         ];
-        return [_sectionHeader(context, g, i, members), for (final t in members) _tableTile(t)];
+        return [
+          _sectionHeader(context, g, i, members),
+          if (!_collapsed.contains('${g.id}'))
+            for (final t in members) _tableTile(t),
+        ];
       }(),
       if (ungrouped.isNotEmpty) ...[
         _sectionHeader(context, null, -1, ungrouped),
-        for (final t in ungrouped) _tableTile(t),
+        if (!_collapsed.contains('none'))
+          for (final t in ungrouped) _tableTile(t),
       ],
     ];
   }
 
   Widget _toolbar() {
     final selecting = _selected != null;
+    final keys = _sectionKeys(_tables ?? const []);
+    final allCollapsed = keys.every(_collapsed.contains);
+    final collapseLabel = allCollapsed
+        ? context.l10n.adminTablesExpandAll
+        : context.l10n.adminTablesCollapseAll;
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
       // Flexible buttons: the phone theme's larger labels must fit 360 px at
@@ -309,6 +442,33 @@ class _TablesScreenState extends State<TablesScreen> {
                 label: Text(context.l10n.adminTablesSelect),
               ),
             ),
+            if (widget.selfOrdering)
+              Flexible(
+                child: TextButton.icon(
+                  key: const Key('tables-qr-download'),
+                  onPressed: _tables?.any((t) => t.active) ?? false ? _downloadQrCodes : null,
+                  icon: const Icon(Icons.qr_code),
+                  label: Text(context.l10n.adminTablesQrDownload),
+                ),
+              ),
+            // Icon-only on phones, where a fourth label does not fit next to
+            // the others (change collapsible-table-groups, design D3).
+            if (keys.isNotEmpty && isPhone(context))
+              IconButton(
+                key: const Key('tables-collapse-all'),
+                tooltip: collapseLabel,
+                onPressed: () => _toggleCollapseAll(keys),
+                icon: Icon(allCollapsed ? Icons.unfold_more : Icons.unfold_less),
+              )
+            else if (keys.isNotEmpty)
+              Flexible(
+                child: TextButton.icon(
+                  key: const Key('tables-collapse-all'),
+                  onPressed: () => _toggleCollapseAll(keys),
+                  icon: Icon(allCollapsed ? Icons.unfold_more : Icons.unfold_less),
+                  label: Text(collapseLabel),
+                ),
+              ),
             Flexible(
               child: TextButton.icon(
                 key: const Key('group-add'),

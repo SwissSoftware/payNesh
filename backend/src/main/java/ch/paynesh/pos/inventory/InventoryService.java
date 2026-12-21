@@ -187,8 +187,10 @@ public class InventoryService {
 	}
 
 	/**
-	 * Locks the tracked items of an order in id order and rejects the whole order if any has less stock than its total
-	 * quantity (spec inventory, "Not enough stock rejects the order"). Changes nothing; see {@link #recordSale}.
+	 * Locks the tracked items of an order in id order and rejects the whole order if any has less available stock
+	 * (stock minus reservations of orders waiting for payment) than its total quantity (spec inventory, "Not enough
+	 * stock rejects the order" and "Reserved stock is not available"; change self-ordering, design D5). Changes nothing;
+	 * see {@link #recordSale} and {@link #hold}.
 	 */
 	public Reservation reserve(Map<Long, Integer> qtyByItem) {
 		Map<Long, Integer> sorted = new TreeMap<>(qtyByItem);
@@ -196,8 +198,8 @@ public class InventoryService {
 		List<Shortage> shortages = new ArrayList<>();
 		for (StockItem item : repository.lockTracked(sorted.keySet())) {
 			int qty = sorted.get(item.id());
-			if (item.stock() < qty) {
-				shortages.add(new Shortage(item.id(), item.name(), item.stock()));
+			if (item.available() < qty) {
+				shortages.add(new Shortage(item.id(), item.name(), item.available()));
 			}
 			reserved.add(new Reserved(item, qty));
 		}
@@ -206,6 +208,42 @@ public class InventoryService {
 				.with("insufficientStock", shortages);
 		}
 		return new Reservation(reserved);
+	}
+
+	/**
+	 * Holds the checked quantities for a guest order waiting for payment, without changing the stock or the journal
+	 * (spec inventory, "Guest orders reserve stock"). The items are still locked by {@link #reserve}.
+	 */
+	public void hold(Reservation reservation, long orderId) {
+		for (Reserved r : reservation.items()) {
+			repository.insertReservation(orderId, r.item().id(), r.qty());
+		}
+	}
+
+	/**
+	 * Turns the reservation of a paid guest order into a sale (spec inventory, "Payment turns the reservation into a
+	 * sale"; design D5). Never rejects: a stock lower than ordered goes to 0 and the entry notes the ordered quantity;
+	 * untracked items do not change. {@code qtyByItem} are the order's quantities; {@code clampedNote} gives the note
+	 * for an ordered quantity. The caller holds the order lock; items are locked after it, in id order.
+	 */
+	public void captureReservation(long orderId, Map<Long, Integer> qtyByItem,
+			java.util.function.IntFunction<String> clampedNote) {
+		repository.deleteReservations(orderId);
+		Instant now = clock.instant();
+		Map<Long, Integer> sorted = new TreeMap<>(qtyByItem);
+		for (StockItem item : repository.lockTracked(sorted.keySet())) {
+			int ordered = sorted.get(item.id());
+			int sold = Math.min(ordered, item.stock());
+			int after = item.stock() - sold;
+			repository.updateStock(item.id(), after);
+			repository.insertMovement(now, item, "sale", -sold, after, null, sold < ordered ? clampedNote.apply(ordered)
+					: null, orderId, null);
+		}
+	}
+
+	/** Releases the reservation of an expired order; stock and journal stay (spec inventory, "Expiry releases ..."). */
+	public void releaseReservation(long orderId) {
+		repository.deleteReservations(orderId);
 	}
 
 	/** Reduces the stock of the reserved items and writes one {@code sale} entry per item with the order. */

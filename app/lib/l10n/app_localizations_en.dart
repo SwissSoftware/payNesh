@@ -1434,6 +1434,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminTablesDeleteGroup => 'Delete group';
 
   @override
+  String get adminTablesCollapse => 'Collapse';
+
+  @override
+  String get adminTablesExpand => 'Expand';
+
+  @override
+  String get adminTablesCollapseAll => 'Collapse all';
+
+  @override
+  String get adminTablesExpandAll => 'Expand all';
+
+  @override
   String adminTablesTable(String number) {
     return 'Table $number';
   }
@@ -2376,4 +2388,215 @@ class AppLocalizationsEn extends AppLocalizations {
   String orderStockLeft(String count) {
     return '$count left';
   }
+
+  @override
+  String inventoryReserved(String reserved) {
+    return '$reserved reserved';
+  }
+
+  @override
+  String get inventoryGuestSale => 'Guest order';
+
+  @override
+  String get featureSelfOrdering => 'Self-ordering';
+
+  @override
+  String get featureHelpSelfOrdering =>
+      'Guests order and pay on their own by QR code or at an ordering monitor';
+
+  @override
+  String get featureSelfOrderingUnavailable =>
+      'Not available: self-ordering is only available on hosted installations';
+
+  @override
+  String get paymentProviderTitle => 'Online payment';
+
+  @override
+  String get paymentProviderHelp =>
+      'Guests pay self-orders through your own Payrexx merchant account. Refunds are made in the Payrexx dashboard.';
+
+  @override
+  String get paymentProviderName => 'Provider';
+
+  @override
+  String get paymentProviderInstance => 'Instance name';
+
+  @override
+  String get paymentProviderSecret => 'API secret';
+
+  @override
+  String get paymentProviderSecretSaved =>
+      'Secret saved. Leave empty to keep it.';
+
+  @override
+  String get paymentProviderTest => 'Test credentials';
+
+  @override
+  String get paymentProviderTestOk =>
+      'The payment provider accepted the credentials';
+
+  @override
+  String get paymentProviderSaved => 'Payment provider saved';
+
+  @override
+  String get adminTablesQrDownload => 'QR codes';
+
+  @override
+  String get adminTablesQrRegenerate => 'New QR code';
+
+  @override
+  String adminTablesQrRegenerateTitle(String number) {
+    return 'New QR code for table $number?';
+  }
+
+  @override
+  String get adminTablesQrRegenerateText =>
+      'The printed QR code of this table stops working at once. Print and place the new card.';
+
+  @override
+  String adminTablesQrRegenerated(String number) {
+    return 'Table $number has a new QR code';
+  }
+
+  @override
+  String get counterOrderingTitle => 'Ordering at the counter';
+
+  @override
+  String get counterOrderingHelp =>
+      'Guests scan the QR code card or order on a monitor in the shop and pick up at the counter.';
+
+  @override
+  String get counterOrderingQrDownload => 'Download QR code';
+
+  @override
+  String get counterOrderingMonitor => 'Open ordering monitor';
+
+  @override
+  String get guestTitle => 'Order';
+
+  @override
+  String guestTable(String number) {
+    return 'Table $number';
+  }
+
+  @override
+  String get guestCounterPickup => 'Pickup at the counter';
+
+  @override
+  String get guestStateNotAvailable =>
+      'Self-ordering is currently not available, please order with the staff';
+
+  @override
+  String get guestStateInvalidCode =>
+      'This QR code is no longer valid, please order with the staff';
+
+  @override
+  String get guestStateScanTableCode => 'Please scan the QR code on your table';
+
+  @override
+  String get guestStateOrderWithStaff => 'Please order with the staff';
+
+  @override
+  String get guestAdd => 'Add';
+
+  @override
+  String get guestSoldOut => 'Sold out';
+
+  @override
+  String get guestCart => 'Your order';
+
+  @override
+  String get guestCartEmpty => 'Your order is empty';
+
+  @override
+  String get guestTotal => 'Total';
+
+  @override
+  String get guestName => 'Your name';
+
+  @override
+  String get guestNameRequired => 'Enter your name';
+
+  @override
+  String get guestNote => 'Note';
+
+  @override
+  String get guestNoteHint => 'e.g. no olives';
+
+  @override
+  String get guestAddNote => 'Add note';
+
+  @override
+  String get guestEditNote => 'Change note';
+
+  @override
+  String guestPay(String amount) {
+    return 'Pay $amount';
+  }
+
+  @override
+  String guestToCart(int count, String amount) {
+    return 'To your order ($count) · $amount';
+  }
+
+  @override
+  String get guestPaymentCancelled =>
+      'The payment was cancelled. Your order is still here, you can pay again.';
+
+  @override
+  String get guestPaymentFailed =>
+      'The payment failed. Your order is still here, you can pay again.';
+
+  @override
+  String get guestExpired => 'The time to pay ran out. Please pay again.';
+
+  @override
+  String get guestWaitingForPayment => 'Waiting for the payment…';
+
+  @override
+  String get guestScanToPay => 'Scan the code with your phone to pay';
+
+  @override
+  String get guestConfirmationTitle => 'Thank you, your order is paid';
+
+  @override
+  String guestOrderNumber(int number) {
+    return 'Order $number';
+  }
+
+  @override
+  String guestServedAtTable(String number) {
+    return 'Your order is brought to table $number';
+  }
+
+  @override
+  String get guestPickupHint => 'Please pick up your order at the counter';
+
+  @override
+  String guestPaidAmount(String amount) {
+    return 'Paid: $amount';
+  }
+
+  @override
+  String get guestNewOrder => 'New order';
+
+  @override
+  String get guestLanguage => 'Language';
+
+  @override
+  String get guestConnectionError => 'No connection. Please try again.';
+
+  @override
+  String get historyGuestName => 'Guest name';
+
+  @override
+  String historyGuestOrder(String name) {
+    return 'Guest: $name';
+  }
+
+  @override
+  String get historyGuestMark => 'Self-order, paid online';
+
+  @override
+  String get historyUnprintedGuestTitle => 'Paid guest orders not printed';
 }

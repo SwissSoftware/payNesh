@@ -12,6 +12,7 @@ class StockItem {
     this.stock,
     this.minStock,
     this.low = false,
+    this.reserved = 0,
   });
 
   factory StockItem.fromJson(Map<String, dynamic> json) => StockItem(
@@ -21,6 +22,7 @@ class StockItem {
     stock: json['stock'] as int?,
     minStock: json['minStock'] as int?,
     low: json['low'] as bool? ?? false,
+    reserved: json['reserved'] as int? ?? 0,
   );
 
   final int id;
@@ -31,6 +33,10 @@ class StockItem {
 
   /// At or below the minimum stock (spec inventory, "Minimum stock warning").
   final bool low;
+
+  /// Pieces held by guest orders waiting for payment (spec inventory,
+  /// "Counting below the reserved quantity").
+  final int reserved;
 }
 
 class StockCategory {

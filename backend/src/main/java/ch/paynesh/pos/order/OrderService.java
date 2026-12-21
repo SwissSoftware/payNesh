@@ -90,8 +90,14 @@ public class OrderService {
 		return orders.findSummaries(d.atStartOfDay(zone).toInstant(), d.plusDays(1).atStartOfDay(zone).toInstant());
 	}
 
+	/**
+	 * Orders waiting for payment and expired orders are not shown to staff (spec order-taking, "Guest orders in the
+	 * order history").
+	 */
 	public OrderDetail detail(long orderId) {
-		Order order = orders.find(orderId).orElseThrow(() -> ApiException.notFound("order"));
+		Order order = orders.find(orderId)
+			.filter(o -> o.status().visible())
+			.orElseThrow(() -> ApiException.notFound("order"));
 		return new OrderDetail(order, orders.findLines(orderId), printJobs.findByOrder(orderId),
 				orders.shownInvoice(orderId).orElse(null));
 	}

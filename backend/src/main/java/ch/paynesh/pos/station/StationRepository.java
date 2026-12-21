@@ -51,12 +51,13 @@ public class StationRepository {
 	public List<StationTicket> tickets(long printerId, Instant since) {
 		return jdbc.sql("""
 				SELECT j.id, j.order_id, j.ticket_no, p.name AS printer_name, j.kind, j.status, j.waiting_reason,
-				       j.last_error, o.table_label, s.display_name AS waiter_name, j.line_count, j.resolution,
+				       j.last_error, o.table_label, coalesce(s.display_name, o.guest_name) AS waiter_name, j.line_count,
+				       j.resolution,
 				       j.created_at, r.reprinted
 				FROM print_job j
 				JOIN printer p ON p.id = j.printer_id
 				JOIN orders o ON o.id = j.order_id
-				JOIN staff s ON s.id = o.sent_by
+				LEFT JOIN staff s ON s.id = o.sent_by
 				CROSS JOIN LATERAL (SELECT EXISTS (SELECT 1 FROM print_job x WHERE x.reprint_of = j.id) AS reprinted) r
 				WHERE j.printer_id = ?
 				  AND (j.created_at >= ?

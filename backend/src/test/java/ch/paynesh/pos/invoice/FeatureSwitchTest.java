@@ -94,7 +94,7 @@ class FeatureSwitchTest extends InvoiceTestSupport {
 	@Test
 	void adminSwitchesOnInventory() throws Exception {
 		as(boss, put("/admin/settings/features").contentType(MediaType.APPLICATION_JSON).content("""
-				{"tables":false,"stations":false,"customers":true,"invoices":true,"sales-report":true,"inventory":true}"""))
+				{"tables":false,"stations":false,"customers":true,"invoices":true,"sales-report":true,"inventory":true,"self-ordering":false}"""))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.features.inventory").value(true));
 		as(staff, get("/settings")).andExpect(status().isOk()).andExpect(jsonPath("$.features.inventory").value(true));

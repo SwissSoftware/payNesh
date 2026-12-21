@@ -1440,6 +1440,18 @@ class AppLocalizationsFr extends AppLocalizations {
   String get adminTablesDeleteGroup => 'Supprimer le groupe';
 
   @override
+  String get adminTablesCollapse => 'Réduire';
+
+  @override
+  String get adminTablesExpand => 'Développer';
+
+  @override
+  String get adminTablesCollapseAll => 'Tout réduire';
+
+  @override
+  String get adminTablesExpandAll => 'Tout développer';
+
+  @override
   String adminTablesTable(String number) {
     return 'Table $number';
   }
@@ -2402,4 +2414,220 @@ class AppLocalizationsFr extends AppLocalizations {
   String orderStockLeft(String count) {
     return 'reste $count';
   }
+
+  @override
+  String inventoryReserved(String reserved) {
+    return '$reserved réservé(s)';
+  }
+
+  @override
+  String get inventoryGuestSale => 'Commande client';
+
+  @override
+  String get featureSelfOrdering => 'Commande autonome';
+
+  @override
+  String get featureHelpSelfOrdering =>
+      'Les clients commandent et paient eux-mêmes par code QR ou sur un écran de commande';
+
+  @override
+  String get featureSelfOrderingUnavailable =>
+      'Non disponible : la commande autonome n\'existe que sur les installations hébergées';
+
+  @override
+  String get paymentProviderTitle => 'Paiement en ligne';
+
+  @override
+  String get paymentProviderHelp =>
+      'Les clients paient les commandes autonomes via votre propre compte marchand Payrexx. Les remboursements se font dans le tableau de bord Payrexx.';
+
+  @override
+  String get paymentProviderName => 'Prestataire';
+
+  @override
+  String get paymentProviderInstance => 'Nom de l\'instance';
+
+  @override
+  String get paymentProviderSecret => 'Secret API';
+
+  @override
+  String get paymentProviderSecretSaved =>
+      'Secret enregistré. Laissez vide pour le conserver.';
+
+  @override
+  String get paymentProviderTest => 'Tester les identifiants';
+
+  @override
+  String get paymentProviderTestOk =>
+      'Le prestataire de paiement a accepté les identifiants';
+
+  @override
+  String get paymentProviderSaved => 'Prestataire de paiement enregistré';
+
+  @override
+  String get adminTablesQrDownload => 'Codes QR';
+
+  @override
+  String get adminTablesQrRegenerate => 'Nouveau code QR';
+
+  @override
+  String adminTablesQrRegenerateTitle(String number) {
+    return 'Nouveau code QR pour la table $number ?';
+  }
+
+  @override
+  String get adminTablesQrRegenerateText =>
+      'Le code QR imprimé de cette table cesse de fonctionner immédiatement. Imprimez et placez la nouvelle carte.';
+
+  @override
+  String adminTablesQrRegenerated(String number) {
+    return 'La table $number a un nouveau code QR';
+  }
+
+  @override
+  String get counterOrderingTitle => 'Commande au comptoir';
+
+  @override
+  String get counterOrderingHelp =>
+      'Les clients scannent la carte QR ou commandent sur un écran dans le magasin et retirent au comptoir.';
+
+  @override
+  String get counterOrderingQrDownload => 'Télécharger le code QR';
+
+  @override
+  String get counterOrderingMonitor => 'Ouvrir l\'écran de commande';
+
+  @override
+  String get guestTitle => 'Commander';
+
+  @override
+  String guestTable(String number) {
+    return 'Table $number';
+  }
+
+  @override
+  String get guestCounterPickup => 'À retirer au comptoir';
+
+  @override
+  String get guestStateNotAvailable =>
+      'La commande autonome n\'est pas disponible pour le moment, veuillez commander auprès du personnel';
+
+  @override
+  String get guestStateInvalidCode =>
+      'Ce code QR n\'est plus valable, veuillez commander auprès du personnel';
+
+  @override
+  String get guestStateScanTableCode =>
+      'Veuillez scanner le code QR de votre table';
+
+  @override
+  String get guestStateOrderWithStaff =>
+      'Veuillez commander auprès du personnel';
+
+  @override
+  String get guestAdd => 'Ajouter';
+
+  @override
+  String get guestSoldOut => 'Épuisé';
+
+  @override
+  String get guestCart => 'Votre commande';
+
+  @override
+  String get guestCartEmpty => 'Votre commande est vide';
+
+  @override
+  String get guestTotal => 'Total';
+
+  @override
+  String get guestName => 'Votre nom';
+
+  @override
+  String get guestNameRequired => 'Saisissez votre nom';
+
+  @override
+  String get guestNote => 'Remarque';
+
+  @override
+  String get guestNoteHint => 'p. ex. sans olives';
+
+  @override
+  String get guestAddNote => 'Ajouter une remarque';
+
+  @override
+  String get guestEditNote => 'Modifier la remarque';
+
+  @override
+  String guestPay(String amount) {
+    return 'Payer $amount';
+  }
+
+  @override
+  String guestToCart(int count, String amount) {
+    return 'Vers la commande ($count) · $amount';
+  }
+
+  @override
+  String get guestPaymentCancelled =>
+      'Le paiement a été annulé. Votre commande est toujours là, vous pouvez payer à nouveau.';
+
+  @override
+  String get guestPaymentFailed =>
+      'Le paiement a échoué. Votre commande est toujours là, vous pouvez payer à nouveau.';
+
+  @override
+  String get guestExpired =>
+      'Le délai de paiement a expiré. Veuillez payer à nouveau.';
+
+  @override
+  String get guestWaitingForPayment => 'En attente du paiement…';
+
+  @override
+  String get guestScanToPay =>
+      'Scannez le code avec votre téléphone pour payer';
+
+  @override
+  String get guestConfirmationTitle => 'Merci, votre commande est payée';
+
+  @override
+  String guestOrderNumber(int number) {
+    return 'Commande $number';
+  }
+
+  @override
+  String guestServedAtTable(String number) {
+    return 'Votre commande est servie à la table $number';
+  }
+
+  @override
+  String get guestPickupHint => 'Veuillez retirer votre commande au comptoir';
+
+  @override
+  String guestPaidAmount(String amount) {
+    return 'Payé : $amount';
+  }
+
+  @override
+  String get guestNewOrder => 'Nouvelle commande';
+
+  @override
+  String get guestLanguage => 'Langue';
+
+  @override
+  String get guestConnectionError => 'Pas de connexion. Veuillez réessayer.';
+
+  @override
+  String get historyGuestName => 'Nom du client';
+
+  @override
+  String historyGuestOrder(String name) {
+    return 'Client : $name';
+  }
+
+  @override
+  String get historyGuestMark => 'Commande autonome, payée en ligne';
+
+  @override
+  String get historyUnprintedGuestTitle =>
+      'Commandes clients payées non imprimées';
 }

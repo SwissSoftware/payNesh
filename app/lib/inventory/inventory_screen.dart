@@ -169,12 +169,14 @@ class _InventoryScreenState extends State<InventoryScreen> {
   }
 }
 
-/// "Stock 24 · minimum 6", "Stock 24", or "Not tracked".
+/// "Stock 24 · minimum 6", "Stock 24", or "Not tracked", followed by
+/// "· 3 reserved" while guest orders wait for payment.
 String stockLine(AppLocalizations l10n, StockItem item) {
   if (!item.tracked) return l10n.inventoryNotTracked;
-  return item.minStock == null
+  final stock = item.minStock == null
       ? l10n.inventoryStock('${item.stock}')
       : l10n.inventoryStockMin('${item.stock}', '${item.minStock}');
+  return item.reserved > 0 ? '$stock · ${l10n.inventoryReserved('${item.reserved}')}' : stock;
 }
 
 class _ItemList extends StatelessWidget {
@@ -777,7 +779,8 @@ class _InventoryJournalScreenState extends State<InventoryJournalScreen> {
                       subtitle: Text(
                         [
                           '${formatDate(m.createdAt)} ${formatTime(m.createdAt)}',
-                          m.staffName,
+                          // Sales of guest orders have no staff member (change self-ordering).
+                          m.staffName.isEmpty ? l10n.inventoryGuestSale : m.staffName,
                           if (m.note != null) m.note!,
                           if (m.orderId != null) l10n.inventoryOrderRef('${m.orderId}'),
                         ].join(' · '),

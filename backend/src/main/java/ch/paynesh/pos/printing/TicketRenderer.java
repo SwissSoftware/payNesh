@@ -48,10 +48,20 @@ public class TicketRenderer {
 	public Ticket order(Order order, List<OrderLine> lines, String logoRef, Printer.PaperWidth paper,
 			Language language) {
 		var t = new Labels(logo(Ticket.builder(paper), logoRef));
-		t.large(texts.get(language, "ticket.table", order.tableLabel()));
-		t.large(texts.get(language, "ticket.order", String.valueOf(order.id())));
-		t.large(order.sentByName());
-		t.large(format(order.sentAt()));
+		if (order.guest()) {
+			// Change self-ordering, design D10: paid mark, guest name, then table or counter pickup.
+			t.large(Ticket.banner(texts.get(language, "ticket.selfOrderPaid"), paper.columns() / 2));
+			guestName(t, order);
+			t.large(place(order, language));
+			t.large(texts.get(language, "ticket.order", String.valueOf(order.id())));
+			t.large(format(order.sentAt()));
+		}
+		else {
+			t.large(texts.get(language, "ticket.table", order.tableLabel()));
+			t.large(texts.get(language, "ticket.order", String.valueOf(order.id())));
+			t.large(order.sentByName());
+			t.large(format(order.sentAt()));
+		}
 		t.separator();
 		lines(t, lines);
 		return t.build();
@@ -65,8 +75,11 @@ public class TicketRenderer {
 			Printer.PaperWidth paper, Language language) {
 		var t = new Labels(logo(Ticket.builder(paper), logoRef));
 		t.builder().large(Ticket.banner(texts.get(language, "ticket.cancelMark"), paper.columns() / 2));
-		t.large(texts.get(language, "ticket.table", order.tableLabel()));
+		t.large(order.guest() ? place(order, language) : texts.get(language, "ticket.table", order.tableLabel()));
 		t.large(texts.get(language, orderVoided ? "ticket.orderVoided" : "ticket.order", String.valueOf(order.id())));
+		if (order.guest()) {
+			guestName(t, order);
+		}
 		t.large(format(clock.instant()));
 		t.separator();
 		lines(t, lines);
@@ -99,6 +112,19 @@ public class TicketRenderer {
 		}
 		t.normal(texts.get(language, "ticket.specialCharacters", "ä ö ü Ä Ö Ü é è à ç ñ"));
 		return t.build();
+	}
+
+	/** The table of a guest order, or the counter pickup mark without tables (change self-ordering, D10). */
+	private String place(Order order, Language language) {
+		return order.tableLabel() == null ? texts.get(language, "ticket.counterPickup")
+				: texts.get(language, "ticket.table", order.tableLabel());
+	}
+
+	/** The guest name in double height; missing once removed after 90 days (spec self-ordering). */
+	private static void guestName(Labels t, Order order) {
+		if (order.guestName() != null) {
+			t.large(order.guestName());
+		}
 	}
 
 	/** The banner a reprinted ticket gets on top, e.g. "*** REPRINT ***", in {@code language}. */

@@ -1436,6 +1436,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get adminTablesDeleteGroup => 'Eliminar grupo';
 
   @override
+  String get adminTablesCollapse => 'Contraer';
+
+  @override
+  String get adminTablesExpand => 'Expandir';
+
+  @override
+  String get adminTablesCollapseAll => 'Contraer todo';
+
+  @override
+  String get adminTablesExpandAll => 'Expandir todo';
+
+  @override
   String adminTablesTable(String number) {
     return 'Mesa $number';
   }
@@ -2400,4 +2412,218 @@ class AppLocalizationsEs extends AppLocalizations {
   String orderStockLeft(String count) {
     return 'quedan $count';
   }
+
+  @override
+  String inventoryReserved(String reserved) {
+    return '$reserved reservados';
+  }
+
+  @override
+  String get inventoryGuestSale => 'Pedido de cliente';
+
+  @override
+  String get featureSelfOrdering => 'Autopedido';
+
+  @override
+  String get featureHelpSelfOrdering =>
+      'Los clientes piden y pagan por sí mismos con un código QR o en un monitor de pedidos';
+
+  @override
+  String get featureSelfOrderingUnavailable =>
+      'No disponible: el autopedido solo existe en instalaciones alojadas';
+
+  @override
+  String get paymentProviderTitle => 'Pago en línea';
+
+  @override
+  String get paymentProviderHelp =>
+      'Los clientes pagan los autopedidos con su propia cuenta de comercio Payrexx. Los reembolsos se hacen en el panel de Payrexx.';
+
+  @override
+  String get paymentProviderName => 'Proveedor';
+
+  @override
+  String get paymentProviderInstance => 'Nombre de la instancia';
+
+  @override
+  String get paymentProviderSecret => 'Secreto de la API';
+
+  @override
+  String get paymentProviderSecretSaved =>
+      'Secreto guardado. Déjelo vacío para conservarlo.';
+
+  @override
+  String get paymentProviderTest => 'Probar credenciales';
+
+  @override
+  String get paymentProviderTestOk =>
+      'El proveedor de pago aceptó las credenciales';
+
+  @override
+  String get paymentProviderSaved => 'Proveedor de pago guardado';
+
+  @override
+  String get adminTablesQrDownload => 'Códigos QR';
+
+  @override
+  String get adminTablesQrRegenerate => 'Nuevo código QR';
+
+  @override
+  String adminTablesQrRegenerateTitle(String number) {
+    return '¿Nuevo código QR para la mesa $number?';
+  }
+
+  @override
+  String get adminTablesQrRegenerateText =>
+      'El código QR impreso de esta mesa deja de funcionar de inmediato. Imprima y coloque la nueva tarjeta.';
+
+  @override
+  String adminTablesQrRegenerated(String number) {
+    return 'La mesa $number tiene un nuevo código QR';
+  }
+
+  @override
+  String get counterOrderingTitle => 'Pedidos en el mostrador';
+
+  @override
+  String get counterOrderingHelp =>
+      'Los clientes escanean la tarjeta QR o piden en una pantalla de la tienda y recogen en el mostrador.';
+
+  @override
+  String get counterOrderingQrDownload => 'Descargar código QR';
+
+  @override
+  String get counterOrderingMonitor => 'Abrir pantalla de pedidos';
+
+  @override
+  String get guestTitle => 'Pedir';
+
+  @override
+  String guestTable(String number) {
+    return 'Mesa $number';
+  }
+
+  @override
+  String get guestCounterPickup => 'Recoger en el mostrador';
+
+  @override
+  String get guestStateNotAvailable =>
+      'El autopedido no está disponible en este momento, por favor pida al personal';
+
+  @override
+  String get guestStateInvalidCode =>
+      'Este código QR ya no es válido, por favor pida al personal';
+
+  @override
+  String get guestStateScanTableCode =>
+      'Por favor escanee el código QR de su mesa';
+
+  @override
+  String get guestStateOrderWithStaff => 'Por favor pida al personal';
+
+  @override
+  String get guestAdd => 'Añadir';
+
+  @override
+  String get guestSoldOut => 'Agotado';
+
+  @override
+  String get guestCart => 'Su pedido';
+
+  @override
+  String get guestCartEmpty => 'Su pedido está vacío';
+
+  @override
+  String get guestTotal => 'Total';
+
+  @override
+  String get guestName => 'Su nombre';
+
+  @override
+  String get guestNameRequired => 'Introduzca su nombre';
+
+  @override
+  String get guestNote => 'Nota';
+
+  @override
+  String get guestNoteHint => 'p. ej. sin aceitunas';
+
+  @override
+  String get guestAddNote => 'Añadir nota';
+
+  @override
+  String get guestEditNote => 'Cambiar nota';
+
+  @override
+  String guestPay(String amount) {
+    return 'Pagar $amount';
+  }
+
+  @override
+  String guestToCart(int count, String amount) {
+    return 'A su pedido ($count) · $amount';
+  }
+
+  @override
+  String get guestPaymentCancelled =>
+      'El pago se canceló. Su pedido sigue aquí, puede pagar de nuevo.';
+
+  @override
+  String get guestPaymentFailed =>
+      'El pago falló. Su pedido sigue aquí, puede pagar de nuevo.';
+
+  @override
+  String get guestExpired =>
+      'Se acabó el tiempo para pagar. Por favor pague de nuevo.';
+
+  @override
+  String get guestWaitingForPayment => 'Esperando el pago…';
+
+  @override
+  String get guestScanToPay => 'Escanee el código con su móvil para pagar';
+
+  @override
+  String get guestConfirmationTitle => 'Gracias, su pedido está pagado';
+
+  @override
+  String guestOrderNumber(int number) {
+    return 'Pedido $number';
+  }
+
+  @override
+  String guestServedAtTable(String number) {
+    return 'Su pedido se sirve en la mesa $number';
+  }
+
+  @override
+  String get guestPickupHint => 'Por favor recoja su pedido en el mostrador';
+
+  @override
+  String guestPaidAmount(String amount) {
+    return 'Pagado: $amount';
+  }
+
+  @override
+  String get guestNewOrder => 'Nuevo pedido';
+
+  @override
+  String get guestLanguage => 'Idioma';
+
+  @override
+  String get guestConnectionError => 'Sin conexión. Inténtelo de nuevo.';
+
+  @override
+  String get historyGuestName => 'Nombre del cliente';
+
+  @override
+  String historyGuestOrder(String name) {
+    return 'Cliente: $name';
+  }
+
+  @override
+  String get historyGuestMark => 'Autopedido, pagado en línea';
+
+  @override
+  String get historyUnprintedGuestTitle =>
+      'Pedidos de clientes pagados sin imprimir';
 }

@@ -33,7 +33,7 @@ import ch.paynesh.pos.support.TestImages;
 class SettingsControllerTest extends IntegrationTest {
 
 	private static final String RESTAURANT_WITHOUT_INVOICES = """
-			{"tables":true,"stations":true,"customers":true,"invoices":false,"sales-report":false,"inventory":false}""";
+			{"tables":true,"stations":true,"customers":true,"invoices":false,"sales-report":false,"inventory":false,"self-ordering":false}""";
 
 	@Autowired
 	TransactionTemplate tx;
@@ -157,7 +157,7 @@ class SettingsControllerTest extends IntegrationTest {
 		String admin = adminToken();
 		template(admin, "counter").andExpect(status().isOk());
 		features(admin, """
-				{"tables":false,"stations":false,"customers":false,"invoices":true,"sales-report":true,"inventory":false}""")
+				{"tables":false,"stations":false,"customers":false,"invoices":true,"sales-report":true,"inventory":false,"self-ordering":false}""")
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.features.customers").value(false));
 		assertThat(settingsService.features()).containsExactlyInAnyOrder(Feature.INVOICES, Feature.SALES_REPORT);
@@ -168,7 +168,7 @@ class SettingsControllerTest extends IntegrationTest {
 		String admin = adminToken();
 		template(admin, "salon").andExpect(status().isOk());
 		features(admin, """
-				{"tables":false,"stations":false,"customers":true,"invoices":false,"sales-report":true,"inventory":false}""")
+				{"tables":false,"stations":false,"customers":true,"invoices":false,"sales-report":true,"inventory":false,"self-ordering":false}""")
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.detail").value("Switch off sales-report first, because it needs invoices"));
 	}
@@ -177,7 +177,7 @@ class SettingsControllerTest extends IntegrationTest {
 	void salesReportNeedsInvoices() throws Exception {
 		String admin = adminToken();
 		features(admin, """
-				{"tables":true,"stations":true,"customers":true,"invoices":false,"sales-report":true,"inventory":false}""")
+				{"tables":true,"stations":true,"customers":true,"invoices":false,"sales-report":true,"inventory":false,"self-ordering":false}""")
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.detail").value("The feature sales-report needs invoices; switch on invoices as well"))
 			.andExpect(jsonPath("$.errors['sales-report']").exists());
@@ -220,7 +220,7 @@ class SettingsControllerTest extends IntegrationTest {
 		template(admin, "restaurant").andExpect(status().isOk())
 			.andExpect(jsonPath("$.features.tables").value(true))
 			.andExpect(jsonPath("$.features['sales-report']").value(true));
-		assertThat(settingsService.features()).isEqualTo(EnumSet.complementOf(EnumSet.of(Feature.INVENTORY)));
+		assertThat(settingsService.features()).isEqualTo(EnumSet.complementOf(EnumSet.of(Feature.INVENTORY, Feature.SELF_ORDERING)));
 	}
 
 	@Test
@@ -235,7 +235,7 @@ class SettingsControllerTest extends IntegrationTest {
 		String admin = adminToken();
 		template(admin, "salon").andExpect(status().isOk());
 		features(admin, """
-				{"tables":true,"stations":false,"customers":true,"invoices":true,"sales-report":true,"inventory":false}""")
+				{"tables":true,"stations":false,"customers":true,"invoices":true,"sales-report":true,"inventory":false,"self-ordering":false}""")
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.features.tables").value(true))
 			.andExpect(jsonPath("$.template").value("salon"))
@@ -248,7 +248,7 @@ class SettingsControllerTest extends IntegrationTest {
 		String admin = adminToken();
 		template(admin, "salon").andExpect(status().isOk());
 		features(admin, """
-				{"tables":true,"stations":false,"customers":true,"invoices":true,"sales-report":true,"inventory":false}""")
+				{"tables":true,"stations":false,"customers":true,"invoices":true,"sales-report":true,"inventory":false,"self-ordering":false}""")
 			.andExpect(status().isOk());
 		terms(admin, "Team", "Leistungen", "Bestätigen").andExpect(status().isOk());
 		template(admin, "salon").andExpect(status().isOk())

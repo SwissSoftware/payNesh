@@ -2323,6 +2323,30 @@ abstract class AppLocalizations {
   /// **'Delete group'**
   String get adminTablesDeleteGroup;
 
+  /// No description provided for @adminTablesCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse'**
+  String get adminTablesCollapse;
+
+  /// No description provided for @adminTablesExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand'**
+  String get adminTablesExpand;
+
+  /// No description provided for @adminTablesCollapseAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse all'**
+  String get adminTablesCollapseAll;
+
+  /// No description provided for @adminTablesExpandAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand all'**
+  String get adminTablesExpandAll;
+
   /// No description provided for @adminTablesTable.
   ///
   /// In en, this message translates to:
@@ -3852,6 +3876,366 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} left'**
   String orderStockLeft(String count);
+
+  /// Pieces held by guest orders waiting for payment, appended to the stock line
+  ///
+  /// In en, this message translates to:
+  /// **'{reserved} reserved'**
+  String inventoryReserved(String reserved);
+
+  /// No description provided for @inventoryGuestSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest order'**
+  String get inventoryGuestSale;
+
+  /// No description provided for @featureSelfOrdering.
+  ///
+  /// In en, this message translates to:
+  /// **'Self-ordering'**
+  String get featureSelfOrdering;
+
+  /// No description provided for @featureHelpSelfOrdering.
+  ///
+  /// In en, this message translates to:
+  /// **'Guests order and pay on their own by QR code or at an ordering monitor'**
+  String get featureHelpSelfOrdering;
+
+  /// No description provided for @featureSelfOrderingUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available: self-ordering is only available on hosted installations'**
+  String get featureSelfOrderingUnavailable;
+
+  /// No description provided for @paymentProviderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Online payment'**
+  String get paymentProviderTitle;
+
+  /// No description provided for @paymentProviderHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Guests pay self-orders through your own Payrexx merchant account. Refunds are made in the Payrexx dashboard.'**
+  String get paymentProviderHelp;
+
+  /// No description provided for @paymentProviderName.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider'**
+  String get paymentProviderName;
+
+  /// No description provided for @paymentProviderInstance.
+  ///
+  /// In en, this message translates to:
+  /// **'Instance name'**
+  String get paymentProviderInstance;
+
+  /// No description provided for @paymentProviderSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'API secret'**
+  String get paymentProviderSecret;
+
+  /// No description provided for @paymentProviderSecretSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Secret saved. Leave empty to keep it.'**
+  String get paymentProviderSecretSaved;
+
+  /// No description provided for @paymentProviderTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test credentials'**
+  String get paymentProviderTest;
+
+  /// No description provided for @paymentProviderTestOk.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment provider accepted the credentials'**
+  String get paymentProviderTestOk;
+
+  /// No description provided for @paymentProviderSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment provider saved'**
+  String get paymentProviderSaved;
+
+  /// No description provided for @adminTablesQrDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'QR codes'**
+  String get adminTablesQrDownload;
+
+  /// No description provided for @adminTablesQrRegenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'New QR code'**
+  String get adminTablesQrRegenerate;
+
+  /// No description provided for @adminTablesQrRegenerateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New QR code for table {number}?'**
+  String adminTablesQrRegenerateTitle(String number);
+
+  /// No description provided for @adminTablesQrRegenerateText.
+  ///
+  /// In en, this message translates to:
+  /// **'The printed QR code of this table stops working at once. Print and place the new card.'**
+  String get adminTablesQrRegenerateText;
+
+  /// No description provided for @adminTablesQrRegenerated.
+  ///
+  /// In en, this message translates to:
+  /// **'Table {number} has a new QR code'**
+  String adminTablesQrRegenerated(String number);
+
+  /// No description provided for @counterOrderingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ordering at the counter'**
+  String get counterOrderingTitle;
+
+  /// No description provided for @counterOrderingHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Guests scan the QR code card or order on a monitor in the shop and pick up at the counter.'**
+  String get counterOrderingHelp;
+
+  /// No description provided for @counterOrderingQrDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download QR code'**
+  String get counterOrderingQrDownload;
+
+  /// No description provided for @counterOrderingMonitor.
+  ///
+  /// In en, this message translates to:
+  /// **'Open ordering monitor'**
+  String get counterOrderingMonitor;
+
+  /// No description provided for @guestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get guestTitle;
+
+  /// No description provided for @guestTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Table {number}'**
+  String guestTable(String number);
+
+  /// No description provided for @guestCounterPickup.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup at the counter'**
+  String get guestCounterPickup;
+
+  /// No description provided for @guestStateNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Self-ordering is currently not available, please order with the staff'**
+  String get guestStateNotAvailable;
+
+  /// No description provided for @guestStateInvalidCode.
+  ///
+  /// In en, this message translates to:
+  /// **'This QR code is no longer valid, please order with the staff'**
+  String get guestStateInvalidCode;
+
+  /// No description provided for @guestStateScanTableCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Please scan the QR code on your table'**
+  String get guestStateScanTableCode;
+
+  /// No description provided for @guestStateOrderWithStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Please order with the staff'**
+  String get guestStateOrderWithStaff;
+
+  /// No description provided for @guestAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get guestAdd;
+
+  /// No description provided for @guestSoldOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold out'**
+  String get guestSoldOut;
+
+  /// No description provided for @guestCart.
+  ///
+  /// In en, this message translates to:
+  /// **'Your order'**
+  String get guestCart;
+
+  /// No description provided for @guestCartEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your order is empty'**
+  String get guestCartEmpty;
+
+  /// No description provided for @guestTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get guestTotal;
+
+  /// No description provided for @guestName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get guestName;
+
+  /// No description provided for @guestNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your name'**
+  String get guestNameRequired;
+
+  /// No description provided for @guestNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get guestNote;
+
+  /// No description provided for @guestNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. no olives'**
+  String get guestNoteHint;
+
+  /// No description provided for @guestAddNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Add note'**
+  String get guestAddNote;
+
+  /// No description provided for @guestEditNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Change note'**
+  String get guestEditNote;
+
+  /// No description provided for @guestPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {amount}'**
+  String guestPay(String amount);
+
+  /// No description provided for @guestToCart.
+  ///
+  /// In en, this message translates to:
+  /// **'To your order ({count}) · {amount}'**
+  String guestToCart(int count, String amount);
+
+  /// No description provided for @guestPaymentCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment was cancelled. Your order is still here, you can pay again.'**
+  String get guestPaymentCancelled;
+
+  /// No description provided for @guestPaymentFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment failed. Your order is still here, you can pay again.'**
+  String get guestPaymentFailed;
+
+  /// No description provided for @guestExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The time to pay ran out. Please pay again.'**
+  String get guestExpired;
+
+  /// No description provided for @guestWaitingForPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the payment…'**
+  String get guestWaitingForPayment;
+
+  /// No description provided for @guestScanToPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the code with your phone to pay'**
+  String get guestScanToPay;
+
+  /// No description provided for @guestConfirmationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you, your order is paid'**
+  String get guestConfirmationTitle;
+
+  /// No description provided for @guestOrderNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Order {number}'**
+  String guestOrderNumber(int number);
+
+  /// No description provided for @guestServedAtTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Your order is brought to table {number}'**
+  String guestServedAtTable(String number);
+
+  /// No description provided for @guestPickupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Please pick up your order at the counter'**
+  String get guestPickupHint;
+
+  /// No description provided for @guestPaidAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid: {amount}'**
+  String guestPaidAmount(String amount);
+
+  /// No description provided for @guestNewOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'New order'**
+  String get guestNewOrder;
+
+  /// No description provided for @guestLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get guestLanguage;
+
+  /// No description provided for @guestConnectionError.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Please try again.'**
+  String get guestConnectionError;
+
+  /// No description provided for @historyGuestName.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest name'**
+  String get historyGuestName;
+
+  /// No description provided for @historyGuestOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest: {name}'**
+  String historyGuestOrder(String name);
+
+  /// No description provided for @historyGuestMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Self-order, paid online'**
+  String get historyGuestMark;
+
+  /// No description provided for @historyUnprintedGuestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid guest orders not printed'**
+  String get historyUnprintedGuestTitle;
 }
 
 class _AppLocalizationsDelegate

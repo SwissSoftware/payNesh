@@ -7,6 +7,7 @@ import '../admin/printers_screen.dart';
 import '../admin/staff_api.dart';
 import '../admin/staff_screen.dart';
 import '../admin/tables_api.dart';
+import '../admin/tables_admin_prefs.dart';
 import '../admin/tables_screen.dart';
 import '../auth/session.dart';
 import '../branding/business_logo.dart';
@@ -161,6 +162,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               : null,
           exportApi: me.isAdmin ? ExportApi(widget.session.api) : null,
           invoiceApi: invoices ? _invoiceApi : null,
+          selfOrdering: settings.has(Feature.selfOrdering),
         ),
       ),
       if (customers)
@@ -218,7 +220,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           'tables',
           l10n.homeSectionTables,
           Icons.table_restaurant,
-          () => TablesScreen(api: _tablesApi),
+          () => TablesScreen(
+            api: _tablesApi,
+            selfOrdering: settings.has(Feature.selfOrdering),
+            prefs: TablesAdminPrefs(me.id),
+          ),
         ),
       if (me.isAdmin)
         _Section(

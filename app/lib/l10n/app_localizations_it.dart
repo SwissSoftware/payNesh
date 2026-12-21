@@ -1443,6 +1443,18 @@ class AppLocalizationsIt extends AppLocalizations {
   String get adminTablesDeleteGroup => 'Elimina gruppo';
 
   @override
+  String get adminTablesCollapse => 'Comprimi';
+
+  @override
+  String get adminTablesExpand => 'Espandi';
+
+  @override
+  String get adminTablesCollapseAll => 'Comprimi tutto';
+
+  @override
+  String get adminTablesExpandAll => 'Espandi tutto';
+
+  @override
   String adminTablesTable(String number) {
     return 'Tavolo $number';
   }
@@ -2401,4 +2413,218 @@ class AppLocalizationsIt extends AppLocalizations {
   String orderStockLeft(String count) {
     return 'rimasti $count';
   }
+
+  @override
+  String inventoryReserved(String reserved) {
+    return '$reserved riservati';
+  }
+
+  @override
+  String get inventoryGuestSale => 'Ordine ospite';
+
+  @override
+  String get featureSelfOrdering => 'Ordinazione autonoma';
+
+  @override
+  String get featureHelpSelfOrdering =>
+      'Gli ospiti ordinano e pagano da soli tramite codice QR o al monitor di ordinazione';
+
+  @override
+  String get featureSelfOrderingUnavailable =>
+      'Non disponibile: l\'ordinazione autonoma esiste solo sulle installazioni ospitate';
+
+  @override
+  String get paymentProviderTitle => 'Pagamento online';
+
+  @override
+  String get paymentProviderHelp =>
+      'Gli ospiti pagano gli ordini autonomi tramite il vostro conto commerciante Payrexx. I rimborsi si fanno nella dashboard Payrexx.';
+
+  @override
+  String get paymentProviderName => 'Fornitore';
+
+  @override
+  String get paymentProviderInstance => 'Nome dell\'istanza';
+
+  @override
+  String get paymentProviderSecret => 'Secret API';
+
+  @override
+  String get paymentProviderSecretSaved =>
+      'Secret salvato. Lasciare vuoto per mantenerlo.';
+
+  @override
+  String get paymentProviderTest => 'Verifica credenziali';
+
+  @override
+  String get paymentProviderTestOk =>
+      'Il fornitore di pagamento ha accettato le credenziali';
+
+  @override
+  String get paymentProviderSaved => 'Fornitore di pagamento salvato';
+
+  @override
+  String get adminTablesQrDownload => 'Codici QR';
+
+  @override
+  String get adminTablesQrRegenerate => 'Nuovo codice QR';
+
+  @override
+  String adminTablesQrRegenerateTitle(String number) {
+    return 'Nuovo codice QR per il tavolo $number?';
+  }
+
+  @override
+  String get adminTablesQrRegenerateText =>
+      'Il codice QR stampato di questo tavolo smette subito di funzionare. Stampa e posiziona la nuova carta.';
+
+  @override
+  String adminTablesQrRegenerated(String number) {
+    return 'Il tavolo $number ha un nuovo codice QR';
+  }
+
+  @override
+  String get counterOrderingTitle => 'Ordinazione al banco';
+
+  @override
+  String get counterOrderingHelp =>
+      'Gli ospiti scansionano la carta QR o ordinano su un monitor nel locale e ritirano al banco.';
+
+  @override
+  String get counterOrderingQrDownload => 'Scarica codice QR';
+
+  @override
+  String get counterOrderingMonitor => 'Apri monitor ordini';
+
+  @override
+  String get guestTitle => 'Ordina';
+
+  @override
+  String guestTable(String number) {
+    return 'Tavolo $number';
+  }
+
+  @override
+  String get guestCounterPickup => 'Ritiro al banco';
+
+  @override
+  String get guestStateNotAvailable =>
+      'L\'ordinazione autonoma non è disponibile al momento, si prega di ordinare presso il personale';
+
+  @override
+  String get guestStateInvalidCode =>
+      'Questo codice QR non è più valido, si prega di ordinare presso il personale';
+
+  @override
+  String get guestStateScanTableCode =>
+      'Si prega di scansionare il codice QR sul vostro tavolo';
+
+  @override
+  String get guestStateOrderWithStaff =>
+      'Si prega di ordinare presso il personale';
+
+  @override
+  String get guestAdd => 'Aggiungi';
+
+  @override
+  String get guestSoldOut => 'Esaurito';
+
+  @override
+  String get guestCart => 'Il tuo ordine';
+
+  @override
+  String get guestCartEmpty => 'Il tuo ordine è vuoto';
+
+  @override
+  String get guestTotal => 'Totale';
+
+  @override
+  String get guestName => 'Il tuo nome';
+
+  @override
+  String get guestNameRequired => 'Inserisci il tuo nome';
+
+  @override
+  String get guestNote => 'Nota';
+
+  @override
+  String get guestNoteHint => 'es. senza olive';
+
+  @override
+  String get guestAddNote => 'Aggiungi nota';
+
+  @override
+  String get guestEditNote => 'Modifica nota';
+
+  @override
+  String guestPay(String amount) {
+    return 'Paga $amount';
+  }
+
+  @override
+  String guestToCart(int count, String amount) {
+    return 'Al tuo ordine ($count) · $amount';
+  }
+
+  @override
+  String get guestPaymentCancelled =>
+      'Il pagamento è stato annullato. Il tuo ordine è ancora qui, puoi pagare di nuovo.';
+
+  @override
+  String get guestPaymentFailed =>
+      'Il pagamento non è riuscito. Il tuo ordine è ancora qui, puoi pagare di nuovo.';
+
+  @override
+  String get guestExpired =>
+      'Il tempo per pagare è scaduto. Si prega di pagare di nuovo.';
+
+  @override
+  String get guestWaitingForPayment => 'In attesa del pagamento…';
+
+  @override
+  String get guestScanToPay => 'Scansiona il codice con il telefono per pagare';
+
+  @override
+  String get guestConfirmationTitle => 'Grazie, il tuo ordine è pagato';
+
+  @override
+  String guestOrderNumber(int number) {
+    return 'Ordine $number';
+  }
+
+  @override
+  String guestServedAtTable(String number) {
+    return 'Il tuo ordine viene servito al tavolo $number';
+  }
+
+  @override
+  String get guestPickupHint => 'Si prega di ritirare l\'ordine al banco';
+
+  @override
+  String guestPaidAmount(String amount) {
+    return 'Pagato: $amount';
+  }
+
+  @override
+  String get guestNewOrder => 'Nuovo ordine';
+
+  @override
+  String get guestLanguage => 'Lingua';
+
+  @override
+  String get guestConnectionError => 'Nessuna connessione. Riprova.';
+
+  @override
+  String get historyGuestName => 'Nome ospite';
+
+  @override
+  String historyGuestOrder(String name) {
+    return 'Ospite: $name';
+  }
+
+  @override
+  String get historyGuestMark => 'Ordine autonomo, pagato online';
+
+  @override
+  String get historyUnprintedGuestTitle => 'Ordini ospiti pagati non stampati';
 }

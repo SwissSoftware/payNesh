@@ -256,6 +256,22 @@ class FakeBackend {
   /// Answers already given per idempotency key, as the real server replays them.
   final _replies = <String, http.Response>{};
 
+  /// Answer of GET /orders/unprinted-guest (self-ordering).
+  List<Map<String, dynamic>> unprintedGuestOrders = [];
+  int unprintedPolls = 0;
+
+  /// Saves a paid guest order (self-ordering): no waiter, the guest's name.
+  Map<String, dynamic> addGuestOrder(String? table, String guestName, List<(int, int)> lines,
+      {String sentAt = '2026-10-29T18:30:00Z'}) {
+    final order = addSentOrder(table, FakeStaff(0, 'guest', guestName, 'waiter', ''), lines,
+        sentAt: sentAt);
+    order
+      ..['waiter'] = guestName
+      ..['source'] = 'guest'
+      ..['guestName'] = guestName;
+    return order;
+  }
+
   /// Saves a sent order, as another device would. [lines] are (item id, qty).
   Map<String, dynamic> addSentOrder(
     String? table,
@@ -424,8 +440,14 @@ class FakeBackend {
             'printStatus': _printStatus(o).$1,
             'printError': _printStatus(o).$2,
             ..._invoiceRef(o),
+            'source': o['source'] ?? 'staff',
+            'guestName': o['guestName'],
           },
       ]);
+    }
+    if (path == '/orders/unprinted-guest' && r.method == 'GET') {
+      unprintedPolls++;
+      return _json(200, unprintedGuestOrders);
     }
     if (path == '/orders' && r.method == 'POST') {
       // Order target per features, as the backend (spec order-taking).
@@ -1004,6 +1026,12 @@ class FakeBackend {
   // --- tables
 
   final tables = <Map<String, dynamic>>[];
+
+  /// Ids of tables whose QR code was regenerated, in order (self-ordering).
+  final qrRegenerated = <int>[];
+
+  /// How often the table QR code PDF was downloaded.
+  int qrDownloads = 0;
   int _nextTableId = 500;
 
   int addTable(String number, {String? name, bool active = true, int? groupId}) {
@@ -1093,6 +1121,18 @@ class FakeBackend {
     }
     if (path == '/admin/tables' && r.method == 'GET') {
       return _json(200, tables.toList()..sort(_byNumber));
+    }
+    if (path == '/admin/tables/qr-codes.pdf' && r.method == 'GET') {
+      if (!salon.has('self-ordering')) return _problem(409, 'Self-ordering is off');
+      qrDownloads++;
+      return http.Response.bytes([37, 80, 68, 70], 200,
+          headers: {'content-disposition': 'attachment; filename="Table-QR-codes.pdf"'});
+    }
+    final qr = RegExp(r'^/admin/tables/(\d+)/qr-token$').firstMatch(path);
+    if (qr != null && r.method == 'POST') {
+      if (!salon.has('self-ordering')) return _problem(409, 'Self-ordering is off');
+      qrRegenerated.add(int.parse(qr.group(1)!));
+      return http.Response('', 204);
     }
     if (path == '/admin/tables/delete' && r.method == 'POST') {
       final ids = (body?['ids'] as List?) ?? const [];

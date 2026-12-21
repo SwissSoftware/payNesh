@@ -418,6 +418,221 @@ void main() {
     });
   });
 
+  // Change collapsible-table-groups: spec table-management, "Collapse groups
+  // in the admin table list", "Collapse or expand all groups", "Collapsed
+  // groups remembered on the device", "Selecting tables of a collapsed group".
+  group('collapsible groups', () {
+    Finder shown(String number) => find.byKey(Key('table-$number'));
+    bool isCollapsed(WidgetTester tester, String id) =>
+        (tester.widget<IconButton>(find.byKey(Key('group-collapse-$id'))).icon as Icon).icon ==
+        Icons.chevron_right;
+    String collapseAllLabel(WidgetTester tester) => (tester
+            .widget<Text>(find.descendant(
+                of: find.byKey(const Key('tables-collapse-all')), matching: find.byType(Text)))
+            .data)!;
+
+    testWidgets('collapses and expands a group, its header keeps the count', (tester) async {
+      final (app, _) = await start(tester, admin: true);
+      final terrace = app.backend.addTableGroup('Terrace');
+      app.backend
+        ..addTable('T1', groupId: terrace)
+        ..addTable('T2', groupId: terrace)
+        ..addTable('X1');
+      await openTables(tester);
+
+      expect(tester.widget<IconButton>(find.byKey(Key('group-collapse-$terrace'))).tooltip, 'Collapse');
+      await tapKey(tester, 'group-collapse-$terrace');
+      expect(shown('T1'), findsNothing);
+      expect(shown('T2'), findsNothing);
+      expect(find.byKey(Key('group-$terrace')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(Key('group-$terrace')), matching: find.text('2 tables')),
+          findsOneWidget);
+      expect(tester.widget<IconButton>(find.byKey(Key('group-collapse-$terrace'))).tooltip, 'Expand');
+      expect(shown('X1'), findsOneWidget);
+
+      await tapKey(tester, 'group-collapse-$terrace');
+      expect(shown('T1'), findsOneWidget);
+      expect(sectionOf(tester, 'T2'), 'group-$terrace');
+    });
+
+    testWidgets('"No group" collapses', (tester) async {
+      final (app, _) = await start(tester, admin: true);
+      app.backend.addTable('X1');
+      await openTables(tester);
+
+      await tapKey(tester, 'group-collapse-none');
+
+      expect(find.byKey(const Key('group-none')), findsOneWidget);
+      expect(shown('X1'), findsNothing);
+    });
+
+    testWidgets('moving and renaming a collapsed group keep it collapsed', (tester) async {
+      final (app, _) = await start(tester, admin: true);
+      final row1 = app.backend.addTableGroup('Row 1');
+      final row2 = app.backend.addTableGroup('Row 2');
+      app.backend
+        ..addTable('1', groupId: row1)
+        ..addTable('3', groupId: row2);
+      await openTables(tester);
+      double y(String key) => tester.getTopLeft(find.byKey(Key(key))).dy;
+
+      await tapKey(tester, 'group-collapse-$row2');
+      await tapKey(tester, 'group-up-$row2');
+      expect(y('group-$row2'), lessThan(y('group-$row1')));
+      expect(isCollapsed(tester, '$row2'), isTrue);
+      expect(shown('3'), findsNothing);
+      expect(shown('1'), findsOneWidget);
+
+      await tapKey(tester, 'group-$row2');
+      await tester.enterText(find.byKey(const Key('group-name')), 'Window row');
+      await tapKey(tester, 'group-save');
+      expect(find.text('Window row'), findsOneWidget);
+      expect(isCollapsed(tester, '$row2'), isTrue);
+      expect(shown('3'), findsNothing);
+    });
+
+    testWidgets('collapse all, then expand all', (tester) async {
+      final (app, _) = await start(tester, admin: true);
+      final b = app.backend;
+      final row1 = b.addTableGroup('Row 1');
+      final row2 = b.addTableGroup('Row 2');
+      final terrace = b.addTableGroup('Terrace');
+      b
+        ..addTable('1', groupId: row1)
+        ..addTable('3', groupId: row2)
+        ..addTable('T1', groupId: terrace)
+        ..addTable('X1');
+      await openTables(tester);
+      await tapKey(tester, 'group-collapse-$row1');
+      expect(collapseAllLabel(tester), 'Collapse all');
+
+      await tapKey(tester, 'tables-collapse-all');
+      for (final id in ['$row1', '$row2', '$terrace', 'none']) {
+        expect(isCollapsed(tester, id), isTrue, reason: id);
+      }
+      expect(find.byWidgetPredicate((w) => w is ListTile && '${w.key}'.startsWith("[<'table-")),
+          findsNothing);
+      expect(collapseAllLabel(tester), 'Expand all');
+
+      await tapKey(tester, 'tables-collapse-all');
+      for (final n in ['1', '3', 'T1', 'X1']) {
+        expect(shown(n), findsOneWidget, reason: n);
+      }
+      expect(collapseAllLabel(tester), 'Collapse all');
+    });
+
+    testWidgets('no collapse-all button without sections or while selecting', (tester) async {
+      final (app, _) = await start(tester, admin: true);
+      await openTables(tester);
+      expect(find.byKey(const Key('tables-collapse-all')), findsNothing);
+
+      app.backend.addTable('X1');
+      await tester.tap(find.text('Order'));
+      await tester.pumpAndSettle();
+      await openTables(tester);
+      expect(find.byKey(const Key('tables-collapse-all')), findsOneWidget);
+      await tapKey(tester, 'table-select');
+      expect(find.byKey(const Key('tables-collapse-all')), findsNothing);
+      expect(find.byKey(const Key('group-collapse-none')), findsOneWidget);
+    });
+
+    testWidgets('reopening the screen keeps collapsed groups', (tester) async {
+      final (app, _) = await start(tester, admin: true);
+      final row1 = app.backend.addTableGroup('Row 1');
+      final terrace = app.backend.addTableGroup('Terrace');
+      app.backend
+        ..addTable('1', groupId: row1)
+        ..addTable('T1', groupId: terrace);
+      await openTables(tester);
+      await tapKey(tester, 'group-collapse-$terrace');
+
+      await tester.tap(find.text('Order'));
+      await tester.pumpAndSettle();
+      await openTables(tester);
+
+      expect(isCollapsed(tester, '$terrace'), isTrue);
+      expect(shown('T1'), findsNothing);
+      expect(isCollapsed(tester, '$row1'), isFalse);
+      expect(shown('1'), findsOneWidget);
+    });
+
+    testWidgets('a new group starts expanded after collapse all', (tester) async {
+      final (app, _) = await start(tester, admin: true);
+      final terrace = app.backend.addTableGroup('Terrace');
+      app.backend.addTable('T1', groupId: terrace);
+      await openTables(tester);
+      await tapKey(tester, 'tables-collapse-all');
+
+      await addGroup(tester, 'Garden');
+      final garden = app.backend.tableGroups.last['id'] as int;
+      expect(isCollapsed(tester, '$garden'), isFalse);
+      expect(isCollapsed(tester, '$terrace'), isTrue);
+
+      await tester.tap(find.text('Order'));
+      await tester.pumpAndSettle();
+      await openTables(tester);
+      expect(isCollapsed(tester, '$garden'), isFalse);
+      expect(isCollapsed(tester, '$terrace'), isTrue);
+    });
+
+    testWidgets('a remembered group that no longer exists is ignored', (tester) async {
+      final (app, _) = await start(tester, admin: true);
+      final terrace = app.backend.addTableGroup('Terrace');
+      app.backend.addTable('T1', groupId: terrace);
+      await openTables(tester);
+      await tapKey(tester, 'group-collapse-$terrace');
+
+      await tapKey(tester, 'group-delete-$terrace');
+      await tapKey(tester, 'group-delete-confirm');
+
+      expect(isCollapsed(tester, 'none'), isFalse);
+      expect(shown('T1'), findsOneWidget);
+    });
+
+    testWidgets('another admin on the same device sees all groups expanded', (tester) async {
+      final (app, _) = await start(tester, admin: true);
+      app.backend.addStaff('chef', 'admin', '2222', displayName: 'Chef');
+      final terrace = app.backend.addTableGroup('Terrace');
+      app.backend.addTable('T1', groupId: terrace);
+      await openTables(tester);
+      await tapKey(tester, 'group-collapse-$terrace');
+
+      await app.logout();
+      await app.login('chef', '2222');
+      await openTables(tester);
+      expect(isCollapsed(tester, '$terrace'), isFalse);
+      expect(shown('T1'), findsOneWidget);
+
+      await app.logout();
+      await app.login('boss', '1111');
+      await openTables(tester);
+      expect(isCollapsed(tester, '$terrace'), isTrue);
+    });
+
+    testWidgets('the checkbox of a collapsed group selects its tables', (tester) async {
+      final (app, _) = await start(tester, admin: true);
+      final b = app.backend;
+      final terrace = b.addTableGroup('Terrace');
+      for (final n in ['T1', 'T2', 'T3']) {
+        b.addTable(n, groupId: terrace);
+      }
+      b.addTable('1');
+      await openTables(tester);
+      await tapKey(tester, 'group-collapse-$terrace');
+
+      await tapKey(tester, 'table-select');
+      expect(isCollapsed(tester, '$terrace'), isTrue);
+      await tapKey(tester, 'group-check-$terrace');
+      expect(find.text('3 selected'), findsOneWidget);
+      expect(isCollapsed(tester, '$terrace'), isTrue);
+      expect(shown('T1'), findsNothing);
+
+      await tapKey(tester, 'table-delete-selected');
+      await tapKey(tester, 'tables-delete-confirm');
+      expect(b.tables.map((t) => t['number']), ['1']);
+    });
+  });
+
   group('picker', () {
     testWidgets('picking a table sends the order with its number', (tester) async {
       final (app, cola) = await start(tester);

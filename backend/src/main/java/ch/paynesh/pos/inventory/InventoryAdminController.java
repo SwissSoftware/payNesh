@@ -66,12 +66,17 @@ public class InventoryAdminController {
 		this.settings = settings;
 	}
 
-	/** {@code stock} and {@code minStock} are null for untracked items. */
-	public record ItemView(long id, String name, boolean tracked, Integer stock, Integer minStock, boolean low) {
+	/**
+	 * {@code stock} and {@code minStock} are null for untracked items. {@code reserved} is the quantity held by guest
+	 * orders waiting for payment, {@code available} the stock minus it (change self-ordering, design D5).
+	 */
+	public record ItemView(long id, String name, boolean tracked, Integer stock, Integer minStock, boolean low,
+			int reserved, Integer available) {
 
 		static ItemView of(StockItem i) {
 			return new ItemView(i.id(), i.name(), i.tracked(), i.tracked() ? i.stock() : null,
-					i.tracked() ? i.minStock() : null, i.low());
+					i.tracked() ? i.minStock() : null, i.low(), i.tracked() ? i.reserved() : 0,
+					i.tracked() ? i.available() : null);
 		}
 
 	}
@@ -85,7 +90,7 @@ public class InventoryAdminController {
 
 	/**
 	 * {@code menuItemId} is null after the item was deleted; {@code orderId} is set for sales and cancellations,
-	 * {@code orderLineId} for cancellations.
+	 * {@code orderLineId} for cancellations. {@code staffName} is null for sales of guest orders.
 	 */
 	public record MovementView(long id, Instant createdAt, Long menuItemId, String itemName,
 			@Schema(allowableValues = { "start", "receipt", "count", "sale", "cancel" }) String kind, int delta,
