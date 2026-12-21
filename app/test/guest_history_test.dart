@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:paynesh_pos/orders/order_history_screen.dart' show formatTime;
 
 import 'support/app_harness.dart';
 
@@ -34,7 +35,8 @@ void main() {
     expect(find.byKey(Key('guest-mark-$id')), findsOneWidget);
     final subtitle = tester.widget<Text>(find.byKey(Key('history-subtitle-$id'))).data!;
     expect(subtitle, contains('Guest: Mia'));
-    expect(subtitle, contains('19:30'));
+    // Shown in the device's time zone (CI runs in UTC).
+    expect(subtitle, contains(formatTime(DateTime.parse(order['sentAt'] as String))));
     expect(find.text('Table 12'), findsOneWidget);
     expect(find.textContaining('12.50'), findsOneWidget);
     expect(find.byKey(Key('print-status-$id')), findsOneWidget);
@@ -98,6 +100,7 @@ void main() {
 
     expect(find.byKey(const Key('history-unprinted-guest')), findsOneWidget);
     expect(find.text('Paid guest orders not printed'), findsOneWidget);
-    expect(find.text('Mia · Table 12 · 19:30 · Kitchen: paper end'), findsOneWidget);
+    final time = formatTime(DateTime.parse('2026-10-29T18:30:00Z'));
+    expect(find.text('Mia · Table 12 · $time · Kitchen: paper end'), findsOneWidget);
   });
 }
