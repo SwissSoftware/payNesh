@@ -465,6 +465,49 @@ void main() {
       expect(total(tester), '4.50 CHF');
     });
 
+    // Change add-optional-inventory: spec inventory, scenario "Waiter adjusts
+    // the order".
+    testWidgets('not enough stock keeps the draft and marks the lines', (tester) async {
+      final (app, menu) = await start(tester);
+      final b = app.backend;
+      b.salon.settings = {
+        ...b.salon.settings,
+        'features': {...b.salon.settings['features'] as Map, 'inventory': true},
+      };
+      b.track(menu.cola, 2);
+      await enterTable(tester, '12');
+      for (var i = 0; i < 3; i++) {
+        await tapTile(tester, menu.cola);
+      }
+      await tapTile(tester, menu.pizza);
+      final menuRequests = b.menuRequests;
+
+      await send(tester);
+
+      expect(find.text('Not enough in stock: Cola (2 left)'), findsOneWidget);
+      expect(b.orders, isEmpty);
+      expect(b.stockOf(menu.cola), 2);
+      expect(b.menuRequests, greaterThan(menuRequests));
+      expect(find.byKey(const Key('draft-line-0')), findsOneWidget);
+      expect(find.byKey(const Key('draft-line-1')), findsOneWidget);
+      expect(find.byKey(const Key('line-stock-0')), findsOneWidget);
+      expect(find.text('2 left'), findsOneWidget);
+      expect(find.byKey(const Key('line-stock-1')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('line-dec-0')));
+      await tester.pumpAndSettle();
+      await send(tester);
+
+      expect(b.orders, hasLength(1));
+      expect(b.stockOf(menu.cola), 0);
+      expect(find.byKey(const Key('line-stock-0')), findsNothing);
+      // The next menu refresh shows Cola as sold out.
+      await tester.pump(Polling.pollInterval);
+      await tester.pumpAndSettle();
+      await closePicker(tester);
+      expect(find.text('Sold out'), findsOneWidget);
+    });
+
     testWidgets('a deleted item is removed from the draft and the rest kept', (tester) async {
       final (app, menu) = await start(tester);
       await enterTable(tester, '12');

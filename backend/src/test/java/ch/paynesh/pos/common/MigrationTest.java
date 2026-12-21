@@ -52,4 +52,19 @@ class MigrationTest {
 				FROM installation_settings""").query(String.class).list()).containsExactly("event:true:true:false");
 	}
 
+	/** Change add-optional-inventory, design D1: inventory off, items untracked, stock within 0 to 99 999. */
+	@Test
+	void freshDatabaseHasInventoryOffAndStockChecks() {
+		assertThat(jdbc.sql("SELECT feature_inventory FROM installation_settings").query(Boolean.class).single())
+			.isFalse();
+		assertThat(jdbc.sql("""
+				SELECT column_default FROM information_schema.columns
+				WHERE table_name = 'menu_item' AND column_name = 'stock_tracked'""").query(String.class).single())
+			.isEqualTo("false");
+		assertThat(jdbc.sql("""
+				SELECT count(*) FROM information_schema.check_constraints
+				WHERE constraint_name IN ('menu_item_stock_qty_range', 'menu_item_stock_min_range',
+				    'menu_item_tracked_has_stock')""").query(Long.class).single()).isEqualTo(3);
+	}
+
 }

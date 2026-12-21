@@ -401,6 +401,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         Feature.customers => l10n.featureHelpCustomers,
         Feature.invoices => l10n.featureHelpInvoices,
         Feature.salesReport => l10n.featureHelpSalesReport,
+        Feature.inventory => l10n.featureHelpInventory,
       };
 
   /// The business language: a picker for admins, saved with the details;

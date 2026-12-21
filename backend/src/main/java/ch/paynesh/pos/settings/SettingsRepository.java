@@ -14,7 +14,7 @@ import org.springframework.stereotype.Repository;
 public class SettingsRepository {
 
 	private static final String FEATURE_COLUMNS = """
-			feature_tables, feature_stations, feature_customers, feature_invoices, feature_sales_report""";
+			feature_tables, feature_stations, feature_customers, feature_invoices, feature_sales_report, feature_inventory""";
 
 	private static final String COLUMNS = FEATURE_COLUMNS + """
 			, template, term_waiter, term_items, term_send, business_name, street, postal_code, city, phone, email,
@@ -88,12 +88,12 @@ public class SettingsRepository {
 	public void updateFeaturesAndTerms(Set<Feature> features, Template template, Terms terms, Instant now) {
 		jdbc.sql("""
 				UPDATE installation_settings SET feature_tables = ?, feature_stations = ?, feature_customers = ?,
-				    feature_invoices = ?, feature_sales_report = ?, template = ?, term_waiter = ?, term_items = ?,
-				    term_send = ?, updated_at = ?
+				    feature_invoices = ?, feature_sales_report = ?, feature_inventory = ?, template = ?,
+				    term_waiter = ?, term_items = ?, term_send = ?, updated_at = ?
 				WHERE id = 1""")
 			.params(features.contains(Feature.TABLES), features.contains(Feature.STATIONS),
 					features.contains(Feature.CUSTOMERS), features.contains(Feature.INVOICES),
-					features.contains(Feature.SALES_REPORT), template.dbValue(), terms.waiter(), terms.items(),
+					features.contains(Feature.SALES_REPORT), features.contains(Feature.INVENTORY), template.dbValue(), terms.waiter(), terms.items(),
 					terms.send(), Timestamp.from(now))
 			.update();
 	}
@@ -124,6 +124,9 @@ public class SettingsRepository {
 		}
 		if (rs.getBoolean("feature_sales_report")) {
 			features.add(Feature.SALES_REPORT);
+		}
+		if (rs.getBoolean("feature_inventory")) {
+			features.add(Feature.INVENTORY);
 		}
 		return features;
 	}

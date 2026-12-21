@@ -171,4 +171,31 @@ void main() {
       expect(app.backend.salon.invoices.single['customerId'], isNull);
     });
   });
+
+  // Change add-optional-inventory: spec business-features, "Feature set",
+  // scenario "Admin switches on inventory".
+  testWidgets('admin switches on inventory in the settings', (tester) async {
+    final (app, _, _) = await start(tester, 'counter', admin: true);
+    await tester.tap(
+      find.descendant(of: find.byType(NavigationRail), matching: find.text('Settings')),
+    );
+    await tester.pumpAndSettle();
+    final inventory = find.byKey(const Key('feature-inventory'));
+    await tester.scrollUntilVisible(
+      inventory,
+      200,
+      scrollable: find
+          .descendant(of: find.byType(ListView), matching: find.byType(Scrollable))
+          .first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Inventory'), findsOneWidget);
+    expect(tester.widget<SwitchListTile>(inventory).value, isFalse);
+
+    await tester.tap(inventory);
+    await tester.pumpAndSettle();
+
+    expect(app.backend.salon.has('inventory'), isTrue);
+    expect(tester.widget<SwitchListTile>(inventory).value, isTrue);
+  });
 }

@@ -1901,6 +1901,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get featureSalesReport => 'Report vendite';
 
   @override
+  String get featureInventory => 'Inventario';
+
+  @override
   String get featureHelpTables =>
       'Gli ordini appartengono a un tavolo; gestione tavoli';
 
@@ -1917,6 +1920,10 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get featureHelpSalesReport => 'Report mensile vendite ed export Excel';
+
+  @override
+  String get featureHelpInventory =>
+      'Scorte per articolo, articoli esauriti, entrate merci e conteggi';
 
   @override
   String featureNeeds(String feature) {
@@ -2251,4 +2258,139 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get trialRequestLicense => 'Richiedi una licenza';
+
+  @override
+  String get homeSectionInventory => 'Inventario';
+
+  @override
+  String inventoryLowCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count articoli in esaurimento',
+      one: '1 articolo in esaurimento',
+      zero: 'Nessun articolo in esaurimento',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get inventoryFilterLow => 'Scorte basse';
+
+  @override
+  String get inventoryJournal => 'Registro';
+
+  @override
+  String get inventoryNotTracked => 'Senza gestione scorte';
+
+  @override
+  String inventoryStock(String stock) {
+    return 'Scorta $stock';
+  }
+
+  @override
+  String inventoryStockMin(String stock, String min) {
+    return 'Scorta $stock · minimo $min';
+  }
+
+  @override
+  String get inventoryLow => 'In esaurimento';
+
+  @override
+  String get inventoryEmpty => 'Ancora nessun articolo';
+
+  @override
+  String get inventoryNoLowItems => 'Nessun articolo è in esaurimento';
+
+  @override
+  String get inventorySelectItem => 'Scegli un articolo';
+
+  @override
+  String get inventoryTrack => 'Gestisci scorte';
+
+  @override
+  String get inventoryUntrack => 'Termina gestione';
+
+  @override
+  String inventoryUntrackTitle(String item) {
+    return 'Terminare la gestione di $item?';
+  }
+
+  @override
+  String get inventoryUntrackMessage =>
+      'L\'articolo torna illimitato. Il registro resta; per gestirlo di nuovo serve una nuova scorta iniziale.';
+
+  @override
+  String get inventoryEditMin => 'Scorta minima';
+
+  @override
+  String get inventoryReceipt => 'Entrata merci';
+
+  @override
+  String get inventoryCount => 'Conteggio';
+
+  @override
+  String get inventoryStartStock => 'Scorta iniziale';
+
+  @override
+  String get inventoryMinOptional => 'Scorta minima (facoltativa)';
+
+  @override
+  String get inventoryQty => 'Pezzi';
+
+  @override
+  String get inventoryNoteOptional => 'Nota (facoltativa)';
+
+  @override
+  String get inventoryCounted => 'Scorta contata';
+
+  @override
+  String get inventoryReason => 'Motivo';
+
+  @override
+  String get inventoryReasonRequired => 'Inserisci un motivo';
+
+  @override
+  String inventoryWholeNumber(String min) {
+    return 'Inserisci un numero intero da $min a 99 999';
+  }
+
+  @override
+  String get inventoryKindStart => 'Inizio gestione';
+
+  @override
+  String get inventoryKindReceipt => 'Entrata merci';
+
+  @override
+  String get inventoryKindCount => 'Conteggio';
+
+  @override
+  String get inventoryKindSale => 'Vendita';
+
+  @override
+  String get inventoryKindCancel => 'Storno';
+
+  @override
+  String inventoryOrderRef(String id) {
+    return 'Ordine $id';
+  }
+
+  @override
+  String inventoryJournalOf(String item) {
+    return 'Registro: $item';
+  }
+
+  @override
+  String get inventoryJournalAll => 'Registro di tutti gli articoli';
+
+  @override
+  String get inventoryNoMovements => 'Nessuna voce in questo periodo';
+
+  @override
+  String get menuSoldOut => 'Esaurito';
+
+  @override
+  String orderStockLeft(String count) {
+    return 'rimasti $count';
+  }
 }

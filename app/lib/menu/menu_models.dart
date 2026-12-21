@@ -8,6 +8,7 @@ class MenuItemData {
     this.imageUrl,
     this.durationMin,
     this.fillColor,
+    this.soldOut = false,
   });
 
   factory MenuItemData.fromJson(Map<String, dynamic> json) => MenuItemData(
@@ -18,6 +19,7 @@ class MenuItemData {
     imageUrl: json['imageUrl'] as String?,
     durationMin: json['durationMin'] as int?,
     fillColor: json['fillColor'] as int?,
+    soldOut: json['soldOut'] as bool? ?? false,
   );
 
   final int id;
@@ -33,6 +35,10 @@ class MenuItemData {
 
   /// Index into `itemFillColors` chosen by an admin; null = automatic.
   final int? fillColor;
+
+  /// Tracked with stock 0 while inventory is on: shown greyed out and cannot
+  /// be added (spec inventory, "Sold-out items in the order screen").
+  final bool soldOut;
 }
 
 class MenuCategoryData {

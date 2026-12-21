@@ -34,6 +34,7 @@ class FakeSalon {
     'customers',
     'invoices',
     'sales-report',
+    'inventory',
   ];
 
   static const _requires = {'sales-report': 'invoices'};
@@ -82,7 +83,11 @@ class FakeSalon {
     final (features, terms) = _templates[template]!;
     settings = {
       ...settings,
-      'features': {for (final f in featureKeys) f: features.contains(f)},
+      // Templates never change inventory (change add-optional-inventory, D4).
+      'features': {
+        for (final f in featureKeys)
+          f: f == 'inventory' ? has('inventory') : features.contains(f),
+      },
       'template': template,
       'terms': terms,
     };

@@ -1898,6 +1898,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get featureSalesReport => 'Rapport des ventes';
 
   @override
+  String get featureInventory => 'Inventaire';
+
+  @override
   String get featureHelpTables =>
       'Les commandes appartiennent à une table ; gestion des tables';
 
@@ -1916,6 +1919,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get featureHelpSalesReport =>
       'Rapport mensuel des ventes et export Excel';
+
+  @override
+  String get featureHelpInventory =>
+      'Stock par article, articles épuisés, entrées de marchandises et comptages';
 
   @override
   String featureNeeds(String feature) {
@@ -2252,4 +2259,139 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get trialRequestLicense => 'Demander une licence';
+
+  @override
+  String get homeSectionInventory => 'Inventaire';
+
+  @override
+  String inventoryLowCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count articles bas',
+      one: '1 article bas',
+      zero: 'Aucun article bas',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get inventoryFilterLow => 'Stock bas';
+
+  @override
+  String get inventoryJournal => 'Journal';
+
+  @override
+  String get inventoryNotTracked => 'Sans suivi du stock';
+
+  @override
+  String inventoryStock(String stock) {
+    return 'Stock $stock';
+  }
+
+  @override
+  String inventoryStockMin(String stock, String min) {
+    return 'Stock $stock · minimum $min';
+  }
+
+  @override
+  String get inventoryLow => 'Bas';
+
+  @override
+  String get inventoryEmpty => 'Pas encore d\'articles';
+
+  @override
+  String get inventoryNoLowItems => 'Aucun article n\'est bas';
+
+  @override
+  String get inventorySelectItem => 'Choisissez un article';
+
+  @override
+  String get inventoryTrack => 'Suivre le stock';
+
+  @override
+  String get inventoryUntrack => 'Arrêter le suivi';
+
+  @override
+  String inventoryUntrackTitle(String item) {
+    return 'Arrêter le suivi de $item ?';
+  }
+
+  @override
+  String get inventoryUntrackMessage =>
+      'L\'article redevient illimité. Le journal est conservé ; un nouveau suivi demande un nouveau stock initial.';
+
+  @override
+  String get inventoryEditMin => 'Stock minimum';
+
+  @override
+  String get inventoryReceipt => 'Entrée de marchandises';
+
+  @override
+  String get inventoryCount => 'Comptage';
+
+  @override
+  String get inventoryStartStock => 'Stock initial';
+
+  @override
+  String get inventoryMinOptional => 'Stock minimum (facultatif)';
+
+  @override
+  String get inventoryQty => 'Pièces';
+
+  @override
+  String get inventoryNoteOptional => 'Note (facultatif)';
+
+  @override
+  String get inventoryCounted => 'Stock compté';
+
+  @override
+  String get inventoryReason => 'Motif';
+
+  @override
+  String get inventoryReasonRequired => 'Saisissez un motif';
+
+  @override
+  String inventoryWholeNumber(String min) {
+    return 'Saisissez un nombre entier de $min à 99 999';
+  }
+
+  @override
+  String get inventoryKindStart => 'Début du suivi';
+
+  @override
+  String get inventoryKindReceipt => 'Entrée de marchandises';
+
+  @override
+  String get inventoryKindCount => 'Comptage';
+
+  @override
+  String get inventoryKindSale => 'Vente';
+
+  @override
+  String get inventoryKindCancel => 'Annulation';
+
+  @override
+  String inventoryOrderRef(String id) {
+    return 'Commande $id';
+  }
+
+  @override
+  String inventoryJournalOf(String item) {
+    return 'Journal : $item';
+  }
+
+  @override
+  String get inventoryJournalAll => 'Journal de tous les articles';
+
+  @override
+  String get inventoryNoMovements => 'Aucune entrée pendant cette période';
+
+  @override
+  String get menuSoldOut => 'Épuisé';
+
+  @override
+  String orderStockLeft(String count) {
+    return 'reste $count';
+  }
 }

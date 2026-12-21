@@ -104,12 +104,14 @@ public abstract class IntegrationTest {
 		jdbc.sql("DELETE FROM invoice_line").update();
 		jdbc.sql("DELETE FROM invoice").update();
 		jdbc.sql("DELETE FROM invoice_counter").update();
+		jdbc.sql("DELETE FROM stock_movement").update();
 		jdbc.sql("DELETE FROM order_line").update();
 		jdbc.sql("DELETE FROM orders").update();
 		jdbc.sql("DELETE FROM customer").update();
 		jdbc.sql("""
 				UPDATE installation_settings SET template = 'event', feature_tables = TRUE, feature_stations = TRUE,
 				    feature_customers = FALSE, feature_invoices = FALSE, feature_sales_report = FALSE,
+				    feature_inventory = FALSE,
 				    term_waiter = 'Waiter', term_items = 'Menu', term_send = 'Send', language = 'en', business_name = NULL, street = NULL,
 				    postal_code = NULL, city = NULL, phone = NULL, email = NULL, website = NULL, iban = NULL,
 				    account_holder = NULL, vat_enabled = FALSE, vat_uid = NULL, logo_ref = NULL,

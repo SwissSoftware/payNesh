@@ -437,6 +437,28 @@ class UpgradeMigrationTest {
 		jdbc.sql("DROP SCHEMA " + SCHEMA + " CASCADE").update();
 	}
 
+	/** Change add-optional-inventory, design D1: an existing installation has inventory off and untracked items. */
+	@Test
+	void inventoryMigrationLeavesInventoryOffAndItemsUntracked() {
+		jdbc.sql("DROP SCHEMA IF EXISTS " + SCHEMA + " CASCADE").update();
+		flyway("26").migrate();
+		in(SCHEMA, """
+				UPDATE installation_settings SET feature_tables = TRUE, feature_customers = TRUE;
+				INSERT INTO category (id, name) OVERRIDING SYSTEM VALUE VALUES (1, 'Drinks');
+				INSERT INTO menu_item (id, category_id, name, price_rappen) OVERRIDING SYSTEM VALUE
+				    VALUES (1, 1, 'Cola', 450), (2, 1, 'Fanta', 450);
+				""");
+
+		assertThat(flyway(null).migrate().success).isTrue();
+
+		assertThat(one("SELECT feature_inventory || ':' || feature_tables || ':' || feature_customers FROM installation_settings"))
+			.isEqualTo("false:true:true");
+		assertThat(rows("SELECT name || ':' || stock_tracked || ':' || coalesce(stock_qty::text, '-') FROM menu_item ORDER BY id"))
+			.containsExactly("Cola:false:-", "Fanta:false:-");
+		assertThat(rows("SELECT id::text FROM stock_movement")).isEmpty();
+		jdbc.sql("DROP SCHEMA " + SCHEMA + " CASCADE").update();
+	}
+
 	private java.util.List<String> rows(String sql) {
 		return jdbc.sql(sql.replaceAll("\\b(FROM|JOIN) (\\w+)", "$1 " + SCHEMA + ".$2")).query(String.class).list();
 	}

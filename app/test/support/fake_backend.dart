@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+part 'fake_inventory.dart';
 part 'fake_salon.dart';
 
 class FakeStaff {
@@ -67,6 +68,9 @@ class FakeBackend {
 
   final categories = <Map<String, dynamic>>[];
   final items = <Map<String, dynamic>>[];
+
+  /// Inventory journal entries, oldest first (see fake_inventory.dart).
+  final movements = <Map<String, dynamic>>[];
   int _nextMenuId = 100;
   int menuRequests = 0;
   int uploads = 0;
@@ -123,6 +127,7 @@ class FakeBackend {
                     'durationMin': i['durationMin'],
                     'vatRate': i['vatRate'],
                     'fillColor': i['fillColor'],
+                    'soldOut': _soldOut(i),
                   },
             ],
           },
@@ -482,6 +487,8 @@ class FakeBackend {
           'inactiveMenuItemIds': [for (final i in inactive) i['id'], ...deleted],
         });
       }
+      final shortage = _checkStock(lines);
+      if (shortage != null) return shortage;
       final order = addSentOrder(label, me, const []);
       if (customer != null) {
         order
@@ -499,6 +506,7 @@ class FakeBackend {
           ),
         );
       }
+      _recordSale(lines, order['id'] as int);
       return _json(201, _orderJson(order));
     }
     final reprint = RegExp(r'^/orders/(\d+)/tickets/(\d+)/reprint$').firstMatch(path);
@@ -1193,6 +1201,8 @@ class FakeBackend {
     if (printerResponse != null) return printerResponse;
     final tableResponse = _tableRoutes(r, body) ?? _tableGroupRoutes(r, body);
     if (tableResponse != null) return tableResponse;
+    final inventoryResponse = _inventoryRoutes(r, body);
+    if (inventoryResponse != null) return inventoryResponse;
     final menuResponse = _menuRoutes(r, body);
     if (menuResponse != null) return menuResponse;
     final orderResponse = _orderRoutes(r, body, me);

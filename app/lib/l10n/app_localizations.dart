@@ -3031,6 +3031,12 @@ abstract class AppLocalizations {
   /// **'Sales report'**
   String get featureSalesReport;
 
+  /// No description provided for @featureInventory.
+  ///
+  /// In en, this message translates to:
+  /// **'Inventory'**
+  String get featureInventory;
+
   /// No description provided for @featureHelpTables.
   ///
   /// In en, this message translates to:
@@ -3060,6 +3066,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Monthly sales report and Excel export'**
   String get featureHelpSalesReport;
+
+  /// No description provided for @featureHelpInventory.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock per item, sold-out items, goods receipts, and stock counts'**
+  String get featureHelpInventory;
 
   /// No description provided for @featureNeeds.
   ///
@@ -3606,6 +3618,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Request a licence'**
   String get trialRequestLicense;
+
+  /// No description provided for @homeSectionInventory.
+  ///
+  /// In en, this message translates to:
+  /// **'Inventory'**
+  String get homeSectionInventory;
+
+  /// No description provided for @inventoryLowCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No items low} =1{1 item low} other{{count} items low}}'**
+  String inventoryLowCount(int count);
+
+  /// No description provided for @inventoryFilterLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low stock'**
+  String get inventoryFilterLow;
+
+  /// No description provided for @inventoryJournal.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal'**
+  String get inventoryJournal;
+
+  /// No description provided for @inventoryNotTracked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not tracked'**
+  String get inventoryNotTracked;
+
+  /// No description provided for @inventoryStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock {stock}'**
+  String inventoryStock(String stock);
+
+  /// No description provided for @inventoryStockMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock {stock} · minimum {min}'**
+  String inventoryStockMin(String stock, String min);
+
+  /// No description provided for @inventoryLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get inventoryLow;
+
+  /// No description provided for @inventoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No items yet'**
+  String get inventoryEmpty;
+
+  /// No description provided for @inventoryNoLowItems.
+  ///
+  /// In en, this message translates to:
+  /// **'No items are low'**
+  String get inventoryNoLowItems;
+
+  /// No description provided for @inventorySelectItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an item'**
+  String get inventorySelectItem;
+
+  /// No description provided for @inventoryTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Track stock'**
+  String get inventoryTrack;
+
+  /// No description provided for @inventoryUntrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop tracking'**
+  String get inventoryUntrack;
+
+  /// No description provided for @inventoryUntrackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop tracking {item}?'**
+  String inventoryUntrackTitle(String item);
+
+  /// No description provided for @inventoryUntrackMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The item becomes unlimited again. The journal is kept; tracking it again needs a new starting stock.'**
+  String get inventoryUntrackMessage;
+
+  /// No description provided for @inventoryEditMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum stock'**
+  String get inventoryEditMin;
+
+  /// No description provided for @inventoryReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods receipt'**
+  String get inventoryReceipt;
+
+  /// No description provided for @inventoryCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock count'**
+  String get inventoryCount;
+
+  /// No description provided for @inventoryStartStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting stock'**
+  String get inventoryStartStock;
+
+  /// No description provided for @inventoryMinOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum stock (optional)'**
+  String get inventoryMinOptional;
+
+  /// No description provided for @inventoryQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Pieces'**
+  String get inventoryQty;
+
+  /// No description provided for @inventoryNoteOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get inventoryNoteOptional;
+
+  /// No description provided for @inventoryCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted stock'**
+  String get inventoryCounted;
+
+  /// No description provided for @inventoryReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get inventoryReason;
+
+  /// No description provided for @inventoryReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a reason'**
+  String get inventoryReasonRequired;
+
+  /// No description provided for @inventoryWholeNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a whole number from {min} to 99 999'**
+  String inventoryWholeNumber(String min);
+
+  /// No description provided for @inventoryKindStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start of tracking'**
+  String get inventoryKindStart;
+
+  /// No description provided for @inventoryKindReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods receipt'**
+  String get inventoryKindReceipt;
+
+  /// No description provided for @inventoryKindCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock count'**
+  String get inventoryKindCount;
+
+  /// No description provided for @inventoryKindSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale'**
+  String get inventoryKindSale;
+
+  /// No description provided for @inventoryKindCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancellation'**
+  String get inventoryKindCancel;
+
+  /// No description provided for @inventoryOrderRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Order {id}'**
+  String inventoryOrderRef(String id);
+
+  /// No description provided for @inventoryJournalOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal: {item}'**
+  String inventoryJournalOf(String item);
+
+  /// No description provided for @inventoryJournalAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal of all items'**
+  String get inventoryJournalAll;
+
+  /// No description provided for @inventoryNoMovements.
+  ///
+  /// In en, this message translates to:
+  /// **'No entries in this period'**
+  String get inventoryNoMovements;
+
+  /// No description provided for @menuSoldOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold out'**
+  String get menuSoldOut;
+
+  /// No description provided for @orderStockLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} left'**
+  String orderStockLeft(String count);
 }
 
 class _AppLocalizationsDelegate

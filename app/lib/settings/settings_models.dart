@@ -7,7 +7,8 @@ enum Feature {
   stations('stations'),
   customers('customers'),
   invoices('invoices'),
-  salesReport('sales-report');
+  salesReport('sales-report'),
+  inventory('inventory');
 
   const Feature(this.key);
 
@@ -20,6 +21,7 @@ enum Feature {
     Feature.customers => l10n.featureCustomers,
     Feature.invoices => l10n.featureInvoices,
     Feature.salesReport => l10n.featureSalesReport,
+    Feature.inventory => l10n.featureInventory,
   };
 
   /// The feature this one cannot work without (spec business-features,

@@ -13,4 +13,4 @@
 
 ## 3. Manual check
 
-- [ ] 3.1 Run the app at 390 px width in German and English and confirm that the bar shows only icons, has no wrapped text, gives the content more height, and shows tooltips on long-press. Verify by screenshot.
+- [x] 3.1 Run the app at 390 px width in German and English and confirm that the bar shows only icons, has no wrapped text, gives the content more height, and shows tooltips on long-press. Verify by screenshot.

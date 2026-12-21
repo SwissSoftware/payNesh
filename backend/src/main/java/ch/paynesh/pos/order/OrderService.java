@@ -19,6 +19,7 @@ import ch.paynesh.pos.common.ApiException;
 import ch.paynesh.pos.common.TableLabels;
 import ch.paynesh.pos.customer.Customer;
 import ch.paynesh.pos.customer.CustomerRepository;
+import ch.paynesh.pos.inventory.InventoryService;
 import ch.paynesh.pos.menu.Category;
 import ch.paynesh.pos.menu.MenuItem;
 import ch.paynesh.pos.menu.MenuRepository;
@@ -51,10 +52,13 @@ public class OrderService {
 
 	private final CustomerRepository customers;
 
+	private final InventoryService inventory;
+
 	public OrderService(OrderRepository orders, MenuRepository menu, TicketPrinting printing,
 			PrintJobRepository printJobs, Clock clock, @Value("${pos.time-zone}") ZoneId zone,
-			SettingsService settings, CustomerRepository customers) {
+			SettingsService settings, CustomerRepository customers, InventoryService inventory) {
 		this.settings = settings;
+		this.inventory = inventory;
 		this.customers = customers;
 		this.orders = orders;
 		this.menu = menu;
@@ -165,12 +169,25 @@ public class OrderService {
 							: ApiException.conflict("error.order.itemsAndDeletedUnavailable", names);
 			throw ex.with("inactiveMenuItemIds", ids);
 		}
+		// Stock check before anything is saved; the feature set is locked, so inventory cannot be switched off
+		// meanwhile (change add-optional-inventory, design D2, D4).
+		InventoryService.Reservation reservation = null;
+		if (features.contains(Feature.INVENTORY)) {
+			Map<Long, Integer> qtyByItem = new HashMap<>();
+			for (NewLine line : lines) {
+				qtyByItem.merge(line.menuItemId(), line.qty(), Integer::sum);
+			}
+			reservation = inventory.reserve(qtyByItem);
+		}
 		long orderId = orders.insertSent(label, customer == null ? null : customer.id(), staff.id(), clock.instant());
 		for (NewLine line : lines) {
 			MenuItem item = items.get(line.menuItemId());
 			String category = menu.findCategory(item.categoryId()).map(Category::name).orElseThrow();
 			orders.insertLine(orderId, item.id(), item.name(), category, item.priceRappen(),
 					item.vatRatePermille(), line.qty(), blankToNull(line.note()));
+		}
+		if (reservation != null) {
+			inventory.recordSale(reservation, orderId, staff.id());
 		}
 		OrderDetail detail = detail(orderId);
 		printing.orderSent(detail.order(), detail.lines());
@@ -192,6 +209,7 @@ public class OrderService {
 		}
 		orders.cancelLine(lineId, reason.trim(), staffId, stationId, clock.instant());
 		orders.incrementVersion(orderId);
+		restock(orderId, List.of(line), staffId);
 		printing.lineCancelled(order, orders.findLine(orderId, lineId).orElseThrow());
 		return detail(orderId);
 	}
@@ -214,6 +232,7 @@ public class OrderService {
 			.toList();
 		Instant now = clock.instant();
 		orders.cancelSentLines(orderId, reason.trim(), staffId, stationId, now);
+		restock(orderId, orders.findLines(orderId).stream().filter(l -> toCancel.contains(l.id())).toList(), staffId);
 		orders.voidOrder(orderId, staffId, stationId, reason.trim(), now);
 		OrderDetail detail = detail(orderId);
 		printing.orderVoided(detail.order(), detail.lines().stream().filter(l -> toCancel.contains(l.id())).toList());
@@ -221,6 +240,20 @@ public class OrderService {
 	}
 
 	// --- helpers
+
+	/**
+	 * Adds cancelled lines back to the stock while inventory is on (spec inventory, "Cancelling restocks"; design D3).
+	 * Takes the same shared feature lock as sending, after the order lock; a feature change only locks the settings
+	 * row, so there is no lock cycle.
+	 */
+	private void restock(long orderId, List<OrderLine> cancelled, long staffId) {
+		if (cancelled.isEmpty() || !settings.lockFeaturesForOrder().contains(Feature.INVENTORY)) {
+			return;
+		}
+		inventory.restock(orderId, cancelled.stream()
+			.map(l -> new InventoryService.CancelledLine(l.id(), l.menuItemId(), l.qty()))
+			.toList(), staffId);
+	}
 
 	private Order lockSent(long orderId) {
 		Order order = orders.findForUpdate(orderId).orElseThrow(() -> ApiException.notFound("order"));

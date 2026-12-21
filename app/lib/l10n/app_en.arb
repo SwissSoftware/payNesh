@@ -1606,11 +1606,13 @@
   "featureCustomers": "Customers",
   "featureInvoices": "Invoices",
   "featureSalesReport": "Sales report",
+  "featureInventory": "Inventory",
   "featureHelpTables": "Orders belong to a table; table administration",
   "featureHelpStations": "Station accounts with their ticket view",
   "featureHelpCustomers": "Customer records; orders can have a customer",
   "featureHelpInvoices": "Invoices, receipts, and PDFs, with or without customer",
   "featureHelpSalesReport": "Monthly sales report and Excel export",
+  "featureHelpInventory": "Stock per item, sold-out items, goods receipts, and stock counts",
   "featureNeeds": "Needs {feature}",
   "@featureNeeds": {
     "placeholders": {
@@ -1821,10 +1823,110 @@
   "trialDaysLeft": "{days, plural, =0{Last trial day: {date}} =1{1 trial day left, until {date}} other{{days} trial days left, until {date}}}",
   "@trialDaysLeft": {
     "placeholders": {
-      "days": {"type": "int"},
-      "date": {"type": "String"}
+      "days": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
     }
   },
   "trialDetailsByEmail": "Details were sent by e-mail.",
-  "trialRequestLicense": "Request a licence"
+  "trialRequestLicense": "Request a licence",
+  "homeSectionInventory": "Inventory",
+  "inventoryLowCount": "{count, plural, =0{No items low} =1{1 item low} other{{count} items low}}",
+  "@inventoryLowCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryFilterLow": "Low stock",
+  "inventoryJournal": "Journal",
+  "inventoryNotTracked": "Not tracked",
+  "inventoryStock": "Stock {stock}",
+  "@inventoryStock": {
+    "placeholders": {
+      "stock": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryStockMin": "Stock {stock} · minimum {min}",
+  "@inventoryStockMin": {
+    "placeholders": {
+      "stock": {
+        "type": "String"
+      },
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryLow": "Low",
+  "inventoryEmpty": "No items yet",
+  "inventoryNoLowItems": "No items are low",
+  "inventorySelectItem": "Select an item",
+  "inventoryTrack": "Track stock",
+  "inventoryUntrack": "Stop tracking",
+  "inventoryUntrackTitle": "Stop tracking {item}?",
+  "@inventoryUntrackTitle": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryUntrackMessage": "The item becomes unlimited again. The journal is kept; tracking it again needs a new starting stock.",
+  "inventoryEditMin": "Minimum stock",
+  "inventoryReceipt": "Goods receipt",
+  "inventoryCount": "Stock count",
+  "inventoryStartStock": "Starting stock",
+  "inventoryMinOptional": "Minimum stock (optional)",
+  "inventoryQty": "Pieces",
+  "inventoryNoteOptional": "Note (optional)",
+  "inventoryCounted": "Counted stock",
+  "inventoryReason": "Reason",
+  "inventoryReasonRequired": "Enter a reason",
+  "inventoryWholeNumber": "Enter a whole number from {min} to 99 999",
+  "@inventoryWholeNumber": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryKindStart": "Start of tracking",
+  "inventoryKindReceipt": "Goods receipt",
+  "inventoryKindCount": "Stock count",
+  "inventoryKindSale": "Sale",
+  "inventoryKindCancel": "Cancellation",
+  "inventoryOrderRef": "Order {id}",
+  "@inventoryOrderRef": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryJournalOf": "Journal: {item}",
+  "@inventoryJournalOf": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryJournalAll": "Journal of all items",
+  "inventoryNoMovements": "No entries in this period",
+  "menuSoldOut": "Sold out",
+  "orderStockLeft": "{count} left",
+  "@orderStockLeft": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  }
 }

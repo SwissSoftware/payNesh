@@ -2,12 +2,15 @@ package ch.paynesh.pos.invoice;
 
 import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.EnumSet;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 
 import ch.paynesh.pos.settings.Feature;
 import ch.paynesh.pos.settings.Template;
@@ -85,6 +88,40 @@ class FeatureSwitchTest extends InvoiceTestSupport {
 		long second = issued(confirm(laura, line(tint, 1)));
 		String secondNumber = string(as(staff, get("/invoices/" + second)), "$.number");
 		org.assertj.core.api.Assertions.assertThat(seq(secondNumber)).isEqualTo(seq(firstNumber) + 1);
+	}
+
+	/** Spec business-features, "Feature set", scenario "Admin switches on inventory" (change add-optional-inventory). */
+	@Test
+	void adminSwitchesOnInventory() throws Exception {
+		as(boss, put("/admin/settings/features").contentType(MediaType.APPLICATION_JSON).content("""
+				{"tables":false,"stations":false,"customers":true,"invoices":true,"sales-report":true,"inventory":true}"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.features.inventory").value(true));
+		as(staff, get("/settings")).andExpect(status().isOk()).andExpect(jsonPath("$.features.inventory").value(true));
+	}
+
+	/** Spec business-features, "Business templates", scenario "Template keeps inventory". */
+	@Test
+	void templateKeepsInventory() throws Exception {
+		settingsService.updateFeatures(EnumSet.of(Feature.CUSTOMERS, Feature.INVOICES, Feature.INVENTORY));
+		jdbc.sql("UPDATE menu_item SET stock_tracked = TRUE, stock_qty = 7, stock_min = 2 WHERE id = ?")
+			.param(tint)
+			.update();
+
+		as(boss, post("/admin/settings/template").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"template\":\"restaurant\"}"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.features.inventory").value(true))
+			.andExpect(jsonPath("$.features.tables").value(true));
+		org.assertj.core.api.Assertions
+			.assertThat(jdbc.sql("SELECT stock_tracked || ':' || stock_qty || ':' || stock_min FROM menu_item WHERE id = ?")
+				.param(tint)
+				.query(String.class)
+				.single())
+			.isEqualTo("true:7:2");
+
+		settingsService.applyTemplate(Template.COUNTER);
+		org.assertj.core.api.Assertions.assertThat(settingsService.get().features()).containsExactly(Feature.INVENTORY);
 	}
 
 	private static int seq(String number) {

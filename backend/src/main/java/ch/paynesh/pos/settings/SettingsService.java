@@ -251,8 +251,14 @@ public class SettingsService {
 			throw ApiException.validation("template", "validation.template.custom");
 		}
 		Settings current = repository.lockForUpdate();
-		repository.updateFeaturesAndTerms(template.features(), template, template.terms(current.language()),
-				clock.instant());
+		// Templates own only the original five features; inventory keeps its state (change add-optional-inventory,
+		// design D4).
+		Set<Feature> features = template.features();
+		features.remove(Feature.INVENTORY);
+		if (current.has(Feature.INVENTORY)) {
+			features.add(Feature.INVENTORY);
+		}
+		repository.updateFeaturesAndTerms(features, template, template.terms(current.language()), clock.instant());
 		refreshAfterCommit();
 		return repository.get();
 	}

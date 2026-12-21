@@ -1890,6 +1890,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get featureSalesReport => 'Umsatzbericht';
 
   @override
+  String get featureInventory => 'Inventar';
+
+  @override
   String get featureHelpTables =>
       'Bestellungen gehören zu einem Tisch; Tischverwaltung';
 
@@ -1907,6 +1910,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get featureHelpSalesReport =>
       'Monatlicher Umsatzbericht und Excel-Export';
+
+  @override
+  String get featureHelpInventory =>
+      'Lagerbestand pro Artikel, ausverkaufte Artikel, Wareneingänge und Zählungen';
 
   @override
   String featureNeeds(String feature) {
@@ -2241,4 +2248,139 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get trialRequestLicense => 'Lizenz anfordern';
+
+  @override
+  String get homeSectionInventory => 'Inventar';
+
+  @override
+  String inventoryLowCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Artikel knapp',
+      one: '1 Artikel knapp',
+      zero: 'Kein Artikel knapp',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get inventoryFilterLow => 'Knapper Bestand';
+
+  @override
+  String get inventoryJournal => 'Journal';
+
+  @override
+  String get inventoryNotTracked => 'Ohne Bestandsführung';
+
+  @override
+  String inventoryStock(String stock) {
+    return 'Bestand $stock';
+  }
+
+  @override
+  String inventoryStockMin(String stock, String min) {
+    return 'Bestand $stock · Minimum $min';
+  }
+
+  @override
+  String get inventoryLow => 'Knapp';
+
+  @override
+  String get inventoryEmpty => 'Noch keine Artikel';
+
+  @override
+  String get inventoryNoLowItems => 'Kein Artikel ist knapp';
+
+  @override
+  String get inventorySelectItem => 'Artikel auswählen';
+
+  @override
+  String get inventoryTrack => 'Bestand führen';
+
+  @override
+  String get inventoryUntrack => 'Bestandsführung beenden';
+
+  @override
+  String inventoryUntrackTitle(String item) {
+    return 'Bestandsführung für $item beenden?';
+  }
+
+  @override
+  String get inventoryUntrackMessage =>
+      'Der Artikel ist wieder unbegrenzt. Das Journal bleibt erhalten; für eine neue Bestandsführung braucht es einen neuen Startbestand.';
+
+  @override
+  String get inventoryEditMin => 'Mindestbestand';
+
+  @override
+  String get inventoryReceipt => 'Wareneingang';
+
+  @override
+  String get inventoryCount => 'Zählung';
+
+  @override
+  String get inventoryStartStock => 'Startbestand';
+
+  @override
+  String get inventoryMinOptional => 'Mindestbestand (optional)';
+
+  @override
+  String get inventoryQty => 'Stück';
+
+  @override
+  String get inventoryNoteOptional => 'Notiz (optional)';
+
+  @override
+  String get inventoryCounted => 'Gezählter Bestand';
+
+  @override
+  String get inventoryReason => 'Grund';
+
+  @override
+  String get inventoryReasonRequired => 'Grund eingeben';
+
+  @override
+  String inventoryWholeNumber(String min) {
+    return 'Ganze Zahl von $min bis 99 999 eingeben';
+  }
+
+  @override
+  String get inventoryKindStart => 'Beginn der Bestandsführung';
+
+  @override
+  String get inventoryKindReceipt => 'Wareneingang';
+
+  @override
+  String get inventoryKindCount => 'Zählung';
+
+  @override
+  String get inventoryKindSale => 'Verkauf';
+
+  @override
+  String get inventoryKindCancel => 'Storno';
+
+  @override
+  String inventoryOrderRef(String id) {
+    return 'Bestellung $id';
+  }
+
+  @override
+  String inventoryJournalOf(String item) {
+    return 'Journal: $item';
+  }
+
+  @override
+  String get inventoryJournalAll => 'Journal aller Artikel';
+
+  @override
+  String get inventoryNoMovements => 'Keine Einträge in diesem Zeitraum';
+
+  @override
+  String get menuSoldOut => 'Ausverkauft';
+
+  @override
+  String orderStockLeft(String count) {
+    return 'noch $count';
+  }
 }

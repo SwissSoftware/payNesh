@@ -361,21 +361,23 @@ class MenuTile extends StatelessWidget {
         ? null
         : context.l10n.menuDuration('${item.durationMin}');
     // Image tiles on the order screen show only the duration, if any.
-    final priceText = forOrdering && !compact
+    final priceText = item.soldOut
+        ? context.l10n.menuSoldOut
+        : forOrdering && !compact
         ? duration
         : [amount, ?duration].join(' · ');
     final price = priceText == null
         ? null
         : Text(
             priceText,
-            key: Key('menu-tile-price-${item.id}'),
+            key: Key(item.soldOut ? 'menu-tile-sold-out-${item.id}' : 'menu-tile-price-${item.id}'),
             style: compact
                 ? text.bodyMedium?.copyWith(color: itemTextColor)
                 : text.bodyMedium,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           );
-    return Card(
+    final card = Card(
       key: Key('menu-tile-${item.id}'),
       margin: EdgeInsets.zero,
       color: compact ? fill ?? itemFillColors.first : null,
@@ -387,7 +389,7 @@ class MenuTile extends StatelessWidget {
             : BorderSide(color: color!, width: 2),
       ),
       child: InkWell(
-        onTap: onTap,
+        onTap: item.soldOut ? null : onTap,
         child: compact
             ? Padding(
                 padding: _compactTilePadding,
@@ -444,6 +446,9 @@ class MenuTile extends StatelessWidget {
               ),
       ),
     );
+    // Sold out: greyed out and not tappable (change add-optional-inventory,
+    // design D6).
+    return item.soldOut ? Opacity(opacity: 0.45, child: card) : card;
   }
 }
 

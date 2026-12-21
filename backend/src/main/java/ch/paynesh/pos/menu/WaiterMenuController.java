@@ -1,8 +1,10 @@
 package ch.paynesh.pos.menu;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
@@ -15,6 +17,9 @@ import org.springframework.web.filter.ShallowEtagHeaderFilter;
 
 import ch.paynesh.pos.common.Money;
 import ch.paynesh.pos.common.VatRates;
+import ch.paynesh.pos.inventory.InventoryService;
+import ch.paynesh.pos.settings.Feature;
+import ch.paynesh.pos.settings.SettingsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -26,14 +31,24 @@ public class WaiterMenuController {
 
 	private final MenuRepository menu;
 
-	public WaiterMenuController(MenuRepository menu) {
+	private final SettingsService settings;
+
+	private final InventoryService inventory;
+
+	public WaiterMenuController(MenuRepository menu, SettingsService settings, InventoryService inventory) {
 		this.menu = menu;
+		this.settings = settings;
+		this.inventory = inventory;
 	}
 
-	/** {@code durationMin} is optional for any item; {@code vatRate} is a percentage such as "8.1". */
+	/**
+	 * {@code durationMin} is optional for any item; {@code vatRate} is a percentage such as "8.1". {@code soldOut} is
+	 * true only while inventory is on and the item is tracked with stock 0 (change add-optional-inventory, design D5).
+	 */
 	public record MenuItemView(long id, String name, String price, String description,
 			String imageUrl, Integer durationMin, String vatRate,
-			@Schema(description = MenuAdminController.FILL_COLOR_DESCRIPTION) Integer fillColor) {
+			@Schema(description = MenuAdminController.FILL_COLOR_DESCRIPTION) Integer fillColor,
+			@Schema(description = "Tracked with stock 0 while inventory is on; cannot be ordered") boolean soldOut) {
 	}
 
 	public record MenuCategoryView(long id, String name, List<MenuItemView> items) {
@@ -51,13 +66,14 @@ public class WaiterMenuController {
 			.stream()
 			.filter(MenuItem::active)
 			.collect(Collectors.groupingBy(MenuItem::categoryId));
+		Set<Long> soldOut = settings.enabled(Feature.INVENTORY) ? new HashSet<>(inventory.soldOutIds()) : Set.of();
 		List<MenuCategoryView> categories = new ArrayList<>();
 		for (Category c : menu.findAllCategories()) {
 			List<MenuItemView> items = byCategory.getOrDefault(c.id(), List.of())
 				.stream()
 				.map(i -> new MenuItemView(i.id(), i.name(), Money.format(i.priceRappen()),
 						i.description(), MenuAdminController.imageUrlFor(i.imageRef()), i.durationMin(),
-						VatRates.format(i.vatRatePermille()), i.fillColor()))
+						VatRates.format(i.vatRatePermille()), i.fillColor(), soldOut.contains(i.id())))
 				.toList();
 			if (!items.isEmpty()) {
 				categories.add(new MenuCategoryView(c.id(), c.name(), items));

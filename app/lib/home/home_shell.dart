@@ -17,6 +17,8 @@ import '../export/export_api.dart';
 import '../invoices/invoice_api.dart';
 import '../invoices/invoice_screen.dart';
 import '../invoices/invoices_screen.dart';
+import '../inventory/inventory_api.dart';
+import '../inventory/inventory_screen.dart';
 import '../l10n/language.dart';
 import '../l10n/language_controller.dart';
 import '../menu/menu_api.dart';
@@ -191,6 +193,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           l10n.homeSectionReport,
           Icons.insights,
           () => ReportScreen(api: ReportApi(widget.session.api)),
+        ),
+      if (me.isAdmin && settings.has(Feature.inventory))
+        _Section(
+          'inventory',
+          l10n.homeSectionInventory,
+          Icons.inventory_2,
+          () => InventoryScreen(api: InventoryApi(widget.session.api)),
         ),
       if (me.isAdmin)
         _Section(
