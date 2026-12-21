@@ -131,6 +131,8 @@ public abstract class IntegrationTest {
 				    account_holder = NULL, vat_enabled = FALSE, vat_uid = NULL, logo_ref = NULL,
 				    logo_on_receipts = FALSE, logo_on_tickets = FALSE, currency = 'CHF'""").update();
 		settingsService.clearCache();
+		jdbc.sql("DELETE FROM floor_plan_element").update();
+		jdbc.sql("UPDATE floor_plan SET width = 30, height = 20").update();
 		jdbc.sql("DELETE FROM dining_table").update();
 		jdbc.sql("DELETE FROM table_group").update();
 		jdbc.sql("DELETE FROM menu_item").update();

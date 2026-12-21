@@ -2630,4 +2630,128 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get historyUnprintedGuestTitle =>
       'Commandes clients payées non imprimées';
+
+  @override
+  String get homeSectionFloorPlan => 'Plan de salle';
+
+  @override
+  String get floorPlanEmpty => 'Aucun plan de salle n\'a encore été créé.';
+
+  @override
+  String get floorPlanRefresh => 'Actualiser';
+
+  @override
+  String get adminTablesViewList => 'Liste';
+
+  @override
+  String get adminTablesViewPlan => 'Plan';
+
+  @override
+  String get floorPlanPhoneHint =>
+      'Le plan ne peut être modifié que sur une tablette ou un ordinateur.';
+
+  @override
+  String get floorPlanSize => 'Taille du plan';
+
+  @override
+  String get floorPlanWidth => 'Largeur (cases)';
+
+  @override
+  String get floorPlanHeight => 'Hauteur (cases)';
+
+  @override
+  String get floorPlanNotPlaced => 'Tables non placées';
+
+  @override
+  String get floorPlanAllPlaced => 'Toutes les tables sont placées';
+
+  @override
+  String get floorPlanZones => 'Zones des groupes';
+
+  @override
+  String get floorPlanAllZones => 'Chaque groupe a une zone';
+
+  @override
+  String get floorPlanDecoration => 'Décoration';
+
+  @override
+  String get floorPlanKindWall => 'Mur';
+
+  @override
+  String get floorPlanKindBar => 'Comptoir';
+
+  @override
+  String get floorPlanKindEntrance => 'Entrée';
+
+  @override
+  String get floorPlanKindLabel => 'Texte';
+
+  @override
+  String get floorPlanDragHint =>
+      'Faites glisser les éléments sur le plan. Touchez un élément du plan pour le modifier.';
+
+  @override
+  String get floorPlanColumn => 'Colonne';
+
+  @override
+  String get floorPlanRow => 'Ligne';
+
+  @override
+  String get floorPlanItemWidth => 'Largeur';
+
+  @override
+  String get floorPlanItemHeight => 'Hauteur';
+
+  @override
+  String floorPlanIncrease(String label) {
+    return 'Augmenter $label';
+  }
+
+  @override
+  String floorPlanDecrease(String label) {
+    return 'Diminuer $label';
+  }
+
+  @override
+  String get floorPlanShapeRound => 'Ronde';
+
+  @override
+  String get floorPlanShapeRect => 'Rectangulaire';
+
+  @override
+  String get floorPlanText => 'Texte';
+
+  @override
+  String get floorPlanRemove => 'Retirer du plan';
+
+  @override
+  String floorPlanZoneOf(String name) {
+    return 'Zone $name';
+  }
+
+  @override
+  String get floorPlanDiscard => 'Annuler les modifications';
+
+  @override
+  String get floorPlanSaved => 'Plan de salle enregistré';
+
+  @override
+  String get floorPlanDiscardTitle => 'Annuler les modifications ?';
+
+  @override
+  String get floorPlanDiscardText =>
+      'Vos modifications du plan de salle ne sont pas enregistrées.';
+
+  @override
+  String get floorPlanStay => 'Rester';
+
+  @override
+  String get floorPlanDiscardConfirm => 'Annuler les modifications';
+
+  @override
+  String get floorPlanZoom => 'Zoom';
+
+  @override
+  String get floorPlanSelectHint =>
+      'Sélectionnez un élément du plan pour le modifier.';
 }

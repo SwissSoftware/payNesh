@@ -16,6 +16,8 @@ import '../bridge/bridge_screen.dart';
 import '../customers/customer_api.dart';
 import '../customers/customers_screen.dart';
 import '../export/export_api.dart';
+import '../floorplan/floor_plan_api.dart';
+import '../floorplan/floor_plan_screen.dart';
 import '../invoices/invoice_api.dart';
 import '../invoices/invoice_screen.dart';
 import '../invoices/invoices_screen.dart';
@@ -32,6 +34,7 @@ import '../orders/order_screen.dart';
 import '../orders/table_group_prefs.dart';
 import '../report/report_api.dart';
 import '../report/report_screen.dart';
+import 'section_guard.dart';
 import '../settings/currency_scope.dart';
 import '../settings/settings_api.dart';
 import '../settings/settings_controller.dart';
@@ -88,6 +91,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   late final _menuApi = MenuApi(widget.session.api);
   late final _orderApi = OrderApi(widget.session.api);
   late final _tablesApi = TablesApi(widget.session.api);
+  late final _floorPlanApi = FloorPlanApi(widget.session.api);
   late final _settings = SettingsController(
     SettingsApi(widget.session.api),
     language: widget.language,
@@ -99,6 +103,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   /// The open orders of this login, kept while switching sections (change
   /// open-orders-per-table, design D1).
   final _drafts = DraftStore();
+
+  /// Asks the open section before switching (change add-floor-plan).
+  final _guard = SectionGuard();
 
   @override
   void initState() {
@@ -190,6 +197,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         services ? Icons.spa : Icons.restaurant_menu,
         () => MenuScreen(menuApi: _menuApi),
       ),
+      // After the items, so order and history keep their bar positions
+      // (change add-floor-plan, design D6).
+      if (settings.has(Feature.tables))
+        _Section(
+          'floorplan',
+          l10n.homeSectionFloorPlan,
+          Icons.map_outlined,
+          () => FloorPlanScreen(api: _floorPlanApi),
+        ),
       if (me.isAdmin && settings.has(Feature.salesReport))
         _Section(
           'report',
@@ -224,6 +240,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             api: _tablesApi,
             selfOrdering: settings.has(Feature.selfOrdering),
             prefs: TablesAdminPrefs(me.id),
+            floorPlanApi: _floorPlanApi,
           ),
         ),
       if (me.isAdmin)
@@ -329,10 +346,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               NavigationRail(
                 selectedIndex: index,
                 labelType: NavigationRailLabelType.all,
-                onDestinationSelected: (i) => setState(() {
-                  _index = i;
-                  _selectedId = null;
-                }),
+                onDestinationSelected: _select,
                 destinations: [
                   for (final s in sections)
                     NavigationRailDestination(
@@ -341,7 +355,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     ),
                 ],
               ),
-            Expanded(child: sections[index].build()),
+            Expanded(
+              child: SectionGuardScope(guard: _guard, child: sections[index].build()),
+            ),
           ],
         );
 
@@ -411,10 +427,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         if (overflow && i == _barSections) {
           _showMore(sections, index);
         } else {
-          setState(() {
-            _index = i;
-            _selectedId = null;
-          });
+          _select(i);
         }
       },
       destinations: [
@@ -464,11 +477,16 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         ],
       ),
     );
-    if (picked != null) {
-      setState(() {
-        _index = picked;
-        _selectedId = null;
-      });
-    }
+    if (picked != null) await _select(picked);
+  }
+
+  /// Opens section [i] once the open section agrees to be left.
+  Future<void> _select(int i) async {
+    if (i == _index) return;
+    if (!await _guard.mayLeave() || !mounted) return;
+    setState(() {
+      _index = i;
+      _selectedId = null;
+    });
   }
 }

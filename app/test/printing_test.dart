@@ -32,7 +32,9 @@ Future<(AppHarness, int, int)> start(
 }
 
 Future<void> open(WidgetTester tester, String section) async {
-  await tester.tap(find.text(section));
+  // On phones the bar is icon-only: the destination is found by its tooltip.
+  final bar = find.descendant(of: find.byType(NavigationBar), matching: find.byTooltip(section));
+  await tester.tap(bar.evaluate().isNotEmpty ? bar : find.text(section));
   await tester.pumpAndSettle();
 }
 

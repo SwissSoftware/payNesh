@@ -2627,4 +2627,129 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get historyUnprintedGuestTitle => 'Ordini ospiti pagati non stampati';
+
+  @override
+  String get homeSectionFloorPlan => 'Pianta della sala';
+
+  @override
+  String get floorPlanEmpty =>
+      'Non è ancora stata creata una pianta della sala.';
+
+  @override
+  String get floorPlanRefresh => 'Aggiorna';
+
+  @override
+  String get adminTablesViewList => 'Elenco';
+
+  @override
+  String get adminTablesViewPlan => 'Pianta';
+
+  @override
+  String get floorPlanPhoneHint =>
+      'La pianta può essere modificata solo su un tablet o un computer.';
+
+  @override
+  String get floorPlanSize => 'Dimensioni della pianta';
+
+  @override
+  String get floorPlanWidth => 'Larghezza (caselle)';
+
+  @override
+  String get floorPlanHeight => 'Altezza (caselle)';
+
+  @override
+  String get floorPlanNotPlaced => 'Tavoli non posizionati';
+
+  @override
+  String get floorPlanAllPlaced => 'Tutti i tavoli sono posizionati';
+
+  @override
+  String get floorPlanZones => 'Zone dei gruppi';
+
+  @override
+  String get floorPlanAllZones => 'Ogni gruppo ha una zona';
+
+  @override
+  String get floorPlanDecoration => 'Arredo';
+
+  @override
+  String get floorPlanKindWall => 'Parete';
+
+  @override
+  String get floorPlanKindBar => 'Bancone';
+
+  @override
+  String get floorPlanKindEntrance => 'Ingresso';
+
+  @override
+  String get floorPlanKindLabel => 'Testo';
+
+  @override
+  String get floorPlanDragHint =>
+      'Trascina gli elementi sulla pianta. Tocca un elemento della pianta per modificarlo.';
+
+  @override
+  String get floorPlanColumn => 'Colonna';
+
+  @override
+  String get floorPlanRow => 'Riga';
+
+  @override
+  String get floorPlanItemWidth => 'Larghezza';
+
+  @override
+  String get floorPlanItemHeight => 'Altezza';
+
+  @override
+  String floorPlanIncrease(String label) {
+    return 'Aumenta $label';
+  }
+
+  @override
+  String floorPlanDecrease(String label) {
+    return 'Diminuisci $label';
+  }
+
+  @override
+  String get floorPlanShapeRound => 'Rotondo';
+
+  @override
+  String get floorPlanShapeRect => 'Rettangolare';
+
+  @override
+  String get floorPlanText => 'Testo';
+
+  @override
+  String get floorPlanRemove => 'Rimuovi dalla pianta';
+
+  @override
+  String floorPlanZoneOf(String name) {
+    return 'Zona $name';
+  }
+
+  @override
+  String get floorPlanDiscard => 'Annulla le modifiche';
+
+  @override
+  String get floorPlanSaved => 'Pianta della sala salvata';
+
+  @override
+  String get floorPlanDiscardTitle => 'Annullare le modifiche?';
+
+  @override
+  String get floorPlanDiscardText =>
+      'Le modifiche alla pianta della sala non sono state salvate.';
+
+  @override
+  String get floorPlanStay => 'Resta';
+
+  @override
+  String get floorPlanDiscardConfirm => 'Annulla le modifiche';
+
+  @override
+  String get floorPlanZoom => 'Zoom';
+
+  @override
+  String get floorPlanSelectHint =>
+      'Seleziona un elemento della pianta per modificarlo.';
 }

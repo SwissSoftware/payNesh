@@ -1172,6 +1172,113 @@ class FakeBackend {
     return _json(200, t);
   }
 
+  // --- floor plan (change add-floor-plan)
+
+  /// Width and height of the plan; placements are stored as `plan` on the
+  /// table and group maps, like the backend's columns (design D1).
+  int planWidth = 30;
+  int planHeight = 20;
+  final planElements = <Map<String, dynamic>>[];
+
+  /// The bodies of `PUT /admin/floor-plan`, oldest first.
+  final floorPlanSaves = <Map<String, dynamic>>[];
+
+  /// Places table [id] like a saved plan would.
+  void placeTable(int id, int x, int y, {int w = 1, int h = 1, String shape = 'RECT'}) {
+    tables.firstWhere((t) => t['id'] == id)['plan'] = {'x': x, 'y': y, 'w': w, 'h': h, 'shape': shape};
+  }
+
+  void placeZone(int groupId, int x, int y, int w, int h) {
+    tableGroups.firstWhere((g) => g['id'] == groupId)['plan'] = {'x': x, 'y': y, 'w': w, 'h': h};
+  }
+
+  Map<String, dynamic> _planJson({required bool admin}) => {
+    'width': planWidth,
+    'height': planHeight,
+    'tables': [
+      for (final t in tables)
+        if (t['plan'] case final Map<String, dynamic> p when admin || t['active'] == true)
+          {
+            'id': t['id'], 'number': t['number'], 'name': t['name'], 'groupId': t['groupId'], //
+            if (admin) 'active': t['active'],
+            ...p,
+          },
+    ],
+    'zones': [
+      for (final g in tableGroups)
+        if (g['plan'] case final Map<String, dynamic> p) {'groupId': g['id'], 'name': g['name'], ...p},
+    ],
+    'elements': [
+      for (final (i, e) in planElements.indexed) {'id': i + 1, ...e},
+    ],
+  };
+
+  http.Response? _floorPlanRoutes(http.Request r, Map<String, dynamic>? body) {
+    final path = r.url.path;
+    if (path != '/floor-plan' && path != '/admin/floor-plan') return null;
+    if (!salon.has('tables')) {
+      return _json(409, {'status': 409, 'detail': 'Tables are switched off', 'code': 'feature_disabled'});
+    }
+    if (r.method == 'GET') return _json(200, _planJson(admin: path.startsWith('/admin')));
+    if (r.method != 'PUT' || path != '/admin/floor-plan') return null;
+    floorPlanSaves.add(body!);
+    final width = body['width'] as int, height = body['height'] as int;
+    final errors = <String, String>{};
+    if (width < 10 || width > 100) errors['width'] = 'Must be 10 to 100 cells';
+    if (height < 10 || height > 100) errors['height'] = 'Must be 10 to 100 cells';
+    bool inside(Map p) =>
+        (p['x'] as int) >= 0 && (p['y'] as int) >= 0 &&
+        (p['x'] as int) + (p['w'] as int) <= width && (p['y'] as int) + (p['h'] as int) <= height;
+    final placed = body['tables'] as List;
+    for (final (i, p) in placed.indexed) {
+      final table = tables.where((t) => t['id'] == p['id']).firstOrNull;
+      if (table == null) {
+        errors['tables[$i]'] = 'This table no longer exists, reload the plan';
+      } else if (!inside(p as Map)) {
+        errors['tables[$i]'] = 'Table ${table['number']} lies outside the plan';
+      }
+    }
+    final zones = body['zones'] as List;
+    for (final (i, z) in zones.indexed) {
+      final group = tableGroups.where((g) => g['id'] == z['groupId']).firstOrNull;
+      if (group == null) {
+        errors['zones[$i]'] = 'This group no longer exists, reload the plan';
+      } else if (!inside(z as Map)) {
+        errors['zones[$i]'] = 'The zone of ${group['name']} lies outside the plan';
+      }
+    }
+    for (final (i, e) in (body['elements'] as List).indexed) {
+      if (e['kind'] == 'LABEL' && (e['text'] as String? ?? '').trim().isEmpty) {
+        errors['elements[$i]'] = 'A text label needs a text';
+      } else if (!inside(e as Map)) {
+        errors['elements[$i]'] = 'The element lies outside the plan';
+      }
+    }
+    if (errors.isNotEmpty) return _problem(400, 'Validation failed', errors);
+    planWidth = width;
+    planHeight = height;
+    for (final t in tables) {
+      t.remove('plan');
+    }
+    for (final g in tableGroups) {
+      g.remove('plan');
+    }
+    for (final p in placed) {
+      tables.firstWhere((t) => t['id'] == p['id'])['plan'] = {
+        'x': p['x'], 'y': p['y'], 'w': p['w'], 'h': p['h'], 'shape': p['shape'], //
+      };
+    }
+    for (final z in zones) {
+      tableGroups.firstWhere((g) => g['id'] == z['groupId'])['plan'] = {
+        'x': z['x'], 'y': z['y'], 'w': z['w'], 'h': z['h'], //
+      };
+    }
+    planElements
+      ..clear()
+      ..addAll([for (final e in body['elements'] as List) Map<String, dynamic>.from(e as Map)]);
+    return _json(200, _planJson(admin: true));
+  }
+
   /// Settings, customers, invoices, and the sales report (add-salon-mode).
   late final salon = FakeSalon(this);
 
@@ -1246,6 +1353,8 @@ class FakeBackend {
     if (exportResponse != null) return exportResponse;
     final printerResponse = _printerRoutes(r, body);
     if (printerResponse != null) return printerResponse;
+    final floorPlanResponse = _floorPlanRoutes(r, body);
+    if (floorPlanResponse != null) return floorPlanResponse;
     final tableResponse = _tableRoutes(r, body) ?? _tableGroupRoutes(r, body);
     if (tableResponse != null) return tableResponse;
     final inventoryResponse = _inventoryRoutes(r, body);

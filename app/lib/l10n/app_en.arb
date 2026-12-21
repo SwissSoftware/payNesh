@@ -2075,5 +2075,64 @@
     }
   },
   "historyGuestMark": "Self-order, paid online",
-  "historyUnprintedGuestTitle": "Paid guest orders not printed"
+  "historyUnprintedGuestTitle": "Paid guest orders not printed",
+  "homeSectionFloorPlan": "Floor plan",
+  "floorPlanEmpty": "No floor plan has been set up yet.",
+  "floorPlanRefresh": "Refresh",
+  "adminTablesViewList": "List",
+  "adminTablesViewPlan": "Plan",
+  "floorPlanPhoneHint": "The plan can only be edited on a tablet or computer.",
+  "floorPlanSize": "Plan size",
+  "floorPlanWidth": "Width (cells)",
+  "floorPlanHeight": "Height (cells)",
+  "floorPlanNotPlaced": "Tables not placed",
+  "floorPlanAllPlaced": "All tables are placed",
+  "floorPlanZones": "Group zones",
+  "floorPlanAllZones": "Every group has a zone",
+  "floorPlanDecoration": "Decoration",
+  "floorPlanKindWall": "Wall",
+  "floorPlanKindBar": "Bar counter",
+  "floorPlanKindEntrance": "Entrance",
+  "floorPlanKindLabel": "Text",
+  "floorPlanDragHint": "Drag items onto the plan. Tap an item on the plan to change it.",
+  "floorPlanColumn": "Column",
+  "floorPlanRow": "Row",
+  "floorPlanItemWidth": "Width",
+  "floorPlanItemHeight": "Height",
+  "floorPlanIncrease": "Increase {label}",
+  "@floorPlanIncrease": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "floorPlanDecrease": "Decrease {label}",
+  "@floorPlanDecrease": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "floorPlanShapeRound": "Round",
+  "floorPlanShapeRect": "Rectangular",
+  "floorPlanText": "Text",
+  "floorPlanRemove": "Remove from plan",
+  "floorPlanZoneOf": "Zone {name}",
+  "@floorPlanZoneOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "floorPlanDiscard": "Discard changes",
+  "floorPlanSaved": "Floor plan saved",
+  "floorPlanDiscardTitle": "Discard changes?",
+  "floorPlanDiscardText": "Your changes to the floor plan have not been saved.",
+  "floorPlanStay": "Stay",
+  "floorPlanDiscardConfirm": "Discard",
+  "floorPlanZoom": "Zoom",
+  "floorPlanSelectHint": "Select an item on the plan to change it."
 }

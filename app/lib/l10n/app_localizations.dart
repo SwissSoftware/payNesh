@@ -4236,6 +4236,234 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Paid guest orders not printed'**
   String get historyUnprintedGuestTitle;
+
+  /// No description provided for @homeSectionFloorPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Floor plan'**
+  String get homeSectionFloorPlan;
+
+  /// No description provided for @floorPlanEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No floor plan has been set up yet.'**
+  String get floorPlanEmpty;
+
+  /// No description provided for @floorPlanRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get floorPlanRefresh;
+
+  /// No description provided for @adminTablesViewList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get adminTablesViewList;
+
+  /// No description provided for @adminTablesViewPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get adminTablesViewPlan;
+
+  /// No description provided for @floorPlanPhoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The plan can only be edited on a tablet or computer.'**
+  String get floorPlanPhoneHint;
+
+  /// No description provided for @floorPlanSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan size'**
+  String get floorPlanSize;
+
+  /// No description provided for @floorPlanWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Width (cells)'**
+  String get floorPlanWidth;
+
+  /// No description provided for @floorPlanHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Height (cells)'**
+  String get floorPlanHeight;
+
+  /// No description provided for @floorPlanNotPlaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Tables not placed'**
+  String get floorPlanNotPlaced;
+
+  /// No description provided for @floorPlanAllPlaced.
+  ///
+  /// In en, this message translates to:
+  /// **'All tables are placed'**
+  String get floorPlanAllPlaced;
+
+  /// No description provided for @floorPlanZones.
+  ///
+  /// In en, this message translates to:
+  /// **'Group zones'**
+  String get floorPlanZones;
+
+  /// No description provided for @floorPlanAllZones.
+  ///
+  /// In en, this message translates to:
+  /// **'Every group has a zone'**
+  String get floorPlanAllZones;
+
+  /// No description provided for @floorPlanDecoration.
+  ///
+  /// In en, this message translates to:
+  /// **'Decoration'**
+  String get floorPlanDecoration;
+
+  /// No description provided for @floorPlanKindWall.
+  ///
+  /// In en, this message translates to:
+  /// **'Wall'**
+  String get floorPlanKindWall;
+
+  /// No description provided for @floorPlanKindBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar counter'**
+  String get floorPlanKindBar;
+
+  /// No description provided for @floorPlanKindEntrance.
+  ///
+  /// In en, this message translates to:
+  /// **'Entrance'**
+  String get floorPlanKindEntrance;
+
+  /// No description provided for @floorPlanKindLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get floorPlanKindLabel;
+
+  /// No description provided for @floorPlanDragHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag items onto the plan. Tap an item on the plan to change it.'**
+  String get floorPlanDragHint;
+
+  /// No description provided for @floorPlanColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Column'**
+  String get floorPlanColumn;
+
+  /// No description provided for @floorPlanRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Row'**
+  String get floorPlanRow;
+
+  /// No description provided for @floorPlanItemWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Width'**
+  String get floorPlanItemWidth;
+
+  /// No description provided for @floorPlanItemHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Height'**
+  String get floorPlanItemHeight;
+
+  /// No description provided for @floorPlanIncrease.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase {label}'**
+  String floorPlanIncrease(String label);
+
+  /// No description provided for @floorPlanDecrease.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease {label}'**
+  String floorPlanDecrease(String label);
+
+  /// No description provided for @floorPlanShapeRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Round'**
+  String get floorPlanShapeRound;
+
+  /// No description provided for @floorPlanShapeRect.
+  ///
+  /// In en, this message translates to:
+  /// **'Rectangular'**
+  String get floorPlanShapeRect;
+
+  /// No description provided for @floorPlanText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get floorPlanText;
+
+  /// No description provided for @floorPlanRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from plan'**
+  String get floorPlanRemove;
+
+  /// No description provided for @floorPlanZoneOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Zone {name}'**
+  String floorPlanZoneOf(String name);
+
+  /// No description provided for @floorPlanDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes'**
+  String get floorPlanDiscard;
+
+  /// No description provided for @floorPlanSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Floor plan saved'**
+  String get floorPlanSaved;
+
+  /// No description provided for @floorPlanDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes?'**
+  String get floorPlanDiscardTitle;
+
+  /// No description provided for @floorPlanDiscardText.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes to the floor plan have not been saved.'**
+  String get floorPlanDiscardText;
+
+  /// No description provided for @floorPlanStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay'**
+  String get floorPlanStay;
+
+  /// No description provided for @floorPlanDiscardConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get floorPlanDiscardConfirm;
+
+  /// No description provided for @floorPlanZoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom'**
+  String get floorPlanZoom;
+
+  /// No description provided for @floorPlanSelectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an item on the plan to change it.'**
+  String get floorPlanSelectHint;
 }
 
 class _AppLocalizationsDelegate

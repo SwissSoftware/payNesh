@@ -64,6 +64,9 @@ class OpenApiTest extends IntegrationTest {
 		assertThat(api.getPaths().get("/guest/orders").getPost().getSecurity()).isEmpty();
 		assertThat(api.getPaths().get("/guest/entry/{token}").getGet().getSecurity()).isEmpty();
 		assertThat(api.getPaths()).doesNotContainKey("/payments/webhook/payrexx");
+		// Change add-floor-plan.
+		assertThat(api.getPaths()).containsKeys("/floor-plan", "/admin/floor-plan");
+		assertThat(api.getPaths().get("/admin/floor-plan").getPut()).isNotNull();
 		assertThat(api.getComponents().getSecuritySchemes()).containsKey("bearer");
 		assertThat(api.getPaths().get("/auth/login").getPost().getSecurity()).isEmpty();
 

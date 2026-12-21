@@ -2599,4 +2599,127 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get historyUnprintedGuestTitle => 'Paid guest orders not printed';
+
+  @override
+  String get homeSectionFloorPlan => 'Floor plan';
+
+  @override
+  String get floorPlanEmpty => 'No floor plan has been set up yet.';
+
+  @override
+  String get floorPlanRefresh => 'Refresh';
+
+  @override
+  String get adminTablesViewList => 'List';
+
+  @override
+  String get adminTablesViewPlan => 'Plan';
+
+  @override
+  String get floorPlanPhoneHint =>
+      'The plan can only be edited on a tablet or computer.';
+
+  @override
+  String get floorPlanSize => 'Plan size';
+
+  @override
+  String get floorPlanWidth => 'Width (cells)';
+
+  @override
+  String get floorPlanHeight => 'Height (cells)';
+
+  @override
+  String get floorPlanNotPlaced => 'Tables not placed';
+
+  @override
+  String get floorPlanAllPlaced => 'All tables are placed';
+
+  @override
+  String get floorPlanZones => 'Group zones';
+
+  @override
+  String get floorPlanAllZones => 'Every group has a zone';
+
+  @override
+  String get floorPlanDecoration => 'Decoration';
+
+  @override
+  String get floorPlanKindWall => 'Wall';
+
+  @override
+  String get floorPlanKindBar => 'Bar counter';
+
+  @override
+  String get floorPlanKindEntrance => 'Entrance';
+
+  @override
+  String get floorPlanKindLabel => 'Text';
+
+  @override
+  String get floorPlanDragHint =>
+      'Drag items onto the plan. Tap an item on the plan to change it.';
+
+  @override
+  String get floorPlanColumn => 'Column';
+
+  @override
+  String get floorPlanRow => 'Row';
+
+  @override
+  String get floorPlanItemWidth => 'Width';
+
+  @override
+  String get floorPlanItemHeight => 'Height';
+
+  @override
+  String floorPlanIncrease(String label) {
+    return 'Increase $label';
+  }
+
+  @override
+  String floorPlanDecrease(String label) {
+    return 'Decrease $label';
+  }
+
+  @override
+  String get floorPlanShapeRound => 'Round';
+
+  @override
+  String get floorPlanShapeRect => 'Rectangular';
+
+  @override
+  String get floorPlanText => 'Text';
+
+  @override
+  String get floorPlanRemove => 'Remove from plan';
+
+  @override
+  String floorPlanZoneOf(String name) {
+    return 'Zone $name';
+  }
+
+  @override
+  String get floorPlanDiscard => 'Discard changes';
+
+  @override
+  String get floorPlanSaved => 'Floor plan saved';
+
+  @override
+  String get floorPlanDiscardTitle => 'Discard changes?';
+
+  @override
+  String get floorPlanDiscardText =>
+      'Your changes to the floor plan have not been saved.';
+
+  @override
+  String get floorPlanStay => 'Stay';
+
+  @override
+  String get floorPlanDiscardConfirm => 'Discard';
+
+  @override
+  String get floorPlanZoom => 'Zoom';
+
+  @override
+  String get floorPlanSelectHint => 'Select an item on the plan to change it.';
 }

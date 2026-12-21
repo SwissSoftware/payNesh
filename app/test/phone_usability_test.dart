@@ -262,6 +262,49 @@ void main() {
             semantics.dispose();
           });
 
+          // Change add-floor-plan, task 4.2: the plan fits, and the section
+          // sits in the waiter's bar but in "More" when the bar is full.
+          testWidgets('floor plan', (tester) async {
+            final semantics = tester.ensureSemantics();
+            final s = await _start(tester, size, scale, language: language);
+            final b = s.app.backend;
+            final terrace = b.tableGroups.single['id'] as int;
+            b.placeTable(b.tables[1]['id'] as int, 21, 1, w: 2);
+            b.placeTable(b.tables[2]['id'] as int, 4, 2);
+            b.placeZone(terrace, 20, 0, 10, 10);
+            b.planElements.add({'kind': 'BAR', 'x': 0, 'y': 19, 'w': 6, 'h': 1, 'text': 'Bar'});
+            await _tap(
+              tester,
+              find.descendant(
+                of: find.byType(NavigationBar),
+                matching: find.byTooltip(l10n.homeSectionFloorPlan),
+              ),
+            );
+
+            expect(find.byKey(const Key('plan-table-12')), findsOneWidget);
+            expect(find.byKey(Key('plan-zone-$terrace')), findsOneWidget);
+            await _expectUsable(tester);
+            semantics.dispose();
+          });
+
+          testWidgets('floor plan in "More" when the bar is full', (tester) async {
+            final semantics = tester.ensureSemantics();
+            await _start(tester, size, scale, admin: true, language: language);
+            expect(
+              find.descendant(
+                of: find.byType(NavigationBar),
+                matching: find.byTooltip(l10n.homeSectionFloorPlan),
+              ),
+              findsNothing,
+            );
+            await _tap(tester, find.byKey(const Key('nav-more')));
+            await _tap(tester, find.text(l10n.homeSectionFloorPlan));
+
+            expect(find.byKey(const Key('plan-empty')), findsOneWidget);
+            await _expectUsable(tester);
+            semantics.dispose();
+          });
+
           // Change add-registration-and-trial, task 8.4.
           testWidgets('trial hint above the order screen', (tester) async {
             final semantics = tester.ensureSemantics();

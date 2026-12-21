@@ -51,6 +51,7 @@ void main() {
         Icons.people, // customers
         Icons.request_quote, // invoices
         Icons.spa, // services
+        Icons.map_outlined, // floor plan
         Icons.insights, // report
         Icons.edit_note, // menu setup
         Icons.table_restaurant, // tables

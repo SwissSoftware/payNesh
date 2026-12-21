@@ -51,8 +51,15 @@ Future<void> send(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// A section in the navigation: on phones the bar is icon-only, so the
+/// destination is found by its tooltip.
+Finder section(String label) {
+  final bar = find.descendant(of: find.byType(NavigationBar), matching: find.byTooltip(label));
+  return bar.evaluate().isNotEmpty ? bar : find.text(label);
+}
+
 Future<void> openHistory(WidgetTester tester) async {
-  await tester.tap(find.text('History'));
+  await tester.tap(section('History'));
   await tester.pumpAndSettle();
 }
 
@@ -161,7 +168,7 @@ List<String> draftNames(WidgetTester tester) => [
 ];
 
 Future<void> openNewOrder(WidgetTester tester) async {
-  await tester.tap(find.text('Order'));
+  await tester.tap(section('Order'));
   await tester.pumpAndSettle();
 }
 
@@ -1456,10 +1463,11 @@ void main() {
       matching: find.byType(NavigationDestination),
     );
 
-    testWidgets('waiters see their three sections in the bottom bar', (tester) async {
+    // Order, history, items, and the floor plan (change add-floor-plan).
+    testWidgets('waiters see their four sections in the bottom bar', (tester) async {
       await start(tester, size: const Size(400, 800));
 
-      expect(destinations(), findsNWidgets(3));
+      expect(destinations(), findsNWidgets(4));
       expect(find.byKey(const Key('nav-more')), findsNothing);
     });
 
