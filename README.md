@@ -12,7 +12,7 @@ Planning lives in `openspec/changes/add-pos-ordering-system/`.
 | `portal/` | Registration service of the hosted server (Spring Boot): form, e-mails, licence requests |
 | `deploy/` | Docker Compose files: `docker-compose.dev.yml` (dev database), `docker-compose.yml` (on-site production with HTTPS and backups), `cloud/` (hosted installations of many businesses, `tenant.sh`, `signup.sh`) |
 | `website/` | Public one-pager on `www.paynesh.com` (German, English, French, Italian and Spanish; static HTML): `public/` is published to Infomaniak with `publish.sh`, `check.sh` runs in CI. See [docs/website.md](docs/website.md) |
-| `docs/` | API description (`api/openapi.json`), printer setup (`printing.md`), installation and operations (`operations.md`), setup guides per business template: event and restaurant (`event-setup.md`), salon (`salon-setup.md`), counter sales (`counter-setup.md`), website publishing (`website.md`) |
+| `docs/` | API description (`api/openapi.json`), printer setup (`printing.md`), installation and operations (`operations.md`), setup guides per business template: event and restaurant (`event-setup.md`), salon (`salon-setup.md`), counter sales (`counter-setup.md`), self-ordering with online payment (`self-ordering-setup.md`), website publishing (`website.md`) |
 
 ## Local development
 
@@ -23,7 +23,7 @@ Prerequisites: Java 25 (`.java-version` pins it for jenv), Flutter, and a Docker
 # 1. Database
 docker-compose -f deploy/docker-compose.dev.yml up -d
 
-# 2. Backend on http://localhost:8081
+# 2. Backend on http://localhost:8083
 cd backend && ./mvnw spring-boot:run
 
 # 3. Web UI on http://localhost:5173
@@ -33,11 +33,12 @@ cd app && flutter run -d chrome --web-port 5173
 On macOS, a backend started from IntelliJ may not reach printers in the local network, although IntelliJ has the
 "Local Network" permission. Start it from a terminal with `backend/run-local.sh` instead: it opens a debug port
 (attach IntelliJ with a "Remote JVM Debug" configuration to `localhost:5005`) and keeps `adb reverse` set for a phone
-connected by USB, so the app on the phone reaches the backend as `localhost:8081`.
+connected by USB, so the app on the phone reaches the backend as `localhost:8083`.
 
 Backend settings come from environment variables: `POS_DB_URL`, `POS_DB_USER`, `POS_DB_PASSWORD`,
-`POS_PORT` (default 8081), `POS_CORS_ALLOWED_ORIGINS` (default `http://localhost:5173`).
-The app reads the backend URL from `--dart-define=API_BASE_URL=...` (default `http://localhost:8081`).
+`POS_PORT` (default 8083; set it to use another backend port), `POS_CORS_ALLOWED_ORIGINS` (default
+`http://localhost:5173`). The app reads the backend URL from `--dart-define=API_BASE_URL=...` (default
+`http://localhost:8083`); set it to the matching URL if you override `POS_PORT`.
 Android and iOS builds: see [docs/operations.md](docs/operations.md#mobile-apps) (backend URL and root certificate are
 fixed at build time).
 
@@ -62,7 +63,7 @@ Hosted installations (one backend and database per business on a shared server, 
 
 ## API
 
-The backend serves its OpenAPI document at `http://localhost:8081/v3/api-docs`. `OpenApiTest` validates it on
+The backend serves its OpenAPI document at `http://localhost:8083/v3/api-docs`. `OpenApiTest` validates it on
 every test run and writes it to `backend/target/openapi.json`; a copy is kept in `docs/api/openapi.json`.
 
 ## First login

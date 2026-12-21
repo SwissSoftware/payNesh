@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paynesh_pos/l10n/language.dart';
 import 'package:paynesh_pos/orders/order_screen.dart';
@@ -219,14 +220,44 @@ void main() {
           // "Collapse all" and the QR button still fits.
           testWidgets('admin tables with self-ordering', (tester) async {
             final semantics = tester.ensureSemantics();
-            await _start(tester, size, scale, admin: true, selfOrdering: true, language: language);
+            final s = await _start(tester, size, scale, admin: true, selfOrdering: true, language: language);
             await _tap(tester, find.byKey(const Key('nav-more')));
             await _tap(tester, find.text(l10n.homeSectionTables));
 
             expect(find.byKey(const Key('tables-collapse-all')), findsOneWidget);
             expect(find.byKey(const Key('tables-qr-download')), findsOneWidget);
+            // Change phone-table-group-header, task 2.1: the count of
+            // "Terrace" stays on one line next to the name.
+            final terrace = s.app.backend.tableGroups.single['id'];
+            final count = find.byKey(Key('group-count-$terrace'));
+            expect(tester.widget<Text>(count).data, l10n.adminTablesCount(2));
+            final paragraph = tester.renderObject<RenderParagraph>(
+                find.descendant(of: count, matching: find.byType(RichText)));
+            expect(paragraph.didExceedMaxLines, isFalse);
+            expect(paragraph.size.width,
+                greaterThanOrEqualTo(paragraph.getMaxIntrinsicWidth(double.infinity) - 0.5));
+            final name = tester.getRect(find.descendant(
+                of: find.byKey(Key('group-$terrace')), matching: find.text('Terrace')));
+            expect(tester.getRect(count).center.dy, inInclusiveRange(name.top, name.bottom));
             await _expectUsable(tester);
             await _tap(tester, find.byKey(const Key('tables-collapse-all')));
+            await _expectUsable(tester);
+
+            // Change fix-phone-table-selection-overflow, task 2.1: selection
+            // mode fits too.
+            await _tap(tester, find.byKey(const Key('table-select')));
+            await _tap(tester, find.byKey(Key('group-check-$terrace')));
+            expect(find.text(l10n.adminTablesSelected(2)), findsOneWidget);
+            for (final target in [
+              find.text(l10n.adminTablesSelectHint),
+              find.byKey(const Key('tables-selected-count')),
+              find.byKey(const Key('table-select-cancel')),
+              find.byKey(const Key('table-delete-selected')),
+            ]) {
+              final r = tester.getRect(target);
+              expect(r.left, greaterThanOrEqualTo(0), reason: '$target');
+              expect(r.right, lessThanOrEqualTo(size.width), reason: '$target');
+            }
             await _expectUsable(tester);
             semantics.dispose();
           });

@@ -298,50 +298,91 @@ class _TablesScreenState extends State<TablesScreen> {
       icon: Icon(collapsed ? Icons.chevron_right : Icons.expand_more),
       onPressed: () => _toggleCollapsed(id),
     );
-    return ListTile(
+    final name = group?.name ?? l10n.adminTablesNoGroup;
+    final count = l10n.adminTablesCount(tables.length);
+    final actions = [
+      chevron,
+      if (group != null && !selecting) ...[
+        IconButton(
+          key: Key('group-up-${group.id}'),
+          tooltip: l10n.adminTablesMoveUp,
+          icon: const Icon(Icons.arrow_upward),
+          onPressed: index == 0 ? null : () => _moveGroup(group, -1),
+        ),
+        IconButton(
+          key: Key('group-down-${group.id}'),
+          tooltip: l10n.adminTablesMoveDown,
+          icon: const Icon(Icons.arrow_downward),
+          onPressed: index == _groups.length - 1 ? null : () => _moveGroup(group, 1),
+        ),
+        IconButton(
+          key: Key('group-delete-${group.id}'),
+          tooltip: l10n.adminTablesDeleteGroup,
+          icon: const Icon(Icons.delete_outline),
+          onPressed: () => _deleteGroup(group),
+        ),
+      ],
+    ];
+    final phone = isPhone(context);
+    final theme = Theme.of(context);
+    final tile = ListTile(
       key: Key('group-$id'),
       leading: selecting
           ? Checkbox(
               key: Key('group-check-$id'),
+              semanticLabel: name,
               tristate: true,
               value: _sectionState(tables),
               onChanged: tables.isEmpty ? null : (_) => _toggleAll(tables),
             )
           : Icon(group == null ? Icons.folder_off_outlined : Icons.folder_outlined),
-      title: Text(group?.name ?? l10n.adminTablesNoGroup,
-          style: Theme.of(context).textTheme.titleMedium),
-      subtitle: Text(l10n.adminTablesCount(tables.length)),
+      // On phones the count sits right after the name, which gives up its
+      // width first (change phone-table-group-header, design D1 and D3).
+      title: phone
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Flexible(
+                  child: Text(name,
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
+                ),
+                const SizedBox(width: 8),
+                Text(count,
+                    key: Key('group-count-$id'),
+                    maxLines: 1,
+                    softWrap: false,
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              ],
+            )
+          : Text(name, style: theme.textTheme.titleMedium),
+      subtitle: phone ? null : Text(count, key: Key('group-count-$id')),
       onTap: selecting
           ? (tables.isEmpty ? null : () => _toggleAll(tables))
           : group == null
               ? null
               : () => _openGroupForm(group),
-      trailing: group == null || selecting
-          ? chevron
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                chevron,
-                IconButton(
-                  key: Key('group-up-${group.id}'),
-                  tooltip: l10n.adminTablesMoveUp,
-                  icon: const Icon(Icons.arrow_upward),
-                  onPressed: index == 0 ? null : () => _moveGroup(group, -1),
-                ),
-                IconButton(
-                  key: Key('group-down-${group.id}'),
-                  tooltip: l10n.adminTablesMoveDown,
-                  icon: const Icon(Icons.arrow_downward),
-                  onPressed: index == _groups.length - 1 ? null : () => _moveGroup(group, 1),
-                ),
-                IconButton(
-                  key: Key('group-delete-${group.id}'),
-                  tooltip: l10n.adminTablesDeleteGroup,
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () => _deleteGroup(group),
-                ),
-              ],
-            ),
+      trailing: phone
+          ? null
+          : actions.length == 1
+              ? chevron
+              : Row(mainAxisSize: MainAxisSize.min, children: actions),
+    );
+    if (!phone) return tile;
+    // The actions in their own row below the name, outside the tile so a tap
+    // between two buttons does not rename the group (design D1, D2). 44 px
+    // lines up the first icon with the name: 16 padding + 24 leading + 16 gap
+    // − 12 icon button padding.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        tile,
+        Padding(
+          padding: const EdgeInsets.only(left: 44),
+          child: Row(mainAxisSize: MainAxisSize.min, children: actions),
+        ),
+      ],
     );
   }
 
@@ -353,6 +394,7 @@ class _TablesScreenState extends State<TablesScreen> {
       leading: selecting
           ? Checkbox(
               key: Key('table-check-${t.number}'),
+              semanticLabel: t.name ?? context.l10n.adminTablesTable(t.number),
               value: _selected!.contains(t.id),
               onChanged: (_) => _toggle(t),
             )
@@ -427,11 +469,15 @@ class _TablesScreenState extends State<TablesScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
+          // Expanded so the hint wraps on phones (change
+          // fix-phone-table-selection-overflow, design D1).
           if (selecting)
-            Padding(
-              padding: const EdgeInsets.only(left: 8),
-              child: Text(context.l10n.adminTablesSelectHint,
-                  style: Theme.of(context).textTheme.bodyMedium),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: Text(context.l10n.adminTablesSelectHint,
+                    style: Theme.of(context).textTheme.bodyMedium),
+              ),
             )
           else ...[
             Flexible(
@@ -494,11 +540,21 @@ class _TablesScreenState extends State<TablesScreen> {
           child: Row(
             children: [
               Expanded(child: Text(context.l10n.adminTablesSelected(selected.length), key: const Key('tables-selected-count'))),
-              TextButton(
-                key: const Key('table-select-cancel'),
-                onPressed: () => setState(() => _selected = null),
-                child: Text(context.l10n.commonCancel),
-              ),
+              // An ✕ on phones, where a text button next to the delete
+              // button does not fit (design D2).
+              if (isPhone(context))
+                IconButton(
+                  key: const Key('table-select-cancel'),
+                  tooltip: context.l10n.commonCancel,
+                  onPressed: () => setState(() => _selected = null),
+                  icon: const Icon(Icons.close),
+                )
+              else
+                TextButton(
+                  key: const Key('table-select-cancel'),
+                  onPressed: () => setState(() => _selected = null),
+                  child: Text(context.l10n.commonCancel),
+                ),
               const SizedBox(width: 8),
               FilledButton.icon(
                 key: const Key('table-delete-selected'),

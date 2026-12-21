@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paynesh_pos/orders/polling.dart';
 
@@ -630,6 +631,176 @@ void main() {
       await tapKey(tester, 'table-delete-selected');
       await tapKey(tester, 'tables-delete-confirm');
       expect(b.tables.map((t) => t['number']), ['1']);
+    });
+  });
+
+  // Change phone-table-group-header: spec table-management, "Section headers
+  // of the admin table list on phones".
+  group('group header on phones', () {
+    /// Opens the Tables screen on a 360 px phone at 130 % text.
+    Future<void> openOnPhone(WidgetTester tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpPhone(tester, 360, height: 780);
+      await tapKey(tester, 'nav-more');
+      await tester.tap(find.text('Tables').last);
+      await tester.pumpAndSettle();
+    }
+
+    Finder nameOf(String id, String name) =>
+        find.descendant(of: find.byKey(Key('group-$id')), matching: find.text(name));
+    RenderParagraph paragraph(WidgetTester tester, Finder text) =>
+        tester.renderObject<RenderParagraph>(find.descendant(of: text, matching: find.byType(RichText)).first);
+
+    /// [text] is laid out on one line at its full width, inside the screen.
+    void expectWhole(WidgetTester tester, Finder text) {
+      final p = paragraph(tester, text);
+      expect(p.didExceedMaxLines, isFalse);
+      expect(p.size.width, greaterThanOrEqualTo(p.getMaxIntrinsicWidth(double.infinity) - 0.5));
+      expect(p.size.height, lessThan(1.5 * p.getMinIntrinsicHeight(double.infinity) / 1));
+      expect(tester.getRect(text).right, lessThanOrEqualTo(360));
+    }
+
+    testWidgets('the count is next to the name, the actions below it', (tester) async {
+      final (app, _) = await start(tester, admin: true);
+      final b = app.backend;
+      b.addTableGroup('Row 1');
+      final terrace = b.addTableGroup('Terrace');
+      b.addTableGroup('Row 2');
+      b
+        ..addTable('T1', groupId: terrace)
+        ..addTable('T2', groupId: terrace);
+      await openOnPhone(tester);
+
+      final name = tester.getRect(nameOf('$terrace', 'Terrace'));
+      final count = find.byKey(Key('group-count-$terrace'));
+      expect(tester.widget<Text>(count).data, '2 tables');
+      expectWhole(tester, count);
+      final countRect = tester.getRect(count);
+      expect(countRect.left, greaterThan(name.right));
+      expect(countRect.center.dy, inInclusiveRange(name.top, name.bottom));
+      expect(tester.getRect(find.byKey(Key('group-$terrace'))).bottom, lessThan(tester.getRect(find.byKey(const Key('table-T1'))).top));
+
+      final buttons = [
+        for (final k in ['collapse-$terrace', 'up-$terrace', 'down-$terrace', 'delete-$terrace'])
+          tester.getRect(find.byKey(Key('group-$k'))),
+      ];
+      for (final (i, r) in buttons.indexed) {
+        expect(r.top, greaterThanOrEqualTo(name.bottom), reason: '$i');
+        expect(r.top, lessThan(tester.getRect(find.byKey(const Key('table-T1'))).top), reason: '$i');
+        if (i > 0) expect(r.left, greaterThanOrEqualTo(buttons[i - 1].right), reason: '$i');
+      }
+      expect(tester.widget<IconButton>(find.byKey(Key('group-up-$terrace'))).onPressed, isNotNull);
+      expect(tester.widget<IconButton>(find.byKey(Key('group-down-$terrace'))).onPressed, isNotNull);
+
+      await tester.tap(nameOf('$terrace', 'Terrace'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('group-name')), findsOneWidget);
+      expect(tester.widget<TextField>(find.byKey(const Key('group-name'))).controller!.text, 'Terrace');
+    });
+
+    testWidgets('"No group" and selection mode show the chevron below the name', (tester) async {
+      final (app, _) = await start(tester, admin: true);
+      final terrace = app.backend.addTableGroup('Terrace');
+      app.backend
+        ..addTable('T1', groupId: terrace)
+        ..addTable('X1');
+      await openOnPhone(tester);
+
+      final none = tester.getRect(nameOf('none', 'No group'));
+      expect(tester.getRect(find.byKey(const Key('group-collapse-none'))).top, greaterThanOrEqualTo(none.bottom));
+      expectWhole(tester, find.byKey(const Key('group-count-none')));
+
+      await tapKey(tester, 'table-select');
+      final name = tester.getRect(nameOf('$terrace', 'Terrace'));
+      final chevron = tester.getRect(find.byKey(Key('group-collapse-$terrace')));
+      expect(chevron.top, greaterThanOrEqualTo(name.bottom));
+      expect(find.byKey(Key('group-up-$terrace')), findsNothing);
+      expect(find.byKey(Key('group-delete-$terrace')), findsNothing);
+
+      // Tapping the name selects in selection mode.
+      await tester.tap(nameOf('$terrace', 'Terrace'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 selected'), findsOneWidget);
+    });
+
+    testWidgets('a long name is cut off, the count stays whole', (tester) async {
+      final (app, _) = await start(tester, admin: true);
+      final lake = app.backend.addTableGroup('Terrace by the lake, south side');
+      app.backend
+        ..addTable('L1', groupId: lake)
+        ..addTable('L2', groupId: lake);
+      await openOnPhone(tester);
+
+      final name = nameOf('$lake', 'Terrace by the lake, south side');
+      expect(paragraph(tester, name).didExceedMaxLines, isTrue);
+      final count = find.byKey(Key('group-count-$lake'));
+      expectWhole(tester, count);
+      expect(tester.getRect(count).center.dy,
+          inInclusiveRange(tester.getRect(name).top, tester.getRect(name).bottom));
+    });
+
+    testWidgets('collapsing and moving work on a phone', (tester) async {
+      final (app, _) = await start(tester, admin: true);
+      final row1 = app.backend.addTableGroup('Row 1');
+      final row2 = app.backend.addTableGroup('Row 2');
+      app.backend
+        ..addTable('1', groupId: row1)
+        ..addTable('3', groupId: row2);
+      await openOnPhone(tester);
+      double y(String key) => tester.getTopLeft(find.byKey(Key(key))).dy;
+
+      await tapKey(tester, 'group-collapse-$row2');
+      expect(find.byKey(const Key('table-3')), findsNothing);
+      await tapKey(tester, 'group-up-$row2');
+
+      expect(app.backend.tableGroups.map((g) => g['name']), ['Row 2', 'Row 1']);
+      expect(y('group-$row2'), lessThan(y('group-$row1')));
+      expect(find.byKey(const Key('table-3')), findsNothing);
+      expect(find.byKey(const Key('table-1')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    // Change fix-phone-table-selection-overflow, task 1.3: spec
+    // phone-usability, "Cancel selection on a phone".
+    testWidgets('cancelling selection on a phone deletes nothing', (tester) async {
+      final (app, _) = await start(tester, admin: true);
+      final terrace = app.backend.addTableGroup('Terrace');
+      for (final n in ['T1', 'T2', 'T3']) {
+        app.backend.addTable(n, groupId: terrace);
+      }
+      await openOnPhone(tester);
+
+      await tapKey(tester, 'table-select');
+      await tapKey(tester, 'group-check-$terrace');
+      expect(find.text('3 selected'), findsOneWidget);
+      final cancel = find.byKey(const Key('table-select-cancel'));
+      expect(tester.widget<IconButton>(cancel).tooltip, 'Cancel');
+      expect(tester.getRect(find.byKey(const Key('table-delete-selected'))).right, lessThanOrEqualTo(360));
+      expect(tester.takeException(), isNull);
+
+      await tapKey(tester, 'table-select-cancel');
+      expect(find.byKey(const Key('table-delete-selected')), findsNothing);
+      expect(find.byKey(const Key('table-add')), findsOneWidget);
+      expect(app.backend.tables, hasLength(3));
+    });
+
+    testWidgets('on a tablet the count stays below the name, the actions on the right', (tester) async {
+      final (app, _) = await start(tester, admin: true);
+      final terrace = app.backend.addTableGroup('Terrace');
+      app.backend.addTable('T1', groupId: terrace);
+      await pumpPhone(tester, 1280, height: 900);
+      await openTables(tester);
+
+      final name = tester.getRect(nameOf('$terrace', 'Terrace'));
+      final count = tester.getRect(find.byKey(Key('group-count-$terrace')));
+      expect(count.top, greaterThanOrEqualTo(name.bottom));
+      final header = tester.getRect(find.byKey(Key('group-$terrace')));
+      for (final k in ['collapse', 'up', 'down', 'delete']) {
+        final r = tester.getRect(find.byKey(Key('group-$k-$terrace')));
+        expect(r.left, greaterThan(name.right), reason: k);
+        expect(r.center.dy, inInclusiveRange(header.top, header.bottom), reason: k);
+      }
     });
   });
 

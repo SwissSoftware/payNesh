@@ -1,7 +1,8 @@
 # Operations
 
 How to install and run PayNesh POS on the on-site server in the restaurant (design D2, D11). For hosted
-installations of many businesses on one server, see [cloud-operations.md](cloud-operations.md). The on-site server
+installations of many businesses on one server, see [cloud-operations.md](cloud-operations.md); self-ordering with
+online payment needs such a hosted installation, see [self-ordering-setup.md](self-ordering-setup.md). The on-site server
 runs four containers from `deploy/docker-compose.yml`:
 
 | Service | Purpose |
