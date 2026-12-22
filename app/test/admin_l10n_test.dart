@@ -32,4 +32,20 @@ void main() {
     expect(en.printerOpenTicketsCount('Bar', 3, 2), 'Bar has 3 open tickets (2 unclear).');
     expect(de.printerOpenTicketsCount('Bar', 3, 0), 'Bar hat 3 offene Bons.');
   });
+  test('floor plan texts exist in every language (change add-floor-plan)', () {
+    for (final code in const ['en', 'de', 'fr', 'it', 'es']) {
+      final l = lookupAppLocalizations(Locale(code));
+      for (final text in [
+        l.homeSectionFloorPlan, l.adminTablesViewList, l.adminTablesViewPlan, l.floorPlanEmpty,
+        l.floorPlanPhoneHint, l.floorPlanNotPlaced, l.floorPlanZones, l.floorPlanDecoration,
+        l.floorPlanKindWall, l.floorPlanKindBar, l.floorPlanKindEntrance, l.floorPlanKindLabel,
+        l.floorPlanRemove, l.floorPlanDiscardTitle, l.floorPlanStay, l.floorPlanDiscardConfirm,
+      ]) {
+        expect(text.trim(), isNotEmpty, reason: code);
+      }
+      expect(l.floorPlanZoneOf('Terrace'), contains('Terrace'));
+      expect(l.floorPlanIncrease('X'), contains('X'));
+    }
+    expect(lookupAppLocalizations(const Locale('de')).homeSectionFloorPlan, 'Tischplan');
+  });
 }

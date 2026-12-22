@@ -36,8 +36,10 @@ public class TableRepository {
 	}
 
 	public long insert(String number, String name, boolean active, Long groupId) {
-		return jdbc.sql("INSERT INTO dining_table (number, name, active, group_id) VALUES (?, ?, ?, ?) RETURNING id")
-			.params(number, name, active, groupId)
+		// Every new table gets its own random QR token (change self-ordering, design D8).
+		return jdbc.sql("""
+				INSERT INTO dining_table (number, name, active, group_id, qr_token) VALUES (?, ?, ?, ?, ?) RETURNING id""")
+			.params(number, name, active, groupId, ch.paynesh.pos.common.RandomTokens.next())
 			.query(Long.class)
 			.single();
 	}
@@ -82,6 +84,22 @@ public class TableRepository {
 	}
 
 	/** Appends the group after all others. */
+	/** The QR token of each table by id (change self-ordering, design D8). */
+	public java.util.Map<Long, String> qrTokens() {
+		java.util.Map<Long, String> tokens = new java.util.HashMap<>();
+		jdbc.sql("SELECT id, qr_token FROM dining_table")
+			.query((org.springframework.jdbc.core.RowCallbackHandler) rs -> tokens.put(rs.getLong("id"),
+					rs.getString("qr_token")));
+		return tokens;
+	}
+
+	/** Gives the table a new random QR token; the old one stops working at once. Returns false if it is gone. */
+	public boolean regenerateQrToken(long id) {
+		return jdbc.sql("UPDATE dining_table SET qr_token = ? WHERE id = ?")
+			.params(ch.paynesh.pos.common.RandomTokens.next(), id)
+			.update() > 0;
+	}
+
 	public long insertGroup(String name) {
 		return jdbc.sql("""
 				INSERT INTO table_group (name, display_order)

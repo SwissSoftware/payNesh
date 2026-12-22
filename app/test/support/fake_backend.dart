@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+part 'fake_inventory.dart';
 part 'fake_salon.dart';
 
 class FakeStaff {
@@ -67,6 +68,9 @@ class FakeBackend {
 
   final categories = <Map<String, dynamic>>[];
   final items = <Map<String, dynamic>>[];
+
+  /// Inventory journal entries, oldest first (see fake_inventory.dart).
+  final movements = <Map<String, dynamic>>[];
   int _nextMenuId = 100;
   int menuRequests = 0;
   int uploads = 0;
@@ -123,6 +127,7 @@ class FakeBackend {
                     'durationMin': i['durationMin'],
                     'vatRate': i['vatRate'],
                     'fillColor': i['fillColor'],
+                    'soldOut': _soldOut(i),
                   },
             ],
           },
@@ -250,6 +255,22 @@ class FakeBackend {
 
   /// Answers already given per idempotency key, as the real server replays them.
   final _replies = <String, http.Response>{};
+
+  /// Answer of GET /orders/unprinted-guest (self-ordering).
+  List<Map<String, dynamic>> unprintedGuestOrders = [];
+  int unprintedPolls = 0;
+
+  /// Saves a paid guest order (self-ordering): no waiter, the guest's name.
+  Map<String, dynamic> addGuestOrder(String? table, String guestName, List<(int, int)> lines,
+      {String sentAt = '2026-10-29T18:30:00Z'}) {
+    final order = addSentOrder(table, FakeStaff(0, 'guest', guestName, 'waiter', ''), lines,
+        sentAt: sentAt);
+    order
+      ..['waiter'] = guestName
+      ..['source'] = 'guest'
+      ..['guestName'] = guestName;
+    return order;
+  }
 
   /// Saves a sent order, as another device would. [lines] are (item id, qty).
   Map<String, dynamic> addSentOrder(
@@ -419,8 +440,14 @@ class FakeBackend {
             'printStatus': _printStatus(o).$1,
             'printError': _printStatus(o).$2,
             ..._invoiceRef(o),
+            'source': o['source'] ?? 'staff',
+            'guestName': o['guestName'],
           },
       ]);
+    }
+    if (path == '/orders/unprinted-guest' && r.method == 'GET') {
+      unprintedPolls++;
+      return _json(200, unprintedGuestOrders);
     }
     if (path == '/orders' && r.method == 'POST') {
       // Order target per features, as the backend (spec order-taking).
@@ -482,6 +509,8 @@ class FakeBackend {
           'inactiveMenuItemIds': [for (final i in inactive) i['id'], ...deleted],
         });
       }
+      final shortage = _checkStock(lines);
+      if (shortage != null) return shortage;
       final order = addSentOrder(label, me, const []);
       if (customer != null) {
         order
@@ -499,6 +528,7 @@ class FakeBackend {
           ),
         );
       }
+      _recordSale(lines, order['id'] as int);
       return _json(201, _orderJson(order));
     }
     final reprint = RegExp(r'^/orders/(\d+)/tickets/(\d+)/reprint$').firstMatch(path);
@@ -631,6 +661,10 @@ class FakeBackend {
 
   /// Holds discovery requests open when a test needs to inspect the searching state.
   Completer<void>? discoveryGate;
+
+  /// Holds `GET /settings` open, e.g. to inspect the home screen before the
+  /// settings are known (change show-business-logo-in-app-bar).
+  Completer<void>? settingsGate;
 
   /// A printer that prints the lines of [categoryIds] if [tickets] is on, and
   /// invoice receipts if [receipts] is on (change printer-category-routing).
@@ -992,6 +1026,12 @@ class FakeBackend {
   // --- tables
 
   final tables = <Map<String, dynamic>>[];
+
+  /// Ids of tables whose QR code was regenerated, in order (self-ordering).
+  final qrRegenerated = <int>[];
+
+  /// How often the table QR code PDF was downloaded.
+  int qrDownloads = 0;
   int _nextTableId = 500;
 
   int addTable(String number, {String? name, bool active = true, int? groupId}) {
@@ -1082,6 +1122,18 @@ class FakeBackend {
     if (path == '/admin/tables' && r.method == 'GET') {
       return _json(200, tables.toList()..sort(_byNumber));
     }
+    if (path == '/admin/tables/qr-codes.pdf' && r.method == 'GET') {
+      if (!salon.has('self-ordering')) return _problem(409, 'Self-ordering is off');
+      qrDownloads++;
+      return http.Response.bytes([37, 80, 68, 70], 200,
+          headers: {'content-disposition': 'attachment; filename="Table-QR-codes.pdf"'});
+    }
+    final qr = RegExp(r'^/admin/tables/(\d+)/qr-token$').firstMatch(path);
+    if (qr != null && r.method == 'POST') {
+      if (!salon.has('self-ordering')) return _problem(409, 'Self-ordering is off');
+      qrRegenerated.add(int.parse(qr.group(1)!));
+      return http.Response('', 204);
+    }
     if (path == '/admin/tables/delete' && r.method == 'POST') {
       final ids = (body?['ids'] as List?) ?? const [];
       if (ids.isEmpty) return _problem(400, 'Validation failed', {'ids': 'Choose at least one table'});
@@ -1120,6 +1172,113 @@ class FakeBackend {
     return _json(200, t);
   }
 
+  // --- floor plan (change add-floor-plan)
+
+  /// Width and height of the plan; placements are stored as `plan` on the
+  /// table and group maps, like the backend's columns (design D1).
+  int planWidth = 30;
+  int planHeight = 20;
+  final planElements = <Map<String, dynamic>>[];
+
+  /// The bodies of `PUT /admin/floor-plan`, oldest first.
+  final floorPlanSaves = <Map<String, dynamic>>[];
+
+  /// Places table [id] like a saved plan would.
+  void placeTable(int id, int x, int y, {int w = 1, int h = 1, String shape = 'RECT'}) {
+    tables.firstWhere((t) => t['id'] == id)['plan'] = {'x': x, 'y': y, 'w': w, 'h': h, 'shape': shape};
+  }
+
+  void placeZone(int groupId, int x, int y, int w, int h) {
+    tableGroups.firstWhere((g) => g['id'] == groupId)['plan'] = {'x': x, 'y': y, 'w': w, 'h': h};
+  }
+
+  Map<String, dynamic> _planJson({required bool admin}) => {
+    'width': planWidth,
+    'height': planHeight,
+    'tables': [
+      for (final t in tables)
+        if (t['plan'] case final Map<String, dynamic> p when admin || t['active'] == true)
+          {
+            'id': t['id'], 'number': t['number'], 'name': t['name'], 'groupId': t['groupId'], //
+            if (admin) 'active': t['active'],
+            ...p,
+          },
+    ],
+    'zones': [
+      for (final g in tableGroups)
+        if (g['plan'] case final Map<String, dynamic> p) {'groupId': g['id'], 'name': g['name'], ...p},
+    ],
+    'elements': [
+      for (final (i, e) in planElements.indexed) {'id': i + 1, ...e},
+    ],
+  };
+
+  http.Response? _floorPlanRoutes(http.Request r, Map<String, dynamic>? body) {
+    final path = r.url.path;
+    if (path != '/floor-plan' && path != '/admin/floor-plan') return null;
+    if (!salon.has('tables')) {
+      return _json(409, {'status': 409, 'detail': 'Tables are switched off', 'code': 'feature_disabled'});
+    }
+    if (r.method == 'GET') return _json(200, _planJson(admin: path.startsWith('/admin')));
+    if (r.method != 'PUT' || path != '/admin/floor-plan') return null;
+    floorPlanSaves.add(body!);
+    final width = body['width'] as int, height = body['height'] as int;
+    final errors = <String, String>{};
+    if (width < 10 || width > 100) errors['width'] = 'Must be 10 to 100 cells';
+    if (height < 10 || height > 100) errors['height'] = 'Must be 10 to 100 cells';
+    bool inside(Map p) =>
+        (p['x'] as int) >= 0 && (p['y'] as int) >= 0 &&
+        (p['x'] as int) + (p['w'] as int) <= width && (p['y'] as int) + (p['h'] as int) <= height;
+    final placed = body['tables'] as List;
+    for (final (i, p) in placed.indexed) {
+      final table = tables.where((t) => t['id'] == p['id']).firstOrNull;
+      if (table == null) {
+        errors['tables[$i]'] = 'This table no longer exists, reload the plan';
+      } else if (!inside(p as Map)) {
+        errors['tables[$i]'] = 'Table ${table['number']} lies outside the plan';
+      }
+    }
+    final zones = body['zones'] as List;
+    for (final (i, z) in zones.indexed) {
+      final group = tableGroups.where((g) => g['id'] == z['groupId']).firstOrNull;
+      if (group == null) {
+        errors['zones[$i]'] = 'This group no longer exists, reload the plan';
+      } else if (!inside(z as Map)) {
+        errors['zones[$i]'] = 'The zone of ${group['name']} lies outside the plan';
+      }
+    }
+    for (final (i, e) in (body['elements'] as List).indexed) {
+      if (e['kind'] == 'LABEL' && (e['text'] as String? ?? '').trim().isEmpty) {
+        errors['elements[$i]'] = 'A text label needs a text';
+      } else if (!inside(e as Map)) {
+        errors['elements[$i]'] = 'The element lies outside the plan';
+      }
+    }
+    if (errors.isNotEmpty) return _problem(400, 'Validation failed', errors);
+    planWidth = width;
+    planHeight = height;
+    for (final t in tables) {
+      t.remove('plan');
+    }
+    for (final g in tableGroups) {
+      g.remove('plan');
+    }
+    for (final p in placed) {
+      tables.firstWhere((t) => t['id'] == p['id'])['plan'] = {
+        'x': p['x'], 'y': p['y'], 'w': p['w'], 'h': p['h'], 'shape': p['shape'], //
+      };
+    }
+    for (final z in zones) {
+      tableGroups.firstWhere((g) => g['id'] == z['groupId'])['plan'] = {
+        'x': z['x'], 'y': z['y'], 'w': z['w'], 'h': z['h'], //
+      };
+    }
+    planElements
+      ..clear()
+      ..addAll([for (final e in body['elements'] as List) Map<String, dynamic>.from(e as Map)]);
+    return _json(200, _planJson(admin: true));
+  }
+
   /// Settings, customers, invoices, and the sales report (add-salon-mode).
   late final salon = FakeSalon(this);
 
@@ -1130,6 +1289,9 @@ class FakeBackend {
     final path = r.url.path;
     if (path == '/admin/printers/discover') {
       await discoveryGate?.future;
+    }
+    if (path == '/settings' && r.method == 'GET') {
+      await settingsGate?.future;
     }
     final isJson = r.headers['Content-Type']?.startsWith('application/json') ?? false;
     final body = isJson && r.body.isNotEmpty ? jsonDecode(r.body) as Map<String, dynamic> : null;
@@ -1191,8 +1353,12 @@ class FakeBackend {
     if (exportResponse != null) return exportResponse;
     final printerResponse = _printerRoutes(r, body);
     if (printerResponse != null) return printerResponse;
+    final floorPlanResponse = _floorPlanRoutes(r, body);
+    if (floorPlanResponse != null) return floorPlanResponse;
     final tableResponse = _tableRoutes(r, body) ?? _tableGroupRoutes(r, body);
     if (tableResponse != null) return tableResponse;
+    final inventoryResponse = _inventoryRoutes(r, body);
+    if (inventoryResponse != null) return inventoryResponse;
     final menuResponse = _menuRoutes(r, body);
     if (menuResponse != null) return menuResponse;
     final orderResponse = _orderRoutes(r, body, me);

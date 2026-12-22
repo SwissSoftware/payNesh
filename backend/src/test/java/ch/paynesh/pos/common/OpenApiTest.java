@@ -56,6 +56,17 @@ class OpenApiTest extends IntegrationTest {
 			.anySatisfy(p -> assertThat(p.getName()).isEqualTo(IdempotencyFilter.HEADER));
 		assertThat(api.getPaths().get("/orders/{id}").getGet().getParameters())
 			.noneSatisfy(p -> assertThat(p.getName()).isEqualTo(IdempotencyFilter.HEADER));
+		// Change self-ordering: public guest endpoints, admin QR and payment provider endpoints; the webhook is hidden.
+		assertThat(api.getPaths()).containsKeys("/guest/entry/{token}", "/guest/menu", "/guest/orders",
+				"/guest/orders/{guestKey}", "/admin/payment-provider", "/admin/payment-provider/test",
+				"/admin/tables/qr-codes.pdf", "/admin/tables/{id}/qr-token", "/admin/self-ordering/qr-code.pdf",
+				"/admin/self-ordering/monitor", "/orders/unprinted-guest");
+		assertThat(api.getPaths().get("/guest/orders").getPost().getSecurity()).isEmpty();
+		assertThat(api.getPaths().get("/guest/entry/{token}").getGet().getSecurity()).isEmpty();
+		assertThat(api.getPaths()).doesNotContainKey("/payments/webhook/payrexx");
+		// Change add-floor-plan.
+		assertThat(api.getPaths()).containsKeys("/floor-plan", "/admin/floor-plan");
+		assertThat(api.getPaths().get("/admin/floor-plan").getPut()).isNotNull();
 		assertThat(api.getComponents().getSecuritySchemes()).containsKey("bearer");
 		assertThat(api.getPaths().get("/auth/login").getPost().getSecurity()).isEmpty();
 

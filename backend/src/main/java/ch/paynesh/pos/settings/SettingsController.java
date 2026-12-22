@@ -37,7 +37,7 @@ public class SettingsController {
 	}
 
 	private SettingsView view(Settings settings) {
-		return SettingsView.of(settings, service.currencyChangeAllowed());
+		return SettingsView.of(settings, service.currencyChangeAllowed(), service.selfOrderingAvailable());
 	}
 
 	/**
@@ -49,9 +49,11 @@ public class SettingsController {
 			String street, String postalCode, String city, String phone, String email, String website, String iban,
 			String accountHolder, boolean vatEnabled, String vatUid, String logoUrl, boolean logoOnReceipts,
 			boolean logoOnTickets, String currency, boolean currencyChangeAllowed,
-			List<CurrencyOptions.Option> currencyOptions, Language language) {
+			List<CurrencyOptions.Option> currencyOptions, Language language,
+			@Schema(description = "Whether self-ordering can be switched on: only on hosted installations")
+			boolean selfOrderingAvailable) {
 
-		static SettingsView of(Settings s, boolean currencyChangeAllowed) {
+		static SettingsView of(Settings s, boolean currencyChangeAllowed, boolean selfOrderingAvailable) {
 			Map<String, Boolean> features = new LinkedHashMap<>();
 			for (Feature f : Feature.values()) {
 				features.put(f.key(), s.has(f));
@@ -59,7 +61,8 @@ public class SettingsController {
 			return new SettingsView(features, s.template(), s.terms(), s.businessName(), s.street(), s.postalCode(),
 					s.city(), s.phone(), s.email(), s.website(), s.iban(), s.accountHolder(), s.vatEnabled(),
 					s.vatUid(), s.logoRef() == null ? null : "/logos/" + s.logoRef(), s.logoOnReceipts(),
-					s.logoOnTickets(), s.currency(), currencyChangeAllowed, CurrencyOptions.all(), s.language());
+					s.logoOnTickets(), s.currency(), currencyChangeAllowed, CurrencyOptions.all(), s.language(),
+					selfOrderingAvailable);
 		}
 
 	}
@@ -114,7 +117,8 @@ public class SettingsController {
 	@PutMapping("/admin/settings/features")
 	@Operation(summary = "Switch features on and off",
 			description = "Takes every feature key with true or false. invoices needs customers, sales-report needs "
-					+ "invoices (400 otherwise). Switching a feature off keeps its data.")
+					+ "invoices (400 otherwise). self-ordering can only be switched on on hosted installations (400 "
+					+ "otherwise). Switching a feature off keeps its data.")
 	public SettingsView updateFeatures(@RequestBody Map<String, Boolean> features) {
 		return view(service.updateFeatures(parse(features)));
 	}

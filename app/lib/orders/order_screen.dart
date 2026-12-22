@@ -101,6 +101,11 @@ class _OrderScreenState extends State<OrderScreen> with Polling {
   /// added line is scrolled into view.
   final _linesScroll = ScrollController();
   List<MenuCategoryData>? _menu;
+
+  /// Pieces left per item after a send was rejected for lack of stock; the
+  /// affected lines show them until the next send (change
+  /// add-optional-inventory, design D6).
+  Map<int, int> _stockLeft = const {};
   List<TableData> _tables = const [];
   List<TableGroupData> _groups = const [];
 
@@ -457,6 +462,7 @@ class _OrderScreenState extends State<OrderScreen> with Polling {
       _tableError = null;
       _customerError = null;
       _sendError = null;
+      _stockLeft = const {};
       _sending = true;
     });
     final key = draft.sendKey ??= newIdempotencyKey();
@@ -508,6 +514,19 @@ class _OrderScreenState extends State<OrderScreen> with Polling {
       }
     } on ApiError catch (e) {
       if (!mounted) return;
+      // Not enough stock: the draft stays, the lines show what is left, and
+      // the refreshed menu marks sold-out items (spec inventory, "Waiter
+      // adjusts the order").
+      final shortages = e.details['insufficientStock'] as List?;
+      if (shortages != null) {
+        setState(() {
+          _stockLeft = {
+            for (final s in shortages.cast<Map<String, dynamic>>())
+              s['menuItemId'] as int: s['available'] as int,
+          };
+        });
+        await poll();
+      }
       final inactive = (e.details['inactiveMenuItemIds'] as List?)?.cast<int>();
       if (inactive != null) {
         _edit(
@@ -631,6 +650,7 @@ class _OrderScreenState extends State<OrderScreen> with Polling {
         // The other choice next to the main button: send only, or send and invoice.
         onSecondary: _invoicing ? () => _send(invoice: !_invoiceOnSend) : null,
         sendError: _sendError,
+        stockLeft: _stockLeft,
         lines: _lines,
         offline: _offline,
         sending: _sending,
@@ -680,6 +700,7 @@ class _DraftPanel extends StatelessWidget {
     required this.linesScroll,
     this.tableLine,
     required this.sendError,
+    this.stockLeft = const {},
     required this.lines,
     required this.offline,
     required this.sending,
@@ -733,6 +754,9 @@ class _DraftPanel extends StatelessWidget {
   final double? maxLinesHeight;
   final ScrollController linesScroll;
   final String? sendError;
+
+  /// Pieces left per item id after a rejection for lack of stock.
+  final Map<int, int> stockLeft;
   final List<DraftLine> lines;
   final bool offline;
   final bool sending;
@@ -753,6 +777,7 @@ class _DraftPanel extends StatelessWidget {
         _DraftLineTile(
           index: i,
           line: line,
+          stockLeft: stockLeft[line.item.id],
           dense: compact,
           enabled: !sending,
           onQty: onQty,
@@ -1328,6 +1353,7 @@ class _DraftLineTile extends StatelessWidget {
   const _DraftLineTile({
     required this.index,
     required this.line,
+    this.stockLeft,
     this.dense = false,
     required this.enabled,
     required this.onQty,
@@ -1338,6 +1364,9 @@ class _DraftLineTile extends StatelessWidget {
   /// Position in the draft; draft lines have no server id yet.
   final int index;
   final DraftLine line;
+
+  /// Pieces left of this item when the last send was rejected, or null.
+  final int? stockLeft;
 
   /// Phone layout: the name and note on top at full width, the buttons in a
   /// row below, so each button keeps a full 48 px target (change
@@ -1356,7 +1385,20 @@ class _DraftLineTile extends StatelessWidget {
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
     );
-    final note = line.note == null ? null : Text(line.note!);
+    final left = stockLeft == null
+        ? null
+        : Text(
+            context.l10n.orderStockLeft('$stockLeft'),
+            key: Key('line-stock-$index'),
+            style: TextStyle(color: theme.colorScheme.error, fontWeight: FontWeight.w600),
+          );
+    final note = line.note == null && left == null
+        ? null
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [?left, if (line.note != null) Text(line.note!)],
+          );
     final qty = Text('${line.qty}', key: Key('line-qty-$index'));
     final buttons = [
       IconButton(

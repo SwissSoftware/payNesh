@@ -51,8 +51,15 @@ Future<void> send(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// A section in the navigation: on phones the bar is icon-only, so the
+/// destination is found by its tooltip.
+Finder section(String label) {
+  final bar = find.descendant(of: find.byType(NavigationBar), matching: find.byTooltip(label));
+  return bar.evaluate().isNotEmpty ? bar : find.text(label);
+}
+
 Future<void> openHistory(WidgetTester tester) async {
-  await tester.tap(find.text('History'));
+  await tester.tap(section('History'));
   await tester.pumpAndSettle();
 }
 
@@ -161,7 +168,7 @@ List<String> draftNames(WidgetTester tester) => [
 ];
 
 Future<void> openNewOrder(WidgetTester tester) async {
-  await tester.tap(find.text('Order'));
+  await tester.tap(section('Order'));
   await tester.pumpAndSettle();
 }
 
@@ -463,6 +470,49 @@ void main() {
       expect(find.byKey(const Key('draft-line-0')), findsOneWidget);
       expect(find.byKey(const Key('draft-line-1')), findsNothing);
       expect(total(tester), '4.50 CHF');
+    });
+
+    // Change add-optional-inventory: spec inventory, scenario "Waiter adjusts
+    // the order".
+    testWidgets('not enough stock keeps the draft and marks the lines', (tester) async {
+      final (app, menu) = await start(tester);
+      final b = app.backend;
+      b.salon.settings = {
+        ...b.salon.settings,
+        'features': {...b.salon.settings['features'] as Map, 'inventory': true},
+      };
+      b.track(menu.cola, 2);
+      await enterTable(tester, '12');
+      for (var i = 0; i < 3; i++) {
+        await tapTile(tester, menu.cola);
+      }
+      await tapTile(tester, menu.pizza);
+      final menuRequests = b.menuRequests;
+
+      await send(tester);
+
+      expect(find.text('Not enough in stock: Cola (2 left)'), findsOneWidget);
+      expect(b.orders, isEmpty);
+      expect(b.stockOf(menu.cola), 2);
+      expect(b.menuRequests, greaterThan(menuRequests));
+      expect(find.byKey(const Key('draft-line-0')), findsOneWidget);
+      expect(find.byKey(const Key('draft-line-1')), findsOneWidget);
+      expect(find.byKey(const Key('line-stock-0')), findsOneWidget);
+      expect(find.text('2 left'), findsOneWidget);
+      expect(find.byKey(const Key('line-stock-1')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('line-dec-0')));
+      await tester.pumpAndSettle();
+      await send(tester);
+
+      expect(b.orders, hasLength(1));
+      expect(b.stockOf(menu.cola), 0);
+      expect(find.byKey(const Key('line-stock-0')), findsNothing);
+      // The next menu refresh shows Cola as sold out.
+      await tester.pump(Polling.pollInterval);
+      await tester.pumpAndSettle();
+      await closePicker(tester);
+      expect(find.text('Sold out'), findsOneWidget);
     });
 
     testWidgets('a deleted item is removed from the draft and the rest kept', (tester) async {
@@ -1413,10 +1463,11 @@ void main() {
       matching: find.byType(NavigationDestination),
     );
 
-    testWidgets('waiters see their three sections in the bottom bar', (tester) async {
+    // Order, history, items, and the floor plan (change add-floor-plan).
+    testWidgets('waiters see their four sections in the bottom bar', (tester) async {
       await start(tester, size: const Size(400, 800));
 
-      expect(destinations(), findsNWidgets(3));
+      expect(destinations(), findsNWidgets(4));
       expect(find.byKey(const Key('nav-more')), findsNothing);
     });
 

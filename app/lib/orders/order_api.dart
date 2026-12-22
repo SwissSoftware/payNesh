@@ -23,6 +23,13 @@ class OrderApi {
     ];
   }
 
+  /// Paid guest orders still not printed after 5 minutes; polled with the
+  /// history (change self-ordering, design D13).
+  Future<List<UnprintedGuestOrder>> unprintedGuestOrders() async => [
+    for (final json in await api.get('/orders/unprinted-guest') as List)
+      UnprintedGuestOrder.fromJson(json as Map<String, dynamic>),
+  ];
+
   /// Polls one order. Unchanged orders cost only a 304 response (ETag).
   Future<OrderData> load(int id) async {
     final result = await api.getIfChanged('/orders/$id', _cached[id] == null ? null : _etags[id]);

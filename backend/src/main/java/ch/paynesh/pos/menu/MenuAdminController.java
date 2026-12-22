@@ -80,7 +80,7 @@ public class MenuAdminController {
 
 	}
 
-	static String imageUrlFor(String ref) {
+	public static String imageUrlFor(String ref) {
 		return ref == null ? null : "/images/" + ref;
 	}
 

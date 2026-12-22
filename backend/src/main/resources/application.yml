@@ -23,7 +23,7 @@ spring:
       max-request-size: 10MB
 
 server:
-  port: ${POS_PORT:8081}
+  port: ${POS_PORT:8083}
   # The backend is reached only through Caddy: take the client address from X-Forwarded-For when the request comes
   # from a private proxy address (login limit per address, change cloud-hosting, design D7).
   forward-headers-strategy: native
@@ -36,6 +36,9 @@ springdoc:
 pos:
   # Code of a hosted business, e.g. "baeren"; shown as its name until the admin sets one (design D6).
   business-code: ${POS_BUSINESS_CODE:}
+  # true on hosted installations (set by deploy/cloud/tenant.sh); self-ordering can only be switched on there (change
+  # self-ordering, design D11).
+  hosted: ${POS_HOSTED:false}
   # Business language of a new installation, e.g. "fr"; read only while the database has no staff (change
   # add-registration-and-trial, design D7). Empty keeps the default.
   initial-language: ${POS_INITIAL_LANGUAGE:}

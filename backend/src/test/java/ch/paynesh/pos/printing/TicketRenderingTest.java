@@ -271,8 +271,9 @@ class TicketRenderingTest extends PrintingTestSupport {
 			Printer.Connection.ESCPOS, 9100, Printer.PaperWidth.MM58, null);
 
 	private static ch.paynesh.pos.order.Order order58() {
-		return new ch.paynesh.pos.order.Order(42, "12", ch.paynesh.pos.order.OrderStatus.SENT, 1, "anna Display",
-				java.time.Instant.parse("2026-10-29T18:30:00Z"), 1, null, null, null, null, null, null);
+		return new ch.paynesh.pos.order.Order(42, "12", ch.paynesh.pos.order.OrderStatus.SENT, 1L, "anna Display",
+				java.time.Instant.parse("2026-10-29T18:30:00Z"), 1, null, null, null, null, null, null,
+				ch.paynesh.pos.order.OrderSource.STAFF, null);
 	}
 
 	private static ch.paynesh.pos.order.OrderLine line58(String name, String note) {

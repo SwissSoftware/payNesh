@@ -67,13 +67,14 @@ public class OrderExportController {
 			}
 			// Rows are written as they are read, so a long period does not build up in memory.
 			jdbc.sql("""
-					SELECT o.id, o.table_label, s.display_name, o.sent_at, o.status, l.name_snapshot,
+					SELECT o.id, o.table_label, coalesce(s.display_name, o.guest_name) AS display_name, o.sent_at,
+					       o.status, l.name_snapshot,
 					       l.category_snapshot, l.qty, l.unit_price_snapshot, l.status AS line_status,
 					       l.note
 					FROM orders o
-					JOIN staff s ON s.id = o.sent_by
+					LEFT JOIN staff s ON s.id = o.sent_by
 					JOIN order_line l ON l.order_id = o.id
-					WHERE o.sent_at >= ? AND o.sent_at < ?""" + (status.equals("all") ? "" : " AND o.status = ?") + """
+					WHERE o.status IN ('sent', 'voided') AND o.sent_at >= ? AND o.sent_at < ?""" + (status.equals("all") ? "" : " AND o.status = ?") + """
 
 					ORDER BY o.sent_at, o.id, l.id""")
 				.params(params)

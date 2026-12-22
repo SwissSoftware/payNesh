@@ -350,6 +350,18 @@ abstract class AppLocalizations {
   /// **'Log out'**
   String get homeLogOut;
 
+  /// No description provided for @homeBusinessLogoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} logo'**
+  String homeBusinessLogoLabel(String name);
+
+  /// No description provided for @homeBusinessLogo.
+  ///
+  /// In en, this message translates to:
+  /// **'Business logo'**
+  String get homeBusinessLogo;
+
   /// No description provided for @stationAlertStatus.
   ///
   /// In en, this message translates to:
@@ -2311,6 +2323,30 @@ abstract class AppLocalizations {
   /// **'Delete group'**
   String get adminTablesDeleteGroup;
 
+  /// No description provided for @adminTablesCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse'**
+  String get adminTablesCollapse;
+
+  /// No description provided for @adminTablesExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand'**
+  String get adminTablesExpand;
+
+  /// No description provided for @adminTablesCollapseAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse all'**
+  String get adminTablesCollapseAll;
+
+  /// No description provided for @adminTablesExpandAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand all'**
+  String get adminTablesExpandAll;
+
   /// No description provided for @adminTablesTable.
   ///
   /// In en, this message translates to:
@@ -3031,6 +3067,12 @@ abstract class AppLocalizations {
   /// **'Sales report'**
   String get featureSalesReport;
 
+  /// No description provided for @featureInventory.
+  ///
+  /// In en, this message translates to:
+  /// **'Inventory'**
+  String get featureInventory;
+
   /// No description provided for @featureHelpTables.
   ///
   /// In en, this message translates to:
@@ -3060,6 +3102,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Monthly sales report and Excel export'**
   String get featureHelpSalesReport;
+
+  /// No description provided for @featureHelpInventory.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock per item, sold-out items, goods receipts, and stock counts'**
+  String get featureHelpInventory;
 
   /// No description provided for @featureNeeds.
   ///
@@ -3606,6 +3654,816 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Request a licence'**
   String get trialRequestLicense;
+
+  /// No description provided for @homeSectionInventory.
+  ///
+  /// In en, this message translates to:
+  /// **'Inventory'**
+  String get homeSectionInventory;
+
+  /// No description provided for @inventoryLowCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No items low} =1{1 item low} other{{count} items low}}'**
+  String inventoryLowCount(int count);
+
+  /// No description provided for @inventoryFilterLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low stock'**
+  String get inventoryFilterLow;
+
+  /// No description provided for @inventoryJournal.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal'**
+  String get inventoryJournal;
+
+  /// No description provided for @inventoryNotTracked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not tracked'**
+  String get inventoryNotTracked;
+
+  /// No description provided for @inventoryStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock {stock}'**
+  String inventoryStock(String stock);
+
+  /// No description provided for @inventoryStockMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock {stock} · minimum {min}'**
+  String inventoryStockMin(String stock, String min);
+
+  /// No description provided for @inventoryLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get inventoryLow;
+
+  /// No description provided for @inventoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No items yet'**
+  String get inventoryEmpty;
+
+  /// No description provided for @inventoryNoLowItems.
+  ///
+  /// In en, this message translates to:
+  /// **'No items are low'**
+  String get inventoryNoLowItems;
+
+  /// No description provided for @inventorySelectItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an item'**
+  String get inventorySelectItem;
+
+  /// No description provided for @inventoryTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Track stock'**
+  String get inventoryTrack;
+
+  /// No description provided for @inventoryUntrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop tracking'**
+  String get inventoryUntrack;
+
+  /// No description provided for @inventoryUntrackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop tracking {item}?'**
+  String inventoryUntrackTitle(String item);
+
+  /// No description provided for @inventoryUntrackMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The item becomes unlimited again. The journal is kept; tracking it again needs a new starting stock.'**
+  String get inventoryUntrackMessage;
+
+  /// No description provided for @inventoryEditMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum stock'**
+  String get inventoryEditMin;
+
+  /// No description provided for @inventoryReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods receipt'**
+  String get inventoryReceipt;
+
+  /// No description provided for @inventoryCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock count'**
+  String get inventoryCount;
+
+  /// No description provided for @inventoryStartStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting stock'**
+  String get inventoryStartStock;
+
+  /// No description provided for @inventoryMinOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum stock (optional)'**
+  String get inventoryMinOptional;
+
+  /// No description provided for @inventoryQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Pieces'**
+  String get inventoryQty;
+
+  /// No description provided for @inventoryNoteOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get inventoryNoteOptional;
+
+  /// No description provided for @inventoryCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted stock'**
+  String get inventoryCounted;
+
+  /// No description provided for @inventoryReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get inventoryReason;
+
+  /// No description provided for @inventoryReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a reason'**
+  String get inventoryReasonRequired;
+
+  /// No description provided for @inventoryWholeNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a whole number from {min} to 99 999'**
+  String inventoryWholeNumber(String min);
+
+  /// No description provided for @inventoryKindStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start of tracking'**
+  String get inventoryKindStart;
+
+  /// No description provided for @inventoryKindReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods receipt'**
+  String get inventoryKindReceipt;
+
+  /// No description provided for @inventoryKindCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock count'**
+  String get inventoryKindCount;
+
+  /// No description provided for @inventoryKindSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale'**
+  String get inventoryKindSale;
+
+  /// No description provided for @inventoryKindCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancellation'**
+  String get inventoryKindCancel;
+
+  /// No description provided for @inventoryOrderRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Order {id}'**
+  String inventoryOrderRef(String id);
+
+  /// No description provided for @inventoryJournalOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal: {item}'**
+  String inventoryJournalOf(String item);
+
+  /// No description provided for @inventoryJournalAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal of all items'**
+  String get inventoryJournalAll;
+
+  /// No description provided for @inventoryNoMovements.
+  ///
+  /// In en, this message translates to:
+  /// **'No entries in this period'**
+  String get inventoryNoMovements;
+
+  /// No description provided for @menuSoldOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold out'**
+  String get menuSoldOut;
+
+  /// No description provided for @orderStockLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} left'**
+  String orderStockLeft(String count);
+
+  /// Pieces held by guest orders waiting for payment, appended to the stock line
+  ///
+  /// In en, this message translates to:
+  /// **'{reserved} reserved'**
+  String inventoryReserved(String reserved);
+
+  /// No description provided for @inventoryGuestSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest order'**
+  String get inventoryGuestSale;
+
+  /// No description provided for @featureSelfOrdering.
+  ///
+  /// In en, this message translates to:
+  /// **'Self-ordering'**
+  String get featureSelfOrdering;
+
+  /// No description provided for @featureHelpSelfOrdering.
+  ///
+  /// In en, this message translates to:
+  /// **'Guests order and pay on their own by QR code or at an ordering monitor'**
+  String get featureHelpSelfOrdering;
+
+  /// No description provided for @featureSelfOrderingUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available: self-ordering is only available on hosted installations'**
+  String get featureSelfOrderingUnavailable;
+
+  /// No description provided for @paymentProviderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Online payment'**
+  String get paymentProviderTitle;
+
+  /// No description provided for @paymentProviderHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Guests pay self-orders through your own Payrexx merchant account. Refunds are made in the Payrexx dashboard.'**
+  String get paymentProviderHelp;
+
+  /// No description provided for @paymentProviderName.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider'**
+  String get paymentProviderName;
+
+  /// No description provided for @paymentProviderInstance.
+  ///
+  /// In en, this message translates to:
+  /// **'Instance name'**
+  String get paymentProviderInstance;
+
+  /// No description provided for @paymentProviderSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'API secret'**
+  String get paymentProviderSecret;
+
+  /// No description provided for @paymentProviderSecretSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Secret saved. Leave empty to keep it.'**
+  String get paymentProviderSecretSaved;
+
+  /// No description provided for @paymentProviderTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test credentials'**
+  String get paymentProviderTest;
+
+  /// No description provided for @paymentProviderTestOk.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment provider accepted the credentials'**
+  String get paymentProviderTestOk;
+
+  /// No description provided for @paymentProviderSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment provider saved'**
+  String get paymentProviderSaved;
+
+  /// No description provided for @adminTablesQrDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'QR codes'**
+  String get adminTablesQrDownload;
+
+  /// No description provided for @adminTablesQrRegenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'New QR code'**
+  String get adminTablesQrRegenerate;
+
+  /// No description provided for @adminTablesQrRegenerateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New QR code for table {number}?'**
+  String adminTablesQrRegenerateTitle(String number);
+
+  /// No description provided for @adminTablesQrRegenerateText.
+  ///
+  /// In en, this message translates to:
+  /// **'The printed QR code of this table stops working at once. Print and place the new card.'**
+  String get adminTablesQrRegenerateText;
+
+  /// No description provided for @adminTablesQrRegenerated.
+  ///
+  /// In en, this message translates to:
+  /// **'Table {number} has a new QR code'**
+  String adminTablesQrRegenerated(String number);
+
+  /// No description provided for @counterOrderingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ordering at the counter'**
+  String get counterOrderingTitle;
+
+  /// No description provided for @counterOrderingHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Guests scan the QR code card or order on a monitor in the shop and pick up at the counter.'**
+  String get counterOrderingHelp;
+
+  /// No description provided for @counterOrderingQrDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download QR code'**
+  String get counterOrderingQrDownload;
+
+  /// No description provided for @counterOrderingMonitor.
+  ///
+  /// In en, this message translates to:
+  /// **'Open ordering monitor'**
+  String get counterOrderingMonitor;
+
+  /// No description provided for @guestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get guestTitle;
+
+  /// No description provided for @guestTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Table {number}'**
+  String guestTable(String number);
+
+  /// No description provided for @guestCounterPickup.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup at the counter'**
+  String get guestCounterPickup;
+
+  /// No description provided for @guestStateNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Self-ordering is currently not available, please order with the staff'**
+  String get guestStateNotAvailable;
+
+  /// No description provided for @guestStateInvalidCode.
+  ///
+  /// In en, this message translates to:
+  /// **'This QR code is no longer valid, please order with the staff'**
+  String get guestStateInvalidCode;
+
+  /// No description provided for @guestStateScanTableCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Please scan the QR code on your table'**
+  String get guestStateScanTableCode;
+
+  /// No description provided for @guestStateOrderWithStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Please order with the staff'**
+  String get guestStateOrderWithStaff;
+
+  /// No description provided for @guestAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get guestAdd;
+
+  /// No description provided for @guestSoldOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold out'**
+  String get guestSoldOut;
+
+  /// No description provided for @guestCart.
+  ///
+  /// In en, this message translates to:
+  /// **'Your order'**
+  String get guestCart;
+
+  /// No description provided for @guestCartEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your order is empty'**
+  String get guestCartEmpty;
+
+  /// No description provided for @guestTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get guestTotal;
+
+  /// No description provided for @guestName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get guestName;
+
+  /// No description provided for @guestNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your name'**
+  String get guestNameRequired;
+
+  /// No description provided for @guestNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get guestNote;
+
+  /// No description provided for @guestNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. no olives'**
+  String get guestNoteHint;
+
+  /// No description provided for @guestAddNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Add note'**
+  String get guestAddNote;
+
+  /// No description provided for @guestEditNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Change note'**
+  String get guestEditNote;
+
+  /// No description provided for @guestPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {amount}'**
+  String guestPay(String amount);
+
+  /// No description provided for @guestToCart.
+  ///
+  /// In en, this message translates to:
+  /// **'To your order ({count}) · {amount}'**
+  String guestToCart(int count, String amount);
+
+  /// No description provided for @guestPaymentCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment was cancelled. Your order is still here, you can pay again.'**
+  String get guestPaymentCancelled;
+
+  /// No description provided for @guestPaymentFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment failed. Your order is still here, you can pay again.'**
+  String get guestPaymentFailed;
+
+  /// No description provided for @guestExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The time to pay ran out. Please pay again.'**
+  String get guestExpired;
+
+  /// No description provided for @guestWaitingForPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the payment…'**
+  String get guestWaitingForPayment;
+
+  /// No description provided for @guestScanToPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the code with your phone to pay'**
+  String get guestScanToPay;
+
+  /// No description provided for @guestConfirmationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you, your order is paid'**
+  String get guestConfirmationTitle;
+
+  /// No description provided for @guestOrderNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Order {number}'**
+  String guestOrderNumber(int number);
+
+  /// No description provided for @guestServedAtTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Your order is brought to table {number}'**
+  String guestServedAtTable(String number);
+
+  /// No description provided for @guestPickupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Please pick up your order at the counter'**
+  String get guestPickupHint;
+
+  /// No description provided for @guestPaidAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid: {amount}'**
+  String guestPaidAmount(String amount);
+
+  /// No description provided for @guestNewOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'New order'**
+  String get guestNewOrder;
+
+  /// No description provided for @guestLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get guestLanguage;
+
+  /// No description provided for @guestConnectionError.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Please try again.'**
+  String get guestConnectionError;
+
+  /// No description provided for @historyGuestName.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest name'**
+  String get historyGuestName;
+
+  /// No description provided for @historyGuestOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest: {name}'**
+  String historyGuestOrder(String name);
+
+  /// No description provided for @historyGuestMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Self-order, paid online'**
+  String get historyGuestMark;
+
+  /// No description provided for @historyUnprintedGuestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid guest orders not printed'**
+  String get historyUnprintedGuestTitle;
+
+  /// No description provided for @homeSectionFloorPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Floor plan'**
+  String get homeSectionFloorPlan;
+
+  /// No description provided for @floorPlanEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No floor plan has been set up yet.'**
+  String get floorPlanEmpty;
+
+  /// No description provided for @floorPlanRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get floorPlanRefresh;
+
+  /// No description provided for @adminTablesViewList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get adminTablesViewList;
+
+  /// No description provided for @adminTablesViewPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get adminTablesViewPlan;
+
+  /// No description provided for @floorPlanPhoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The plan can only be edited on a tablet or computer.'**
+  String get floorPlanPhoneHint;
+
+  /// No description provided for @floorPlanSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan size'**
+  String get floorPlanSize;
+
+  /// No description provided for @floorPlanWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Width (cells)'**
+  String get floorPlanWidth;
+
+  /// No description provided for @floorPlanHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Height (cells)'**
+  String get floorPlanHeight;
+
+  /// No description provided for @floorPlanNotPlaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Tables not placed'**
+  String get floorPlanNotPlaced;
+
+  /// No description provided for @floorPlanAllPlaced.
+  ///
+  /// In en, this message translates to:
+  /// **'All tables are placed'**
+  String get floorPlanAllPlaced;
+
+  /// No description provided for @floorPlanZones.
+  ///
+  /// In en, this message translates to:
+  /// **'Group zones'**
+  String get floorPlanZones;
+
+  /// No description provided for @floorPlanAllZones.
+  ///
+  /// In en, this message translates to:
+  /// **'Every group has a zone'**
+  String get floorPlanAllZones;
+
+  /// No description provided for @floorPlanDecoration.
+  ///
+  /// In en, this message translates to:
+  /// **'Decoration'**
+  String get floorPlanDecoration;
+
+  /// No description provided for @floorPlanKindWall.
+  ///
+  /// In en, this message translates to:
+  /// **'Wall'**
+  String get floorPlanKindWall;
+
+  /// No description provided for @floorPlanKindBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar counter'**
+  String get floorPlanKindBar;
+
+  /// No description provided for @floorPlanKindEntrance.
+  ///
+  /// In en, this message translates to:
+  /// **'Entrance'**
+  String get floorPlanKindEntrance;
+
+  /// No description provided for @floorPlanKindLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get floorPlanKindLabel;
+
+  /// No description provided for @floorPlanDragHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag items onto the plan. Tap an item on the plan to change it.'**
+  String get floorPlanDragHint;
+
+  /// No description provided for @floorPlanColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Column'**
+  String get floorPlanColumn;
+
+  /// No description provided for @floorPlanRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Row'**
+  String get floorPlanRow;
+
+  /// No description provided for @floorPlanItemWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Width'**
+  String get floorPlanItemWidth;
+
+  /// No description provided for @floorPlanItemHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Height'**
+  String get floorPlanItemHeight;
+
+  /// No description provided for @floorPlanIncrease.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase {label}'**
+  String floorPlanIncrease(String label);
+
+  /// No description provided for @floorPlanDecrease.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease {label}'**
+  String floorPlanDecrease(String label);
+
+  /// No description provided for @floorPlanShapeRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Round'**
+  String get floorPlanShapeRound;
+
+  /// No description provided for @floorPlanShapeRect.
+  ///
+  /// In en, this message translates to:
+  /// **'Rectangular'**
+  String get floorPlanShapeRect;
+
+  /// No description provided for @floorPlanText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get floorPlanText;
+
+  /// No description provided for @floorPlanRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from plan'**
+  String get floorPlanRemove;
+
+  /// No description provided for @floorPlanZoneOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Zone {name}'**
+  String floorPlanZoneOf(String name);
+
+  /// No description provided for @floorPlanDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes'**
+  String get floorPlanDiscard;
+
+  /// No description provided for @floorPlanSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Floor plan saved'**
+  String get floorPlanSaved;
+
+  /// No description provided for @floorPlanDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes?'**
+  String get floorPlanDiscardTitle;
+
+  /// No description provided for @floorPlanDiscardText.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes to the floor plan have not been saved.'**
+  String get floorPlanDiscardText;
+
+  /// No description provided for @floorPlanStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay'**
+  String get floorPlanStay;
+
+  /// No description provided for @floorPlanDiscardConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get floorPlanDiscardConfirm;
+
+  /// No description provided for @floorPlanZoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom'**
+  String get floorPlanZoom;
+
+  /// No description provided for @floorPlanSelectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an item on the plan to change it.'**
+  String get floorPlanSelectHint;
 }
 
 class _AppLocalizationsDelegate

@@ -14,7 +14,12 @@ WORKDIR /src
 COPY pubspec.yaml pubspec.lock ./
 RUN flutter pub get
 COPY . .
-RUN flutter build web --release --dart-define=API_BASE_URL=/api
+RUN flutter build web --release --dart-define=API_BASE_URL=/api \
+	&& mv build/web /out-staff \
+	# The guest ordering page, a separate build without the staff app's code (change self-ordering, design D9).
+	&& flutter build web --release -t lib/guest/guest_main.dart --base-href /order/ --dart-define=API_BASE_URL=/api \
+	&& mv build/web /out-guest
 
 FROM caddy:2-alpine
-COPY --from=build /src/build/web /srv
+COPY --from=build /out-staff /srv
+COPY --from=build /out-guest /srv/order

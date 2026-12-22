@@ -36,8 +36,8 @@ public class OrderRepository {
 	private static final String ORDER_SELECT = """
 			SELECT o.id, o.table_label, o.status, o.sent_by, s.display_name AS sent_by_name, o.sent_at, o.version,
 			       o.void_reason, v.display_name AS voided_by_name, vs.display_name AS voided_at_station_name,
-			       o.customer_id, cu.number AS customer_number, %s AS customer_name
-			FROM orders o JOIN staff s ON s.id = o.sent_by
+			       o.customer_id, cu.number AS customer_number, %s AS customer_name, o.source, o.guest_name
+			FROM orders o LEFT JOIN staff s ON s.id = o.sent_by
 			LEFT JOIN staff v ON v.id = o.voided_by
 			LEFT JOIN staff vs ON vs.id = o.voided_at_station
 			LEFT JOIN customer cu ON cu.id = o.customer_id""".formatted(CUSTOMER_NAME_SQL);
@@ -64,7 +64,7 @@ public class OrderRepository {
 	 */
 	public record OrderSummary(long id, String tableLabel, OrderStatus status, String waiterName, Instant sentAt,
 			long totalRappen, String printStatus, String printError, Integer customerNumber, String customerName,
-			InvoiceRef invoice) {
+			InvoiceRef invoice, OrderSource source, String guestName) {
 	}
 
 	/** The invoice shown for an order; {@code status} is open, paid, or cancelled. */
@@ -73,12 +73,92 @@ public class OrderRepository {
 
 	// --- orders
 
-	/** Exactly one of {@code tableLabel} and {@code customerId} is set. */
+	/** A staff order, sent at once. */
 	public long insertSent(String tableLabel, Long customerId, long staffId, Instant now) {
-		return jdbc.sql("INSERT INTO orders (table_label, customer_id, sent_by, sent_at) VALUES (?, ?, ?, ?) RETURNING id")
-			.params(tableLabel, customerId, staffId, Timestamp.from(now))
+		return jdbc.sql("""
+				INSERT INTO orders (table_label, customer_id, sent_by, sent_at, created_at) VALUES (?, ?, ?, ?, ?)
+				RETURNING id""")
+			.params(tableLabel, customerId, staffId, Timestamp.from(now), Timestamp.from(now))
 			.query(Long.class)
 			.single();
+	}
+
+	// --- guest orders (change self-ordering, design D1)
+
+	/** A guest order's keys and state, for the guest endpoints and jobs. */
+	public record GuestOrderRef(long id, OrderStatus status, String guestKey, Instant expiresAt) {
+	}
+
+	/** A guest order waiting for payment until {@code expiresAt}; {@code tableLabel} is null without tables. */
+	public long insertPending(String tableLabel, String guestName, String guestKey, String submitKey, Instant now,
+			Instant expiresAt) {
+		return jdbc.sql("""
+				INSERT INTO orders (table_label, status, source, guest_name, guest_key, submit_key, created_at, expires_at)
+				VALUES (?, 'pending_payment', 'guest', ?, ?, ?, ?, ?) RETURNING id""")
+			.params(tableLabel, guestName, guestKey, submitKey, Timestamp.from(now), Timestamp.from(expiresAt))
+			.query(Long.class)
+			.single();
+	}
+
+	private static final String GUEST_REF_SELECT = "SELECT id, status, guest_key, expires_at FROM orders WHERE source = 'guest' AND ";
+
+	public Optional<GuestOrderRef> findGuestBySubmitKey(String submitKey) {
+		return jdbc.sql(GUEST_REF_SELECT + "submit_key = ?").param(submitKey).query(this::mapGuestRef).optional();
+	}
+
+	public Optional<GuestOrderRef> findGuestByKey(String guestKey) {
+		return jdbc.sql(GUEST_REF_SELECT + "guest_key = ?").param(guestKey).query(this::mapGuestRef).optional();
+	}
+
+	/** Locks a guest order row; capture and expiry both take this lock (design D2, D12). */
+	public Optional<GuestOrderRef> lockGuest(long id) {
+		return jdbc.sql(GUEST_REF_SELECT + "id = ? FOR UPDATE").param(id).query(this::mapGuestRef).optional();
+	}
+
+	/** Pending orders whose time ran out, oldest first. */
+	public List<Long> findExpiredPending(Instant now) {
+		return jdbc.sql("""
+				SELECT id FROM orders WHERE status = 'pending_payment' AND expires_at < ? ORDER BY expires_at, id""")
+			.param(Timestamp.from(now))
+			.query(Long.class)
+			.list();
+	}
+
+	/** Pending orders submitted before {@code before}, for reconciliation with the provider (design D4). */
+	public List<Long> findPendingCreatedBefore(Instant before) {
+		return jdbc.sql("""
+				SELECT id FROM orders WHERE status = 'pending_payment' AND created_at < ? ORDER BY created_at, id""")
+			.param(Timestamp.from(before))
+			.query(Long.class)
+			.list();
+	}
+
+	/** A captured guest order becomes sent with the time of capture (design D2). */
+	public void markSent(long id, Instant capturedAt) {
+		jdbc.sql("UPDATE orders SET status = 'sent', sent_at = ?, version = version + 1 WHERE id = ?")
+			.params(Timestamp.from(capturedAt), id)
+			.update();
+	}
+
+	public void markExpired(long id) {
+		jdbc.sql("UPDATE orders SET status = 'expired' WHERE id = ? AND status = 'pending_payment'").param(id).update();
+	}
+
+	/**
+	 * Removes guest names of orders sent or expired before {@code before} (spec self-ordering, "Guest name retention");
+	 * returns how many.
+	 */
+	public int removeGuestNames(Instant before) {
+		return jdbc.sql("""
+				UPDATE orders SET guest_name = NULL
+				WHERE source = 'guest' AND guest_name IS NOT NULL AND coalesce(sent_at, expires_at) < ?""")
+			.param(Timestamp.from(before))
+			.update();
+	}
+
+	private GuestOrderRef mapGuestRef(ResultSet rs, int row) throws SQLException {
+		return new GuestOrderRef(rs.getLong("id"), OrderStatus.fromDb(rs.getString("status")), rs.getString("guest_key"),
+				rs.getTimestamp("expires_at").toInstant());
 	}
 
 	public Optional<InvoiceRef> shownInvoice(long orderId) {
@@ -107,7 +187,9 @@ public class OrderRepository {
 				               AS severity
 				    FROM print_job j
 				    WHERE NOT EXISTS (SELECT 1 FROM print_job r WHERE r.reprint_of = j.id))
-				SELECT o.id, o.table_label, o.status, s.display_name, o.sent_at, cu.number AS customer_number,
+				SELECT o.id, o.table_label, o.status, coalesce(s.display_name, o.guest_name, '') AS display_name, o.sent_at,
+				       o.source, o.guest_name,
+				       cu.number AS customer_number,
 				       %1$s AS customer_name, inv.id AS invoice_id, inv.number AS invoice_number,
 				       inv.status AS invoice_status,
 				       coalesce(sum(l.qty * l.unit_price_snapshot) FILTER (WHERE l.status <> 'cancelled'), 0) AS total,
@@ -118,11 +200,11 @@ public class OrderRepository {
 				        WHERE c.order_id = o.id AND c.severity < 4 AND c.error IS NOT NULL
 				        ORDER BY c.severity, c.id LIMIT 1) AS print_error
 				FROM orders o
-				JOIN staff s ON s.id = o.sent_by
+				LEFT JOIN staff s ON s.id = o.sent_by
 				LEFT JOIN customer cu ON cu.id = o.customer_id
 				LEFT JOIN LATERAL (%2$s) inv ON true
 				LEFT JOIN order_line l ON l.order_id = o.id
-				WHERE o.sent_at >= ? AND o.sent_at < ?
+				WHERE o.status IN ('sent', 'voided') AND o.sent_at >= ? AND o.sent_at < ?
 				GROUP BY o.id, s.display_name, cu.id, inv.id, inv.number, inv.status
 				ORDER BY o.sent_at DESC, o.id DESC""".formatted(CUSTOMER_NAME_SQL, SHOWN_INVOICE_SQL))
 			.params(Timestamp.from(from), Timestamp.from(to))
@@ -133,7 +215,8 @@ public class OrderRepository {
 					rs.getString("customer_name"),
 					rs.getObject("invoice_id") == null ? null
 							: new InvoiceRef(rs.getLong("invoice_id"), rs.getString("invoice_number"),
-									rs.getString("invoice_status"))))
+									rs.getString("invoice_status")),
+					OrderSource.fromDb(rs.getString("source")), rs.getString("guest_name")))
 			.list();
 	}
 
@@ -198,11 +281,13 @@ public class OrderRepository {
 	}
 
 	private Order mapOrder(ResultSet rs, int row) throws SQLException {
+		Timestamp sentAt = rs.getTimestamp("sent_at");
 		return new Order(rs.getLong("id"), rs.getString("table_label"), OrderStatus.fromDb(rs.getString("status")),
-				rs.getLong("sent_by"), rs.getString("sent_by_name"), rs.getTimestamp("sent_at").toInstant(),
-				rs.getInt("version"), rs.getString("void_reason"), rs.getString("voided_by_name"),
-				rs.getString("voided_at_station_name"), rs.getObject("customer_id", Long.class),
-				rs.getObject("customer_number", Integer.class), rs.getString("customer_name"));
+				rs.getObject("sent_by", Long.class), rs.getString("sent_by_name"),
+				sentAt == null ? null : sentAt.toInstant(), rs.getInt("version"), rs.getString("void_reason"),
+				rs.getString("voided_by_name"), rs.getString("voided_at_station_name"),
+				rs.getObject("customer_id", Long.class), rs.getObject("customer_number", Integer.class),
+				rs.getString("customer_name"), OrderSource.fromDb(rs.getString("source")), rs.getString("guest_name"));
 	}
 
 	private OrderLine mapLine(ResultSet rs, int row) throws SQLException {

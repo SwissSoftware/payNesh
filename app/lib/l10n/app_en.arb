@@ -51,6 +51,15 @@
   "homeSectionStation": "Station",
   "homeMore": "More",
   "homeLogOut": "Log out",
+  "homeBusinessLogoLabel": "{name} logo",
+  "@homeBusinessLogoLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeBusinessLogo": "Business logo",
   "stationAlertStatus": "{printer}: {status}",
   "@stationAlertStatus": {
     "placeholders": {
@@ -1286,6 +1295,10 @@
   "adminTablesMoveUp": "Move up",
   "adminTablesMoveDown": "Move down",
   "adminTablesDeleteGroup": "Delete group",
+  "adminTablesCollapse": "Collapse",
+  "adminTablesExpand": "Expand",
+  "adminTablesCollapseAll": "Collapse all",
+  "adminTablesExpandAll": "Expand all",
   "adminTablesTable": "Table {number}",
   "@adminTablesTable": {
     "placeholders": {
@@ -1606,11 +1619,13 @@
   "featureCustomers": "Customers",
   "featureInvoices": "Invoices",
   "featureSalesReport": "Sales report",
+  "featureInventory": "Inventory",
   "featureHelpTables": "Orders belong to a table; table administration",
   "featureHelpStations": "Station accounts with their ticket view",
   "featureHelpCustomers": "Customer records; orders can have a customer",
   "featureHelpInvoices": "Invoices, receipts, and PDFs, with or without customer",
   "featureHelpSalesReport": "Monthly sales report and Excel export",
+  "featureHelpInventory": "Stock per item, sold-out items, goods receipts, and stock counts",
   "featureNeeds": "Needs {feature}",
   "@featureNeeds": {
     "placeholders": {
@@ -1821,10 +1836,303 @@
   "trialDaysLeft": "{days, plural, =0{Last trial day: {date}} =1{1 trial day left, until {date}} other{{days} trial days left, until {date}}}",
   "@trialDaysLeft": {
     "placeholders": {
-      "days": {"type": "int"},
-      "date": {"type": "String"}
+      "days": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
     }
   },
   "trialDetailsByEmail": "Details were sent by e-mail.",
-  "trialRequestLicense": "Request a licence"
+  "trialRequestLicense": "Request a licence",
+  "homeSectionInventory": "Inventory",
+  "inventoryLowCount": "{count, plural, =0{No items low} =1{1 item low} other{{count} items low}}",
+  "@inventoryLowCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryFilterLow": "Low stock",
+  "inventoryJournal": "Journal",
+  "inventoryNotTracked": "Not tracked",
+  "inventoryStock": "Stock {stock}",
+  "@inventoryStock": {
+    "placeholders": {
+      "stock": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryStockMin": "Stock {stock} · minimum {min}",
+  "@inventoryStockMin": {
+    "placeholders": {
+      "stock": {
+        "type": "String"
+      },
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryLow": "Low",
+  "inventoryEmpty": "No items yet",
+  "inventoryNoLowItems": "No items are low",
+  "inventorySelectItem": "Select an item",
+  "inventoryTrack": "Track stock",
+  "inventoryUntrack": "Stop tracking",
+  "inventoryUntrackTitle": "Stop tracking {item}?",
+  "@inventoryUntrackTitle": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryUntrackMessage": "The item becomes unlimited again. The journal is kept; tracking it again needs a new starting stock.",
+  "inventoryEditMin": "Minimum stock",
+  "inventoryReceipt": "Goods receipt",
+  "inventoryCount": "Stock count",
+  "inventoryStartStock": "Starting stock",
+  "inventoryMinOptional": "Minimum stock (optional)",
+  "inventoryQty": "Pieces",
+  "inventoryNoteOptional": "Note (optional)",
+  "inventoryCounted": "Counted stock",
+  "inventoryReason": "Reason",
+  "inventoryReasonRequired": "Enter a reason",
+  "inventoryWholeNumber": "Enter a whole number from {min} to 99 999",
+  "@inventoryWholeNumber": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryKindStart": "Start of tracking",
+  "inventoryKindReceipt": "Goods receipt",
+  "inventoryKindCount": "Stock count",
+  "inventoryKindSale": "Sale",
+  "inventoryKindCancel": "Cancellation",
+  "inventoryOrderRef": "Order {id}",
+  "@inventoryOrderRef": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryJournalOf": "Journal: {item}",
+  "@inventoryJournalOf": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryJournalAll": "Journal of all items",
+  "inventoryNoMovements": "No entries in this period",
+  "menuSoldOut": "Sold out",
+  "orderStockLeft": "{count} left",
+  "@orderStockLeft": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryReserved": "{reserved} reserved",
+  "@inventoryReserved": {
+    "description": "Pieces held by guest orders waiting for payment, appended to the stock line",
+    "placeholders": {
+      "reserved": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryGuestSale": "Guest order",
+  "featureSelfOrdering": "Self-ordering",
+  "featureHelpSelfOrdering": "Guests order and pay on their own by QR code or at an ordering monitor",
+  "featureSelfOrderingUnavailable": "Not available: self-ordering is only available on hosted installations",
+  "paymentProviderTitle": "Online payment",
+  "paymentProviderHelp": "Guests pay self-orders through your own Payrexx merchant account. Refunds are made in the Payrexx dashboard.",
+  "paymentProviderName": "Provider",
+  "paymentProviderInstance": "Instance name",
+  "paymentProviderSecret": "API secret",
+  "paymentProviderSecretSaved": "Secret saved. Leave empty to keep it.",
+  "paymentProviderTest": "Test credentials",
+  "paymentProviderTestOk": "The payment provider accepted the credentials",
+  "paymentProviderSaved": "Payment provider saved",
+  "adminTablesQrDownload": "QR codes",
+  "adminTablesQrRegenerate": "New QR code",
+  "adminTablesQrRegenerateTitle": "New QR code for table {number}?",
+  "@adminTablesQrRegenerateTitle": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "adminTablesQrRegenerateText": "The printed QR code of this table stops working at once. Print and place the new card.",
+  "adminTablesQrRegenerated": "Table {number} has a new QR code",
+  "@adminTablesQrRegenerated": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "counterOrderingTitle": "Ordering at the counter",
+  "counterOrderingHelp": "Guests scan the QR code card or order on a monitor in the shop and pick up at the counter.",
+  "counterOrderingQrDownload": "Download QR code",
+  "counterOrderingMonitor": "Open ordering monitor",
+  "guestTitle": "Order",
+  "guestTable": "Table {number}",
+  "@guestTable": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "guestCounterPickup": "Pickup at the counter",
+  "guestStateNotAvailable": "Self-ordering is currently not available, please order with the staff",
+  "guestStateInvalidCode": "This QR code is no longer valid, please order with the staff",
+  "guestStateScanTableCode": "Please scan the QR code on your table",
+  "guestStateOrderWithStaff": "Please order with the staff",
+  "guestAdd": "Add",
+  "guestSoldOut": "Sold out",
+  "guestCart": "Your order",
+  "guestCartEmpty": "Your order is empty",
+  "guestTotal": "Total",
+  "guestName": "Your name",
+  "guestNameRequired": "Enter your name",
+  "guestNote": "Note",
+  "guestNoteHint": "e.g. no olives",
+  "guestAddNote": "Add note",
+  "guestEditNote": "Change note",
+  "guestPay": "Pay {amount}",
+  "@guestPay": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "guestToCart": "To your order ({count}) · {amount}",
+  "@guestToCart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "guestPaymentCancelled": "The payment was cancelled. Your order is still here, you can pay again.",
+  "guestPaymentFailed": "The payment failed. Your order is still here, you can pay again.",
+  "guestExpired": "The time to pay ran out. Please pay again.",
+  "guestWaitingForPayment": "Waiting for the payment…",
+  "guestScanToPay": "Scan the code with your phone to pay",
+  "guestConfirmationTitle": "Thank you, your order is paid",
+  "guestOrderNumber": "Order {number}",
+  "@guestOrderNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "guestServedAtTable": "Your order is brought to table {number}",
+  "@guestServedAtTable": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "guestPickupHint": "Please pick up your order at the counter",
+  "guestPaidAmount": "Paid: {amount}",
+  "@guestPaidAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "guestNewOrder": "New order",
+  "guestLanguage": "Language",
+  "guestConnectionError": "No connection. Please try again.",
+  "historyGuestName": "Guest name",
+  "historyGuestOrder": "Guest: {name}",
+  "@historyGuestOrder": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "historyGuestMark": "Self-order, paid online",
+  "historyUnprintedGuestTitle": "Paid guest orders not printed",
+  "homeSectionFloorPlan": "Floor plan",
+  "floorPlanEmpty": "No floor plan has been set up yet.",
+  "floorPlanRefresh": "Refresh",
+  "adminTablesViewList": "List",
+  "adminTablesViewPlan": "Plan",
+  "floorPlanPhoneHint": "The plan can only be edited on a tablet or computer.",
+  "floorPlanSize": "Plan size",
+  "floorPlanWidth": "Width (cells)",
+  "floorPlanHeight": "Height (cells)",
+  "floorPlanNotPlaced": "Tables not placed",
+  "floorPlanAllPlaced": "All tables are placed",
+  "floorPlanZones": "Group zones",
+  "floorPlanAllZones": "Every group has a zone",
+  "floorPlanDecoration": "Decoration",
+  "floorPlanKindWall": "Wall",
+  "floorPlanKindBar": "Bar counter",
+  "floorPlanKindEntrance": "Entrance",
+  "floorPlanKindLabel": "Text",
+  "floorPlanDragHint": "Drag items onto the plan. Tap an item on the plan to change it.",
+  "floorPlanColumn": "Column",
+  "floorPlanRow": "Row",
+  "floorPlanItemWidth": "Width",
+  "floorPlanItemHeight": "Height",
+  "floorPlanIncrease": "Increase {label}",
+  "@floorPlanIncrease": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "floorPlanDecrease": "Decrease {label}",
+  "@floorPlanDecrease": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "floorPlanShapeRound": "Round",
+  "floorPlanShapeRect": "Rectangular",
+  "floorPlanText": "Text",
+  "floorPlanRemove": "Remove from plan",
+  "floorPlanZoneOf": "Zone {name}",
+  "@floorPlanZoneOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "floorPlanDiscard": "Discard changes",
+  "floorPlanSaved": "Floor plan saved",
+  "floorPlanDiscardTitle": "Discard changes?",
+  "floorPlanDiscardText": "Your changes to the floor plan have not been saved.",
+  "floorPlanStay": "Stay",
+  "floorPlanDiscardConfirm": "Discard",
+  "floorPlanZoom": "Zoom",
+  "floorPlanSelectHint": "Select an item on the plan to change it."
 }

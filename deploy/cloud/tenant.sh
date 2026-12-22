@@ -119,6 +119,8 @@ generate() {
 			      POS_CORS_ALLOWED_ORIGINS: https://$t.$domain
 			      POS_PRINTING_DIRECT: "false"
 			      POS_API_DOCS: "false"
+			      # Self-ordering can only be switched on in hosted installations (change self-ordering, design D11).
+			      POS_HOSTED: "true"
 			    mem_limit: \${POS_BACKEND_MEMORY:-512m}
 			    volumes:
 			      - images-$t:/data/images
@@ -164,13 +166,20 @@ generate() {
 				handle_path /api/* {
 					reverse_proxy backend-$t:8081
 				}
+				# Guest ordering page of self-ordering (change self-ordering, design D9).
+				redir /order /order/ 308
+				handle_path /order/* {
+					root * /srv/order
+					try_files {path} /index.html
+					file_server
+				}
 				handle {
 					root * /srv
 					try_files {path} /index.html
 					file_server
 				}
-				# The app shell must be revalidated so updates reach the browsers.
-				@shell path / /index.html /flutter_bootstrap.js /flutter_service_worker.js
+				# The app shells must be revalidated so updates reach the browsers.
+				@shell path / /index.html /flutter_bootstrap.js /flutter_service_worker.js /order/ /order/index.html /order/flutter_bootstrap.js /order/flutter_service_worker.js
 				header @shell Cache-Control "no-cache"
 			}
 			EOF

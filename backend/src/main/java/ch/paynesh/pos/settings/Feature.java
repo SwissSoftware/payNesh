@@ -19,7 +19,16 @@ public enum Feature {
 
 	INVOICES("invoices", "error.feature.off.invoices", null),
 
-	SALES_REPORT("sales-report", "error.feature.off.salesReport", INVOICES);
+	SALES_REPORT("sales-report", "error.feature.off.salesReport", INVOICES),
+
+	/** Stock per item (change add-optional-inventory, design D4). Templates never change it. */
+	INVENTORY("inventory", "error.feature.off.inventory", null),
+
+	/**
+	 * Guests order and pay on their own (change self-ordering, design D11). Only on hosted installations; templates
+	 * never change it.
+	 */
+	SELF_ORDERING("self-ordering", "error.feature.off.selfOrdering", null);
 
 	private final String key;
 

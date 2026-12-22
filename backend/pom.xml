@@ -69,6 +69,12 @@
 			<version>3.0.5</version>
 		</dependency>
 		<dependency>
+			<!-- QR codes on table and counter cards (self-ordering design D8) -->
+			<groupId>com.google.zxing</groupId>
+			<artifactId>core</artifactId>
+			<version>3.5.4</version>
+		</dependency>
+		<dependency>
 			<!-- Excel export of the sales report (add-salon-mode design D10) -->
 			<groupId>org.apache.poi</groupId>
 			<artifactId>poi-ooxml</artifactId>

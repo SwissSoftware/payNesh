@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
+import ch.paynesh.pos.settings.Feature;
 import ch.paynesh.pos.settings.Template;
 
 class WaiterMenuTest extends MenuTestSupport {
@@ -130,6 +131,32 @@ class WaiterMenuTest extends MenuTestSupport {
 		mvc.perform(get("/menu").header(HttpHeaders.AUTHORIZATION, bearer(waiter)))
 			.andExpect(jsonPath("$.categories[0].items[0].vatRate").value("8.1"))
 			.andExpect(jsonPath("$.categories[0].items[0].durationMin").doesNotExist());
+	}
+
+	/** Spec inventory, scenario "Sold-out tile" (API part; change add-optional-inventory, task 3.4). */
+	@Test
+	void trackedItemWithStockZeroIsSoldOut() throws Exception {
+		long tiramisu = createItem(pizzas, "Tiramisu", "9.00");
+		settingsService.updateFeatures(java.util.EnumSet.of(Feature.TABLES, Feature.STATIONS, Feature.INVENTORY));
+		jdbc.sql("UPDATE menu_item SET stock_tracked = TRUE, stock_qty = 0 WHERE id = ?").param(tiramisu).update();
+		jdbc.sql("UPDATE menu_item SET stock_tracked = TRUE, stock_qty = 3 WHERE name = 'Cola'").update();
+
+		mvc.perform(get("/menu").header(HttpHeaders.AUTHORIZATION, bearer(waiter)))
+			.andExpect(jsonPath("$.categories[1].items[*].name", contains("Margherita", "Tiramisu")))
+			.andExpect(jsonPath("$.categories[1].items[1].soldOut").value(true))
+			.andExpect(jsonPath("$.categories[1].items[0].soldOut").value(false))
+			.andExpect(jsonPath("$.categories[0].items[0].soldOut").value(false))
+			.andExpect(jsonPath("$.categories[0].items[0].stock").doesNotExist());
+	}
+
+	/** While inventory is off, no item is sold out, even with stock 0. */
+	@Test
+	void nothingIsSoldOutWhileInventoryIsOff() throws Exception {
+		jdbc.sql("UPDATE menu_item SET stock_tracked = TRUE, stock_qty = 0 WHERE name = 'Cola'").update();
+
+		mvc.perform(get("/menu").header(HttpHeaders.AUTHORIZATION, bearer(waiter)))
+			.andExpect(jsonPath("$.categories[0].items[0].name").value("Cola"))
+			.andExpect(jsonPath("$.categories[0].items[0].soldOut").value(false));
 	}
 
 }

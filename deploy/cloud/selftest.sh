@@ -89,6 +89,12 @@ req "https://baeren.$domain/api/installation" | grep -q '"businessName":"Restaur
 req "https://sonne.$domain/api/installation" | grep -q '"businessName":"Gasthof Sonne"' || fail "business name of sonne"
 ok "business name without login"
 
+# Guest ordering page (change self-ordering, task 7.4): its own app under /order/, the guest API without login.
+req "https://baeren.$domain/order/?t=nothing" | grep -q '<base href="/order/">' || fail "guest ordering page of baeren"
+req "https://baeren.$domain/api/guest/entry/nothing" | grep -q '"state":"not_available"' ||
+	fail "guest entry of baeren without login"
+ok "guest ordering page and guest API without login"
+
 [ "$(status "https://baeren.$domain/api/v3/api-docs")" != 200 ] || fail "API description is public"
 ok "API description not public"
 
@@ -155,6 +161,7 @@ ok "a stopped creation is continued to a working login"
 ./tenant.sh suspend sonne >/dev/null
 [ "$(status "https://sonne.$domain/api/installation")" = 503 ] || fail "suspended business does not answer 503"
 [ "$(status "https://sonne.$domain/")" = 503 ] || fail "suspended business does not show the page"
+[ "$(status "https://sonne.$domain/order/?t=nothing")" = 503 ] || fail "suspended business shows the guest ordering page"
 [ "$(status "https://baeren.$domain/api/installation")" = 200 ] || fail "baeren affected by suspending sonne"
 ./tenant.sh resume sonne >/dev/null
 req "https://sonne.$domain/api/installation" | grep -q 'Gasthof Sonne' || fail "sonne data lost after resume"

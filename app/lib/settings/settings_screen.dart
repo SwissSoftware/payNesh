@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../admin/menu_admin_api.dart' show ImagePicker, pickImageFromDevice;
 import '../api/api_client.dart';
 import '../l10n/language.dart';
+import 'counter_ordering_section.dart';
+import 'payment_provider_section.dart';
 import 'settings_api.dart';
 import 'settings_controller.dart';
 import 'settings_models.dart';
@@ -20,6 +22,7 @@ class SettingsScreen extends StatefulWidget {
     required this.controller,
     this.pickImage = pickImageFromDevice,
     this.isAdmin = true,
+    this.openUrl,
   });
 
   final SettingsApi api;
@@ -28,6 +31,9 @@ class SettingsScreen extends StatefulWidget {
 
   /// Only admins change the business language; others see it read-only.
   final bool isAdmin;
+
+  /// Opens the ordering monitor in a new tab; replaced in tests.
+  final Future<bool> Function(Uri url)? openUrl;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -381,6 +387,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// Why a switch cannot be used right now, or null.
   String? _blocked(AppLocalizations l10n, Feature feature) {
+    if (feature == Feature.selfOrdering &&
+        !_settings.selfOrderingAvailable &&
+        !_settings.has(feature)) {
+      return l10n.featureSelfOrderingUnavailable;
+    }
     final needed = feature.requires;
     if (!_settings.has(feature) && needed != null && !_settings.has(needed)) {
       return l10n.featureNeeds(_inSentence(l10n, needed));
@@ -401,6 +412,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         Feature.customers => l10n.featureHelpCustomers,
         Feature.invoices => l10n.featureHelpInvoices,
         Feature.salesReport => l10n.featureHelpSalesReport,
+        Feature.inventory => l10n.featureHelpInventory,
+        Feature.selfOrdering => l10n.featureHelpSelfOrdering,
       };
 
   /// The business language: a picker for admins, saved with the details;
@@ -498,6 +511,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ),
+        if (widget.isAdmin && _settings.selfOrderingAvailable) ...[
+          const SizedBox(height: 24),
+          PaymentProviderSection(api: widget.api),
+        ],
+        if (widget.isAdmin && _settings.has(Feature.selfOrdering) && !_settings.has(Feature.tables)) ...[
+          const SizedBox(height: 24),
+          CounterOrderingSection(api: widget.api, openUrl: widget.openUrl),
+        ],
         const SizedBox(height: 24),
         Text(l10n.settingsTermsTitle, style: text.titleMedium),
         Text(l10n.settingsTermsHelp, style: text.bodySmall),

@@ -9,6 +9,7 @@ import 'package:paynesh_pos/auth/session.dart';
 import 'package:paynesh_pos/auth/token_store.dart';
 import 'package:paynesh_pos/bridge/bridge_screen.dart';
 import 'package:paynesh_pos/bridge/bridge_store.dart';
+import 'package:paynesh_pos/config.dart';
 import 'package:paynesh_pos/l10n/app_localizations.dart';
 import 'package:paynesh_pos/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -142,6 +143,10 @@ class _StoreApp {
 }
 
 void main() {
+  test('the local backend address defaults to port 8083', () {
+    expect(apiBaseUrl, 'http://localhost:8083');
+  });
+
   group('start paths', () {
     test('a build with a fixed address never asks for a code', () async {
       final api = ApiClient(
@@ -162,7 +167,7 @@ void main() {
 
     test('a build without cloud domain uses its default address', () async {
       final api = ApiClient(
-        baseUrl: 'http://localhost:8081',
+        baseUrl: apiBaseUrl,
         tokenStore: InMemoryTokenStore(),
       );
       final business = BusinessController.forBuild(
@@ -172,7 +177,7 @@ void main() {
       );
 
       expect(business.needsCode, isFalse);
-      expect(api.baseUrl, 'http://localhost:8081');
+      expect(api.baseUrl, apiBaseUrl);
     });
 
     test('a store build without a business asks for a code', () async {

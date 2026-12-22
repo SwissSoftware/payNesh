@@ -139,6 +139,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get homeLogOut => 'Cerrar sesión';
 
   @override
+  String homeBusinessLogoLabel(String name) {
+    return 'Logo de $name';
+  }
+
+  @override
+  String get homeBusinessLogo => 'Logo de la empresa';
+
+  @override
   String stationAlertStatus(String printer, String status) {
     return '$printer: $status';
   }
@@ -1428,6 +1436,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get adminTablesDeleteGroup => 'Eliminar grupo';
 
   @override
+  String get adminTablesCollapse => 'Contraer';
+
+  @override
+  String get adminTablesExpand => 'Expandir';
+
+  @override
+  String get adminTablesCollapseAll => 'Contraer todo';
+
+  @override
+  String get adminTablesExpandAll => 'Expandir todo';
+
+  @override
   String adminTablesTable(String number) {
     return 'Mesa $number';
   }
@@ -1896,6 +1916,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get featureSalesReport => 'Informe de ventas';
 
   @override
+  String get featureInventory => 'Inventario';
+
+  @override
   String get featureHelpTables =>
       'Los pedidos pertenecen a una mesa; gestión de mesas';
 
@@ -1914,6 +1937,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get featureHelpSalesReport =>
       'Informe mensual de ventas y exportación a Excel';
+
+  @override
+  String get featureHelpInventory =>
+      'Existencias por artículo, artículos agotados, entradas de mercancía y recuentos';
 
   @override
   String featureNeeds(String feature) {
@@ -2250,4 +2277,478 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get trialRequestLicense => 'Solicitar una licencia';
+
+  @override
+  String get homeSectionInventory => 'Inventario';
+
+  @override
+  String inventoryLowCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count artículos bajos',
+      one: '1 artículo bajo',
+      zero: 'Ningún artículo bajo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get inventoryFilterLow => 'Existencias bajas';
+
+  @override
+  String get inventoryJournal => 'Registro';
+
+  @override
+  String get inventoryNotTracked => 'Sin control de existencias';
+
+  @override
+  String inventoryStock(String stock) {
+    return 'Existencias $stock';
+  }
+
+  @override
+  String inventoryStockMin(String stock, String min) {
+    return 'Existencias $stock · mínimo $min';
+  }
+
+  @override
+  String get inventoryLow => 'Bajo';
+
+  @override
+  String get inventoryEmpty => 'Todavía no hay artículos';
+
+  @override
+  String get inventoryNoLowItems => 'Ningún artículo está bajo';
+
+  @override
+  String get inventorySelectItem => 'Elige un artículo';
+
+  @override
+  String get inventoryTrack => 'Controlar existencias';
+
+  @override
+  String get inventoryUntrack => 'Dejar de controlar';
+
+  @override
+  String inventoryUntrackTitle(String item) {
+    return '¿Dejar de controlar $item?';
+  }
+
+  @override
+  String get inventoryUntrackMessage =>
+      'El artículo vuelve a ser ilimitado. El registro se conserva; para controlarlo de nuevo hace falta unas existencias iniciales nuevas.';
+
+  @override
+  String get inventoryEditMin => 'Existencias mínimas';
+
+  @override
+  String get inventoryReceipt => 'Entrada de mercancía';
+
+  @override
+  String get inventoryCount => 'Recuento';
+
+  @override
+  String get inventoryStartStock => 'Existencias iniciales';
+
+  @override
+  String get inventoryMinOptional => 'Existencias mínimas (opcional)';
+
+  @override
+  String get inventoryQty => 'Unidades';
+
+  @override
+  String get inventoryNoteOptional => 'Nota (opcional)';
+
+  @override
+  String get inventoryCounted => 'Existencias contadas';
+
+  @override
+  String get inventoryReason => 'Motivo';
+
+  @override
+  String get inventoryReasonRequired => 'Introduce un motivo';
+
+  @override
+  String inventoryWholeNumber(String min) {
+    return 'Introduce un número entero de $min a 99 999';
+  }
+
+  @override
+  String get inventoryKindStart => 'Inicio del control';
+
+  @override
+  String get inventoryKindReceipt => 'Entrada de mercancía';
+
+  @override
+  String get inventoryKindCount => 'Recuento';
+
+  @override
+  String get inventoryKindSale => 'Venta';
+
+  @override
+  String get inventoryKindCancel => 'Anulación';
+
+  @override
+  String inventoryOrderRef(String id) {
+    return 'Pedido $id';
+  }
+
+  @override
+  String inventoryJournalOf(String item) {
+    return 'Registro: $item';
+  }
+
+  @override
+  String get inventoryJournalAll => 'Registro de todos los artículos';
+
+  @override
+  String get inventoryNoMovements => 'No hay entradas en este período';
+
+  @override
+  String get menuSoldOut => 'Agotado';
+
+  @override
+  String orderStockLeft(String count) {
+    return 'quedan $count';
+  }
+
+  @override
+  String inventoryReserved(String reserved) {
+    return '$reserved reservados';
+  }
+
+  @override
+  String get inventoryGuestSale => 'Pedido de cliente';
+
+  @override
+  String get featureSelfOrdering => 'Autopedido';
+
+  @override
+  String get featureHelpSelfOrdering =>
+      'Los clientes piden y pagan por sí mismos con un código QR o en un monitor de pedidos';
+
+  @override
+  String get featureSelfOrderingUnavailable =>
+      'No disponible: el autopedido solo existe en instalaciones alojadas';
+
+  @override
+  String get paymentProviderTitle => 'Pago en línea';
+
+  @override
+  String get paymentProviderHelp =>
+      'Los clientes pagan los autopedidos con su propia cuenta de comercio Payrexx. Los reembolsos se hacen en el panel de Payrexx.';
+
+  @override
+  String get paymentProviderName => 'Proveedor';
+
+  @override
+  String get paymentProviderInstance => 'Nombre de la instancia';
+
+  @override
+  String get paymentProviderSecret => 'Secreto de la API';
+
+  @override
+  String get paymentProviderSecretSaved =>
+      'Secreto guardado. Déjelo vacío para conservarlo.';
+
+  @override
+  String get paymentProviderTest => 'Probar credenciales';
+
+  @override
+  String get paymentProviderTestOk =>
+      'El proveedor de pago aceptó las credenciales';
+
+  @override
+  String get paymentProviderSaved => 'Proveedor de pago guardado';
+
+  @override
+  String get adminTablesQrDownload => 'Códigos QR';
+
+  @override
+  String get adminTablesQrRegenerate => 'Nuevo código QR';
+
+  @override
+  String adminTablesQrRegenerateTitle(String number) {
+    return '¿Nuevo código QR para la mesa $number?';
+  }
+
+  @override
+  String get adminTablesQrRegenerateText =>
+      'El código QR impreso de esta mesa deja de funcionar de inmediato. Imprima y coloque la nueva tarjeta.';
+
+  @override
+  String adminTablesQrRegenerated(String number) {
+    return 'La mesa $number tiene un nuevo código QR';
+  }
+
+  @override
+  String get counterOrderingTitle => 'Pedidos en el mostrador';
+
+  @override
+  String get counterOrderingHelp =>
+      'Los clientes escanean la tarjeta QR o piden en una pantalla de la tienda y recogen en el mostrador.';
+
+  @override
+  String get counterOrderingQrDownload => 'Descargar código QR';
+
+  @override
+  String get counterOrderingMonitor => 'Abrir pantalla de pedidos';
+
+  @override
+  String get guestTitle => 'Pedir';
+
+  @override
+  String guestTable(String number) {
+    return 'Mesa $number';
+  }
+
+  @override
+  String get guestCounterPickup => 'Recoger en el mostrador';
+
+  @override
+  String get guestStateNotAvailable =>
+      'El autopedido no está disponible en este momento, por favor pida al personal';
+
+  @override
+  String get guestStateInvalidCode =>
+      'Este código QR ya no es válido, por favor pida al personal';
+
+  @override
+  String get guestStateScanTableCode =>
+      'Por favor escanee el código QR de su mesa';
+
+  @override
+  String get guestStateOrderWithStaff => 'Por favor pida al personal';
+
+  @override
+  String get guestAdd => 'Añadir';
+
+  @override
+  String get guestSoldOut => 'Agotado';
+
+  @override
+  String get guestCart => 'Su pedido';
+
+  @override
+  String get guestCartEmpty => 'Su pedido está vacío';
+
+  @override
+  String get guestTotal => 'Total';
+
+  @override
+  String get guestName => 'Su nombre';
+
+  @override
+  String get guestNameRequired => 'Introduzca su nombre';
+
+  @override
+  String get guestNote => 'Nota';
+
+  @override
+  String get guestNoteHint => 'p. ej. sin aceitunas';
+
+  @override
+  String get guestAddNote => 'Añadir nota';
+
+  @override
+  String get guestEditNote => 'Cambiar nota';
+
+  @override
+  String guestPay(String amount) {
+    return 'Pagar $amount';
+  }
+
+  @override
+  String guestToCart(int count, String amount) {
+    return 'A su pedido ($count) · $amount';
+  }
+
+  @override
+  String get guestPaymentCancelled =>
+      'El pago se canceló. Su pedido sigue aquí, puede pagar de nuevo.';
+
+  @override
+  String get guestPaymentFailed =>
+      'El pago falló. Su pedido sigue aquí, puede pagar de nuevo.';
+
+  @override
+  String get guestExpired =>
+      'Se acabó el tiempo para pagar. Por favor pague de nuevo.';
+
+  @override
+  String get guestWaitingForPayment => 'Esperando el pago…';
+
+  @override
+  String get guestScanToPay => 'Escanee el código con su móvil para pagar';
+
+  @override
+  String get guestConfirmationTitle => 'Gracias, su pedido está pagado';
+
+  @override
+  String guestOrderNumber(int number) {
+    return 'Pedido $number';
+  }
+
+  @override
+  String guestServedAtTable(String number) {
+    return 'Su pedido se sirve en la mesa $number';
+  }
+
+  @override
+  String get guestPickupHint => 'Por favor recoja su pedido en el mostrador';
+
+  @override
+  String guestPaidAmount(String amount) {
+    return 'Pagado: $amount';
+  }
+
+  @override
+  String get guestNewOrder => 'Nuevo pedido';
+
+  @override
+  String get guestLanguage => 'Idioma';
+
+  @override
+  String get guestConnectionError => 'Sin conexión. Inténtelo de nuevo.';
+
+  @override
+  String get historyGuestName => 'Nombre del cliente';
+
+  @override
+  String historyGuestOrder(String name) {
+    return 'Cliente: $name';
+  }
+
+  @override
+  String get historyGuestMark => 'Autopedido, pagado en línea';
+
+  @override
+  String get historyUnprintedGuestTitle =>
+      'Pedidos de clientes pagados sin imprimir';
+
+  @override
+  String get homeSectionFloorPlan => 'Plano del local';
+
+  @override
+  String get floorPlanEmpty =>
+      'Todavía no se ha creado ningún plano del local.';
+
+  @override
+  String get floorPlanRefresh => 'Actualizar';
+
+  @override
+  String get adminTablesViewList => 'Lista';
+
+  @override
+  String get adminTablesViewPlan => 'Plano';
+
+  @override
+  String get floorPlanPhoneHint =>
+      'El plano solo se puede editar en una tableta o un ordenador.';
+
+  @override
+  String get floorPlanSize => 'Tamaño del plano';
+
+  @override
+  String get floorPlanWidth => 'Ancho (casillas)';
+
+  @override
+  String get floorPlanHeight => 'Alto (casillas)';
+
+  @override
+  String get floorPlanNotPlaced => 'Mesas sin colocar';
+
+  @override
+  String get floorPlanAllPlaced => 'Todas las mesas están colocadas';
+
+  @override
+  String get floorPlanZones => 'Zonas de los grupos';
+
+  @override
+  String get floorPlanAllZones => 'Cada grupo tiene una zona';
+
+  @override
+  String get floorPlanDecoration => 'Decoración';
+
+  @override
+  String get floorPlanKindWall => 'Pared';
+
+  @override
+  String get floorPlanKindBar => 'Barra';
+
+  @override
+  String get floorPlanKindEntrance => 'Entrada';
+
+  @override
+  String get floorPlanKindLabel => 'Texto';
+
+  @override
+  String get floorPlanDragHint =>
+      'Arrastre los elementos al plano. Toque un elemento del plano para cambiarlo.';
+
+  @override
+  String get floorPlanColumn => 'Columna';
+
+  @override
+  String get floorPlanRow => 'Fila';
+
+  @override
+  String get floorPlanItemWidth => 'Ancho';
+
+  @override
+  String get floorPlanItemHeight => 'Alto';
+
+  @override
+  String floorPlanIncrease(String label) {
+    return 'Aumentar $label';
+  }
+
+  @override
+  String floorPlanDecrease(String label) {
+    return 'Reducir $label';
+  }
+
+  @override
+  String get floorPlanShapeRound => 'Redonda';
+
+  @override
+  String get floorPlanShapeRect => 'Rectangular';
+
+  @override
+  String get floorPlanText => 'Texto';
+
+  @override
+  String get floorPlanRemove => 'Quitar del plano';
+
+  @override
+  String floorPlanZoneOf(String name) {
+    return 'Zona $name';
+  }
+
+  @override
+  String get floorPlanDiscard => 'Descartar cambios';
+
+  @override
+  String get floorPlanSaved => 'Plano del local guardado';
+
+  @override
+  String get floorPlanDiscardTitle => '¿Descartar los cambios?';
+
+  @override
+  String get floorPlanDiscardText =>
+      'Los cambios en el plano del local no se han guardado.';
+
+  @override
+  String get floorPlanStay => 'Quedarse';
+
+  @override
+  String get floorPlanDiscardConfirm => 'Descartar';
+
+  @override
+  String get floorPlanZoom => 'Zoom';
+
+  @override
+  String get floorPlanSelectHint =>
+      'Seleccione un elemento del plano para cambiarlo.';
 }

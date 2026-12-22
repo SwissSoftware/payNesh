@@ -7,6 +7,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
@@ -58,6 +59,22 @@ class BundleConsistencyTest {
 				assertThat(texts.getMessage(key, new Object[] { 2, "b", "c" }, language.toLocale())).as(key)
 					.isNotBlank();
 			}
+		}
+	}
+
+	/**
+	 * Change self-ordering, task 5.1: the ticket marks and the guest messages exist in every language, and the paid
+	 * mark starts with "SELFORDER" (compared in lower case) everywhere so staff recognize it whatever the business language.
+	 */
+	@Test
+	void selfOrderingKeysExistInEveryLanguage() throws IOException {
+		List<String> keys = List.of("ticket.selfOrderPaid", "ticket.counterPickup", "error.guest.notAvailable",
+				"error.guest.invalidCode", "error.guest.scanTableCode", "error.guest.orderWithStaff",
+				"error.guest.tooManyRequests", "validation.guest.nameRequired", "error.feature.off.selfOrdering");
+		for (String suffix : List.of("", "_de", "_fr", "_it", "_es")) {
+			var bundle = load("i18n/messages" + suffix + ".properties");
+			assertThat(bundle).as(suffix).containsKeys(keys.toArray(String[]::new));
+			assertThat(bundle.get("ticket.selfOrderPaid")).as(suffix).startsWith("selforder ");
 		}
 	}
 

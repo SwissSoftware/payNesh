@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paynesh_pos/l10n/language.dart';
 import 'package:paynesh_pos/orders/order_screen.dart';
@@ -24,6 +25,7 @@ Future<_Setup> _start(
   double scale, {
   bool admin = false,
   bool trial = false,
+  bool selfOrdering = false,
   AppLanguage language = AppLanguage.en,
 }) async {
   final s = _Setup()..app = AppHarness(tester);
@@ -37,6 +39,7 @@ Future<_Setup> _start(
     };
   }
   b.language = language.code;
+  if (selfOrdering) (b.salon.settings['features'] as Map)['self-ordering'] = true;
   b.salon.settings = {...b.salon.settings, 'language': language.code};
   b.addStaff('anna', 'waiter', '4711', displayName: 'Anna');
   b.addStaff('boss', 'admin', '1111', displayName: 'Boss');
@@ -209,6 +212,95 @@ void main() {
             await _tap(tester, find.byKey(const Key('nav-more')));
             await _tap(tester, find.text(l10n.homeSectionSettings));
 
+            await _expectUsable(tester);
+            semantics.dispose();
+          });
+
+          // Change collapsible-table-groups, task 2.5: the toolbar with
+          // "Collapse all" and the QR button still fits.
+          testWidgets('admin tables with self-ordering', (tester) async {
+            final semantics = tester.ensureSemantics();
+            final s = await _start(tester, size, scale, admin: true, selfOrdering: true, language: language);
+            await _tap(tester, find.byKey(const Key('nav-more')));
+            await _tap(tester, find.text(l10n.homeSectionTables));
+
+            expect(find.byKey(const Key('tables-collapse-all')), findsOneWidget);
+            expect(find.byKey(const Key('tables-qr-download')), findsOneWidget);
+            // Change phone-table-group-header, task 2.1: the count of
+            // "Terrace" stays on one line next to the name.
+            final terrace = s.app.backend.tableGroups.single['id'];
+            final count = find.byKey(Key('group-count-$terrace'));
+            expect(tester.widget<Text>(count).data, l10n.adminTablesCount(2));
+            final paragraph = tester.renderObject<RenderParagraph>(
+                find.descendant(of: count, matching: find.byType(RichText)));
+            expect(paragraph.didExceedMaxLines, isFalse);
+            expect(paragraph.size.width,
+                greaterThanOrEqualTo(paragraph.getMaxIntrinsicWidth(double.infinity) - 0.5));
+            final name = tester.getRect(find.descendant(
+                of: find.byKey(Key('group-$terrace')), matching: find.text('Terrace')));
+            expect(tester.getRect(count).center.dy, inInclusiveRange(name.top, name.bottom));
+            await _expectUsable(tester);
+            await _tap(tester, find.byKey(const Key('tables-collapse-all')));
+            await _expectUsable(tester);
+
+            // Change fix-phone-table-selection-overflow, task 2.1: selection
+            // mode fits too.
+            await _tap(tester, find.byKey(const Key('table-select')));
+            await _tap(tester, find.byKey(Key('group-check-$terrace')));
+            expect(find.text(l10n.adminTablesSelected(2)), findsOneWidget);
+            for (final target in [
+              find.text(l10n.adminTablesSelectHint),
+              find.byKey(const Key('tables-selected-count')),
+              find.byKey(const Key('table-select-cancel')),
+              find.byKey(const Key('table-delete-selected')),
+            ]) {
+              final r = tester.getRect(target);
+              expect(r.left, greaterThanOrEqualTo(0), reason: '$target');
+              expect(r.right, lessThanOrEqualTo(size.width), reason: '$target');
+            }
+            await _expectUsable(tester);
+            semantics.dispose();
+          });
+
+          // Change add-floor-plan, task 4.2: the plan fits, and the section
+          // sits in the waiter's bar but in "More" when the bar is full.
+          testWidgets('floor plan', (tester) async {
+            final semantics = tester.ensureSemantics();
+            final s = await _start(tester, size, scale, language: language);
+            final b = s.app.backend;
+            final terrace = b.tableGroups.single['id'] as int;
+            b.placeTable(b.tables[1]['id'] as int, 21, 1, w: 2);
+            b.placeTable(b.tables[2]['id'] as int, 4, 2);
+            b.placeZone(terrace, 20, 0, 10, 10);
+            b.planElements.add({'kind': 'BAR', 'x': 0, 'y': 19, 'w': 6, 'h': 1, 'text': 'Bar'});
+            await _tap(
+              tester,
+              find.descendant(
+                of: find.byType(NavigationBar),
+                matching: find.byTooltip(l10n.homeSectionFloorPlan),
+              ),
+            );
+
+            expect(find.byKey(const Key('plan-table-12')), findsOneWidget);
+            expect(find.byKey(Key('plan-zone-$terrace')), findsOneWidget);
+            await _expectUsable(tester);
+            semantics.dispose();
+          });
+
+          testWidgets('floor plan in "More" when the bar is full', (tester) async {
+            final semantics = tester.ensureSemantics();
+            await _start(tester, size, scale, admin: true, language: language);
+            expect(
+              find.descendant(
+                of: find.byType(NavigationBar),
+                matching: find.byTooltip(l10n.homeSectionFloorPlan),
+              ),
+              findsNothing,
+            );
+            await _tap(tester, find.byKey(const Key('nav-more')));
+            await _tap(tester, find.text(l10n.homeSectionFloorPlan));
+
+            expect(find.byKey(const Key('plan-empty')), findsOneWidget);
             await _expectUsable(tester);
             semantics.dispose();
           });

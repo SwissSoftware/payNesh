@@ -34,6 +34,8 @@ class FakeSalon {
     'customers',
     'invoices',
     'sales-report',
+    'inventory',
+    'self-ordering',
   ];
 
   static const _requires = {'sales-report': 'invoices'};
@@ -66,7 +68,22 @@ class FakeSalon {
       {'code': 'EUR', 'name': 'Euro'},
     ],
     'language': 'en',
+    'selfOrderingAvailable': false,
   };
+
+  /// How often the business QR code PDF was downloaded (self-ordering).
+  int counterQrDownloads = 0;
+
+  /// GET /admin/payment-provider; [paymentSecret] is what the server stores
+  /// and never returns (change self-ordering).
+  Map<String, dynamic> paymentProvider = {
+    'provider': null,
+    'instance': null,
+    'secretSaved': false,
+    'providers': ['payrexx'],
+  };
+
+  String? paymentSecret;
 
   int settingsRequests = 0;
 
@@ -82,7 +99,12 @@ class FakeSalon {
     final (features, terms) = _templates[template]!;
     settings = {
       ...settings,
-      'features': {for (final f in featureKeys) f: features.contains(f)},
+      // Templates never change inventory (change add-optional-inventory, D4)
+      // or self-ordering (change self-ordering, D11).
+      'features': {
+        for (final f in featureKeys)
+          f: f == 'inventory' || f == 'self-ordering' ? has(f) : features.contains(f),
+      },
       'template': template,
       'terms': terms,
     };
@@ -142,8 +164,51 @@ class FakeSalon {
       useTemplate(body!['template'] as String);
       return FakeBackend._json(200, settings);
     }
+    if (path == '/admin/self-ordering/qr-code.pdf' && r.method == 'GET') {
+      if (!has('self-ordering') || has('tables')) return FakeBackend._problem(409, 'Not available');
+      counterQrDownloads++;
+      return http.Response.bytes([37, 80, 68, 70], 200,
+          headers: {'content-disposition': 'attachment; filename="Self-ordering-QR-code.pdf"'});
+    }
+    if (path == '/admin/self-ordering/monitor' && r.method == 'GET') {
+      if (!has('self-ordering') || has('tables')) return FakeBackend._problem(409, 'Not available');
+      return FakeBackend._json(200, {'url': 'https://sonne.example/order/?t=biztok&monitor=1'});
+    }
+    if (path == '/admin/payment-provider' && r.method == 'GET') {
+      return FakeBackend._json(200, paymentProvider);
+    }
+    if (path == '/admin/payment-provider' && r.method == 'PUT') {
+      final secret = (body!['secret'] as String?)?.trim();
+      final instance = (body['instance'] as String? ?? '').trim();
+      if (instance.isEmpty) {
+        return FakeBackend._problem(400, 'Validation failed', {
+          'instance': 'Enter the instance name: lower-case letters, digits and hyphens',
+        });
+      }
+      if ((secret == null || secret.isEmpty) && paymentSecret == null) {
+        return FakeBackend._problem(400, 'Validation failed', {'secret': 'Enter the API secret'});
+      }
+      if (secret != null && secret.isNotEmpty) paymentSecret = secret;
+      paymentProvider = {
+        ...paymentProvider,
+        'provider': body['provider'],
+        'instance': instance,
+        'secretSaved': true,
+      };
+      return FakeBackend._json(200, paymentProvider);
+    }
+    if (path == '/admin/payment-provider/test' && r.method == 'POST') {
+      return paymentSecret == 'good'
+          ? FakeBackend._json(200, {'ok': true})
+          : FakeBackend._problem(409, 'The payment provider rejected the credentials');
+    }
     if (path == '/admin/settings/features' && r.method == 'PUT') {
       final requested = body!.cast<String, bool>();
+      if (requested['self-ordering'] == true &&
+          !has('self-ordering') &&
+          settings['selfOrderingAvailable'] != true) {
+        return FakeBackend._problem(400, 'Self-ordering is only available on hosted installations');
+      }
       for (final MapEntry(key: f, value: needed) in _requires.entries) {
         if (requested[f] == true && requested[needed] != true) {
           return FakeBackend._problem(

@@ -18,7 +18,7 @@
 
 ## 4. CI and local development
 
-- [ ] 4.1 Set `java-version: '25'` for the `backend` and `portal` jobs in `.github/workflows/ci.yml`; verify that all CI jobs, including `cloud`, pass on the pull request
+- [x] 4.1 Set `java-version: '25'` for the `backend` and `portal` jobs in `.github/workflows/ci.yml`; verify that all CI jobs, including `cloud`, pass on the pull request
 - [x] 4.2 Set `.java-version` to the installed JDK 25 (e.g. `25`, matching the name `jenv versions` shows) and change "Java 21" to "Java 25" in `README.md`; verify that `java -version` in the repository reports 25 with jenv and that `backend/run-local.sh` starts the backend
 
 ## 5. Memory measurement and sizing

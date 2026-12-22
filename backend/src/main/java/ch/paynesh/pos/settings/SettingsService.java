@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,12 +33,25 @@ public class SettingsService {
 
 	private final LogoStore logos;
 
+	private final boolean hosted;
+
 	private volatile Set<Feature> cachedFeatures;
 
-	public SettingsService(SettingsRepository repository, Clock clock, LogoStore logos) {
+	public SettingsService(SettingsRepository repository, Clock clock, LogoStore logos,
+			@Value("${pos.hosted:false}") boolean hosted) {
 		this.repository = repository;
 		this.clock = clock;
 		this.logos = logos;
+		this.hosted = hosted;
+	}
+
+	/**
+	 * Whether {@code self-ordering} can be switched on: only on hosted installations, which guests and the payment
+	 * provider reach from the internet (spec business-features, "Self-ordering only on hosted installations"; design
+	 * D11).
+	 */
+	public boolean selfOrderingAvailable() {
+		return hosted;
 	}
 
 	public Settings get() {
@@ -218,6 +232,10 @@ public class SettingsService {
 		Settings current = repository.lockForUpdate();
 		Set<Feature> features = EnumSet.copyOf(withNone(requested));
 		checkDependencies(current.features(), features);
+		if (features.contains(Feature.SELF_ORDERING) && !current.has(Feature.SELF_ORDERING) && !hosted) {
+			throw ApiException.of(HttpStatus.BAD_REQUEST, "error.feature.selfOrderingHostedOnly")
+				.field(Feature.SELF_ORDERING.key(), "error.feature.selfOrderingHostedOnly");
+		}
 		if (!features.equals(current.features())) {
 			repository.updateFeaturesAndTerms(features, current.template(), current.terms(), clock.instant());
 			refreshAfterCommit();
@@ -251,8 +269,16 @@ public class SettingsService {
 			throw ApiException.validation("template", "validation.template.custom");
 		}
 		Settings current = repository.lockForUpdate();
-		repository.updateFeaturesAndTerms(template.features(), template, template.terms(current.language()),
-				clock.instant());
+		// Templates own only the original five features; inventory and self-ordering keep their state (change
+		// add-optional-inventory, design D4; change self-ordering, design D11).
+		Set<Feature> features = template.features();
+		for (Feature kept : EnumSet.of(Feature.INVENTORY, Feature.SELF_ORDERING)) {
+			features.remove(kept);
+			if (current.has(kept)) {
+				features.add(kept);
+			}
+		}
+		repository.updateFeaturesAndTerms(features, template, template.terms(current.language()), clock.instant());
 		refreshAfterCommit();
 		return repository.get();
 	}

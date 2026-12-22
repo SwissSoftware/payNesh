@@ -26,6 +26,7 @@ class OrderHistoryScreen extends StatefulWidget {
     this.groupPrefs,
     this.exportApi,
     this.invoiceApi,
+    this.selfOrdering = false,
   });
 
   final OrderApi orderApi;
@@ -41,6 +42,10 @@ class OrderHistoryScreen extends StatefulWidget {
   /// Admins can cancel lines and void orders in the detail view.
   final bool isAdmin;
 
+  /// While `self-ordering` is on: the guest-name filter and the warning for
+  /// paid guest orders that are not printed (change self-ordering).
+  final bool selfOrdering;
+
   @override
   State<OrderHistoryScreen> createState() => _OrderHistoryScreenState();
 }
@@ -55,6 +60,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
   String? _selectedTableNumber;
   final _timeFilter = TextEditingController();
   final _amountFilter = TextEditingController();
+  final _guestFilter = TextEditingController();
+  List<UnprintedGuestOrder> _unprinted = const [];
 
   @override
   void initState() {
@@ -67,9 +74,12 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
     final day = _day;
     try {
       final orders = await widget.orderApi.history(day);
+      // In the same poll, no extra loop (design D13); not tied to the shown day.
+      final unprinted = widget.selfOrdering ? await widget.orderApi.unprintedGuestOrders() : const <UnprintedGuestOrder>[];
       if (!mounted || day != _day) return;
       setState(() {
         _orders = orders;
+        _unprinted = unprinted;
         _error = null;
         _offline = false;
       });
@@ -98,6 +108,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
   }
 
   bool get _hasFilters =>
+      _guestFilter.text.isNotEmpty ||
       _tableFilter.text.isNotEmpty ||
       _timeFilter.text.isNotEmpty ||
       _amountFilter.text.isNotEmpty;
@@ -109,7 +120,11 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
     final time = _timeFilter.text.trim();
     final amountText = _amountFilter.text.trim();
     final amount = _amountInMinorUnits(amountText);
+    final guest = _guestFilter.text.trim().toLowerCase();
     return orders.where((order) {
+      if (guest.isNotEmpty && !(order.guestName?.toLowerCase().contains(guest) ?? false)) {
+        return false;
+      }
       if (table.isNotEmpty) {
         final selected = _selectedTableNumber;
         if (selected != null) {
@@ -133,6 +148,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
   }
 
   void _clearFilters() {
+    _guestFilter.clear();
     _tableFilter.clear();
     _selectedTableNumber = null;
     _timeFilter.clear();
@@ -232,6 +248,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
   @override
   void dispose() {
     _tableFilter.dispose();
+    _guestFilter.dispose();
     _timeFilter.dispose();
     _amountFilter.dispose();
     super.dispose();
@@ -287,6 +304,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (_offline) const NoConnectionBanner(),
+        if (_unprinted.isNotEmpty) _UnprintedGuestBanner(orders: _unprinted),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: Row(
@@ -394,6 +412,16 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with Polling {
                       ),
                     ),
                   ),
+                  if (widget.selfOrdering)
+                    SizedBox(
+                      width: fieldWidth,
+                      child: TextField(
+                        key: const Key('history-filter-guest'),
+                        controller: _guestFilter,
+                        onChanged: _filterChanged,
+                        decoration: InputDecoration(labelText: l10n.historyGuestName, isDense: true),
+                      ),
+                    ),
                   if (_hasFilters)
                     IconButton(
                       key: const Key('history-clear-filters'),
@@ -658,8 +686,9 @@ class _OrderTile extends StatelessWidget {
     final alarming =
         order.printStatus == TicketStatus.failed ||
         order.printStatus == TicketStatus.unclear;
+    final who = order.guest ? l10n.historyGuestOrder(order.guestName ?? '') : order.waiter;
     final subtitle = [
-      '${formatTime(order.sentAt)} · ${order.waiter}${voided ? ' · ${l10n.orderVoided}' : ''}',
+      '${formatTime(order.sentAt)} · $who${voided ? ' · ${l10n.orderVoided}' : ''}',
       if ((invoices || order.invoice != null) && !voided)
         order.invoice?.label(l10n) ?? l10n.historyNotInvoiced,
       ?problem,
@@ -678,6 +707,11 @@ class _OrderTile extends StatelessWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Text(order.title(l10n)),
+          if (order.guest)
+            Tooltip(
+              message: l10n.historyGuestMark,
+              child: Icon(Icons.qr_code_2, key: Key('guest-mark-${order.id}'), size: 18),
+            ),
           ?_printIcon(l10n, order.printStatus, error),
         ],
       ),
@@ -730,4 +764,52 @@ String formatDate(DateTime d) =>
 String formatTime(DateTime t) {
   final local = t.toLocal();
   return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+}
+
+/// Paid guest orders not printed after 5 minutes: the guest paid and waits,
+/// so staff must react (spec self-ordering, "Paid but unprinted warning").
+class _UnprintedGuestBanner extends StatelessWidget {
+  const _UnprintedGuestBanner({required this.orders});
+
+  final List<UnprintedGuestOrder> orders;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
+    return Material(
+      key: const Key('history-unprinted-guest'),
+      color: colors.errorContainer,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.print_disabled, color: colors.onErrorContainer),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.historyUnprintedGuestTitle,
+                      style: TextStyle(color: colors.onErrorContainer, fontWeight: FontWeight.bold)),
+                  for (final o in orders)
+                    Text(
+                      [
+                        o.guestName ?? '-',
+                        if (o.tableLabel != null) l10n.orderTableLabel(o.tableLabel!),
+                        formatTime(o.sentAt),
+                        ...o.problems,
+                      ].join(' · '),
+                      key: Key('history-unprinted-${o.orderId}'),
+                      style: TextStyle(color: colors.onErrorContainer),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

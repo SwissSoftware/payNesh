@@ -7,7 +7,9 @@ enum Feature {
   stations('stations'),
   customers('customers'),
   invoices('invoices'),
-  salesReport('sales-report');
+  salesReport('sales-report'),
+  inventory('inventory'),
+  selfOrdering('self-ordering');
 
   const Feature(this.key);
 
@@ -20,6 +22,8 @@ enum Feature {
     Feature.customers => l10n.featureCustomers,
     Feature.invoices => l10n.featureInvoices,
     Feature.salesReport => l10n.featureSalesReport,
+    Feature.inventory => l10n.featureInventory,
+    Feature.selfOrdering => l10n.featureSelfOrdering,
   };
 
   /// The feature this one cannot work without (spec business-features,
@@ -87,6 +91,7 @@ class AppSettings {
       CurrencyOption(code: 'CHF', name: 'Swiss franc'),
     ],
     this.language,
+    this.selfOrderingAvailable = false,
   });
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
@@ -125,6 +130,7 @@ class AppSettings {
               .toList() ??
           const [CurrencyOption(code: 'CHF', name: 'Swiss franc')],
       language: AppLanguage.fromCode(json['language']),
+      selfOrderingAvailable: json['selfOrderingAvailable'] as bool? ?? false,
     );
   }
 
@@ -162,6 +168,10 @@ class AppSettings {
   /// The business language (change add-multilanguage-support); null from a
   /// backend without languages.
   final AppLanguage? language;
+
+  /// Whether self-ordering can be switched on: only on hosted installations
+  /// (spec business-features, "Self-ordering only on hosted installations").
+  final bool selfOrderingAvailable;
 
   bool has(Feature feature) => features.contains(feature);
 }
@@ -202,4 +212,28 @@ class Terms {
     'items': items,
     'send': send,
   };
+}
+
+/// GET /admin/payment-provider (change self-ordering).
+class PaymentProviderSettings {
+  const PaymentProviderSettings({
+    this.provider,
+    this.instance,
+    this.secretSaved = false,
+    this.providers = const ['payrexx'],
+  });
+
+  factory PaymentProviderSettings.fromJson(Map<String, dynamic> json) => PaymentProviderSettings(
+    provider: json['provider'] as String?,
+    instance: json['instance'] as String?,
+    secretSaved: json['secretSaved'] as bool? ?? false,
+    providers: [for (final p in json['providers'] as List? ?? const ['payrexx']) p as String],
+  );
+
+  final String? provider;
+  final String? instance;
+  final bool secretSaved;
+
+  /// The providers that can be chosen; only Payrexx so far.
+  final List<String> providers;
 }

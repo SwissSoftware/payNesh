@@ -582,4 +582,71 @@ void main() {
       });
     }
   });
+
+  // Change add-optional-inventory: spec inventory, "Sold-out items in the
+  // order screen".
+  group('sold out', () {
+    Future<(AppHarness, int, int)> startOrdering(WidgetTester tester) async {
+      final app = AppHarness(tester);
+      final b = app.backend;
+      b.addStaff('anna', 'waiter', '4711', displayName: 'Anna');
+      b.salon.useTemplate('counter');
+      b.salon.settings = {
+        ...b.salon.settings,
+        'features': {...b.salon.settings['features'] as Map, 'inventory': true},
+      };
+      final desserts = b.addCategory('Desserts');
+      final tiramisu = b.addItem(desserts, 'Tiramisu', '9.00');
+      final panna = b.addItem(desserts, 'Panna cotta', '8.00');
+      b.track(tiramisu, 0);
+      await app.start();
+      await app.login('anna', '4711');
+      return (app, tiramisu, panna);
+    }
+
+    Finder sendButton() => find.byKey(const Key('order-send'));
+    String sendLabel(WidgetTester tester) => tester
+        .widget<Text>(find.descendant(of: sendButton(), matching: find.byType(Text)).last)
+        .data!;
+
+    // Scenario "Sold-out tile".
+    testWidgets('a tracked item with stock 0 is greyed out and cannot be added', (tester) async {
+      final (_, tiramisu, panna) = await startOrdering(tester);
+
+      final tile = find.byKey(Key('menu-tile-$tiramisu'));
+      expect(find.descendant(of: tile, matching: find.text('Sold out')), findsOneWidget);
+      expect(find.byKey(Key('menu-tile-price-$tiramisu')), findsNothing);
+      expect(
+        tester.widget<Opacity>(find.ancestor(of: tile, matching: find.byType(Opacity)).first).opacity,
+        lessThan(1),
+      );
+      // Other tiles look as before and show no stock.
+      expect(find.byKey(Key('menu-tile-price-$panna')), findsOneWidget);
+      expect(find.ancestor(of: find.byKey(Key('menu-tile-$panna')), matching: find.byType(Opacity)), findsNothing);
+
+      await tester.tap(tile);
+      await tester.pump();
+      expect(sendLabel(tester), isNot(contains('(1)')));
+      await tester.tap(find.byKey(Key('menu-tile-$panna')));
+      await tester.pump();
+      expect(sendLabel(tester), contains('(1)'));
+    });
+
+    // Scenario "Back in stock".
+    testWidgets('after a goods receipt and a menu refresh the tile is normal again', (tester) async {
+      final (app, tiramisu, _) = await startOrdering(tester);
+      expect(find.text('Sold out'), findsOneWidget);
+
+      // A goods receipt of 6 on the admin's device.
+      app.backend.items.firstWhere((i) => i['id'] == tiramisu)['stock'] = 6;
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sold out'), findsNothing);
+      expect(find.byKey(Key('menu-tile-price-$tiramisu')), findsOneWidget);
+      await tester.tap(find.byKey(Key('menu-tile-$tiramisu')));
+      await tester.pump();
+      expect(sendLabel(tester), contains('(1)'));
+    });
+  });
 }

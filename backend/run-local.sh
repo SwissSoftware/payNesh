@@ -8,13 +8,13 @@
 # While the backend runs, a phone connected by USB gets "adb reverse" for the backend port, also after it is
 # unplugged and plugged in again, so the app on the phone reaches the backend as localhost.
 #
-# Settings (environment): POS_PORT (default 8081), DEBUG_PORT (default 5005), DEBUG_SUSPEND=y to wait for the
+# Settings (environment): POS_PORT (default 8083), DEBUG_PORT (default 5005), DEBUG_SUSPEND=y to wait for the
 # debugger before starting, ADB (default: adb from PATH, else ~/Library/Android/sdk/platform-tools/adb).
 set -euo pipefail
 
 cd "$(dirname "$0")"
 
-PORT="${POS_PORT:-8081}"
+PORT="${POS_PORT:-8083}"
 DEBUG_PORT="${DEBUG_PORT:-5005}"
 DEBUG_SUSPEND="${DEBUG_SUSPEND:-n}"
 

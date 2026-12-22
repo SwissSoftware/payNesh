@@ -40,10 +40,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 		this.settings = settings;
 	}
 
-	/** Resolves the detail and field errors in the business language (change add-multilanguage-support, D3). */
+	/**
+	 * Resolves the detail and field errors in the business language (change add-multilanguage-support, D3); on the
+	 * guest endpoints in the language of the guest page (change self-ordering, spec localization, "Messages to guests
+	 * in the guest's language").
+	 */
 	@ExceptionHandler(ApiException.class)
-	ResponseEntity<ProblemDetail> handleApiException(ApiException ex) {
-		Language language = settings.language();
+	ResponseEntity<ProblemDetail> handleApiException(ApiException ex, jakarta.servlet.http.HttpServletRequest request) {
+		Language language = ch.paynesh.pos.guest.GuestLanguage.of(request).orElseGet(settings::language);
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(ex.status(), texts.get(language, ex.detail()));
 		if (!ex.fieldErrors().isEmpty()) {
 			Map<String, String> errors = new LinkedHashMap<>();
