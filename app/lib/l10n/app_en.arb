@@ -2142,5 +2142,10 @@
   "floorPlanStay": "Stay",
   "floorPlanDiscardConfirm": "Discard",
   "floorPlanZoom": "Zoom",
-  "floorPlanSelectHint": "Select an item on the plan to change it."
+  "floorPlanSelectHint": "Select an item on the plan to change it.",
+  "floorPlanExport": "Export PDF",
+  "floorPlanExportTitle": "Export floor plan",
+  "floorPlanExportPaper": "Paper size",
+  "floorPlanExportConfirm": "Export",
+  "floorPlanExportSaveFirst": "Save the plan first"
 }

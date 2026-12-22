@@ -725,5 +725,10 @@
   "floorPlanStay": "Quedarse",
   "floorPlanDiscardConfirm": "Descartar",
   "floorPlanZoom": "Zoom",
-  "floorPlanSelectHint": "Seleccione un elemento del plano para cambiarlo."
+  "floorPlanSelectHint": "Seleccione un elemento del plano para cambiarlo.",
+  "floorPlanExport": "Exportar PDF",
+  "floorPlanExportTitle": "Exportar plano de mesas",
+  "floorPlanExportPaper": "Tamaño del papel",
+  "floorPlanExportConfirm": "Exportar",
+  "floorPlanExportSaveFirst": "Guarda primero el plano"
 }

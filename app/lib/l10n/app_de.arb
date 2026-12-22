@@ -725,5 +725,10 @@
   "floorPlanStay": "Bleiben",
   "floorPlanDiscardConfirm": "Verwerfen",
   "floorPlanZoom": "Zoom",
-  "floorPlanSelectHint": "Wählen Sie ein Element auf dem Plan, um es zu ändern."
+  "floorPlanSelectHint": "Wählen Sie ein Element auf dem Plan, um es zu ändern.",
+  "floorPlanExport": "PDF exportieren",
+  "floorPlanExportTitle": "Tischplan exportieren",
+  "floorPlanExportPaper": "Papierformat",
+  "floorPlanExportConfirm": "Exportieren",
+  "floorPlanExportSaveFirst": "Zuerst den Plan speichern"
 }

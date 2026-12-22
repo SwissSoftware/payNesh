@@ -27,6 +27,13 @@ class TextsTest {
 	}
 
 	@Test
+	void floorPlanPdfTexts() {
+		assertThat(texts.get(Language.DE, "floorPlan.title", "Café Nesh")).isEqualTo("Café Nesh – Tischplan");
+		assertThat(texts.get(Language.DE, "floorPlan.fileName")).isEqualTo("Tischplan.pdf");
+		assertThat(texts.get(Language.FR, "floorPlan.entrance")).isEqualTo("Entrée");
+	}
+
+	@Test
 	void missingKeyFails() {
 		assertThatThrownBy(() -> texts.get(Language.FR, "no.such.key")).isInstanceOf(NoSuchMessageException.class);
 	}

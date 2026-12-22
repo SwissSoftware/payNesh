@@ -67,6 +67,10 @@ class OpenApiTest extends IntegrationTest {
 		// Change add-floor-plan.
 		assertThat(api.getPaths()).containsKeys("/floor-plan", "/admin/floor-plan");
 		assertThat(api.getPaths().get("/admin/floor-plan").getPut()).isNotNull();
+		// Change export-floor-plan-pdf.
+		assertThat(api.getPaths().get("/floor-plan.pdf").getGet().getParameters())
+			.anySatisfy(p -> assertThat(p.getName()).isEqualTo("paper"))
+			.anySatisfy(p -> assertThat(String.valueOf(p.getSchema().getEnum())).isEqualTo("[A4, A3, A2]"));
 		assertThat(api.getComponents().getSecuritySchemes()).containsKey("bearer");
 		assertThat(api.getPaths().get("/auth/login").getPost().getSecurity()).isEmpty();
 

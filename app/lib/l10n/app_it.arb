@@ -725,5 +725,10 @@
   "floorPlanStay": "Resta",
   "floorPlanDiscardConfirm": "Annulla le modifiche",
   "floorPlanZoom": "Zoom",
-  "floorPlanSelectHint": "Seleziona un elemento della pianta per modificarlo."
+  "floorPlanSelectHint": "Seleziona un elemento della pianta per modificarlo.",
+  "floorPlanExport": "Esporta PDF",
+  "floorPlanExportTitle": "Esporta pianta dei tavoli",
+  "floorPlanExportPaper": "Formato carta",
+  "floorPlanExportConfirm": "Esporta",
+  "floorPlanExportSaveFirst": "Salva prima la pianta"
 }

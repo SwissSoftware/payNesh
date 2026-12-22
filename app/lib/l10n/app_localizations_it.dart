@@ -2757,4 +2757,19 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get floorPlanSelectHint =>
       'Seleziona un elemento della pianta per modificarlo.';
+
+  @override
+  String get floorPlanExport => 'Esporta PDF';
+
+  @override
+  String get floorPlanExportTitle => 'Esporta pianta dei tavoli';
+
+  @override
+  String get floorPlanExportPaper => 'Formato carta';
+
+  @override
+  String get floorPlanExportConfirm => 'Esporta';
+
+  @override
+  String get floorPlanExportSaveFirst => 'Salva prima la pianta';
 }

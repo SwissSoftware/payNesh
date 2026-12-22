@@ -2750,4 +2750,19 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get floorPlanSelectHint =>
       'Wählen Sie ein Element auf dem Plan, um es zu ändern.';
+
+  @override
+  String get floorPlanExport => 'PDF exportieren';
+
+  @override
+  String get floorPlanExportTitle => 'Tischplan exportieren';
+
+  @override
+  String get floorPlanExportPaper => 'Papierformat';
+
+  @override
+  String get floorPlanExportConfirm => 'Exportieren';
+
+  @override
+  String get floorPlanExportSaveFirst => 'Zuerst den Plan speichern';
 }

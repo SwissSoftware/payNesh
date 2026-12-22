@@ -2727,4 +2727,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get floorPlanSelectHint => 'Select an item on the plan to change it.';
+
+  @override
+  String get floorPlanExport => 'Export PDF';
+
+  @override
+  String get floorPlanExportTitle => 'Export floor plan';
+
+  @override
+  String get floorPlanExportPaper => 'Paper size';
+
+  @override
+  String get floorPlanExportConfirm => 'Export';
+
+  @override
+  String get floorPlanExportSaveFirst => 'Save the plan first';
 }

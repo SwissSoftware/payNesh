@@ -2756,4 +2756,19 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get floorPlanSelectHint =>
       'Seleccione un elemento del plano para cambiarlo.';
+
+  @override
+  String get floorPlanExport => 'Exportar PDF';
+
+  @override
+  String get floorPlanExportTitle => 'Exportar plano de mesas';
+
+  @override
+  String get floorPlanExportPaper => 'Tamaño del papel';
+
+  @override
+  String get floorPlanExportConfirm => 'Exportar';
+
+  @override
+  String get floorPlanExportSaveFirst => 'Guarda primero el plano';
 }

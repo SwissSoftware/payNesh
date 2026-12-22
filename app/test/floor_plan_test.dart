@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:paynesh_pos/floorplan/floor_plan_view.dart';
 
 import 'support/app_harness.dart';
+import 'support/recording_file_saver.dart';
 import 'support/phone.dart';
 
 /// Spec floor-plan in the app (change add-floor-plan, groups 4 and 5).
@@ -79,6 +80,32 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('plan-table-T1')), findsOneWidget);
+    });
+
+    testWidgets('waiter exports on A4 (change export-floor-plan-pdf, task 4.1)', (tester) async {
+      await start(tester);
+      final saver = RecordingFileSaver.install();
+      app.backend.placeTable(t12, 4, 2);
+      await openSection(tester, Icons.map_outlined);
+
+      await tester.tap(find.byKey(const Key('plan-export')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('plan-export-confirm')));
+      await tester.pumpAndSettle();
+
+      expect(app.backend.floorPlanPdfPapers, ['A4']);
+      expect(saver.saved.single.name, 'Floor-plan.pdf');
+      expect(find.text('Saved Floor-plan.pdf'), findsOneWidget);
+    });
+
+    testWidgets('nothing placed yet: no export (task 4.1)', (tester) async {
+      await start(tester);
+
+      await openSection(tester, Icons.map_outlined);
+
+      expect(find.byKey(const Key('plan-empty')), findsOneWidget);
+      expect(find.byKey(const Key('plan-export')), findsNothing);
+      expect(find.byKey(const Key('plan-refresh')), findsOneWidget);
     });
 
     testWidgets('section hidden while tables are off', (tester) async {
@@ -237,6 +264,62 @@ void main() {
       expect(tester.widget<Text>(find.byKey(const Key('plan-w-value'))).data, '6');
       expect(tester.widget<Text>(find.byKey(const Key('plan-h-value'))).data, '5');
       expect(tester.widget<Text>(find.byKey(const Key('plan-x-value'))).data, '10');
+    });
+
+    // --- change export-floor-plan-pdf, task 4.2
+
+    IconButton exportButton(WidgetTester tester) => tester.widget<IconButton>(
+        find.descendant(of: find.byKey(const Key('plan-export')), matching: find.byType(IconButton)));
+
+    testWidgets('admin exports on A2', (tester) async {
+      await start(tester);
+      final saver = RecordingFileSaver.install();
+      app.backend.placeTable(t12, 4, 2);
+      await openPlan(tester);
+
+      await tester.tap(find.byKey(const Key('plan-export')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('plan-export-a2')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('plan-export-confirm')));
+      await tester.pumpAndSettle();
+
+      expect(app.backend.floorPlanPdfPapers, ['A2']);
+      expect(saver.saved.single.name, 'Floor-plan.pdf');
+    });
+
+    testWidgets('admin on a phone can export the read-only plan', (tester) async {
+      await start(tester, width: 400);
+      app.backend.placeTable(t12, 4, 2);
+      await openPlan(tester);
+
+      expect(find.byKey(const Key('plan-phone-hint')), findsOneWidget);
+      expect(exportButton(tester).onPressed, isNotNull);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('no export while nothing is placed', (tester) async {
+      await start(tester);
+      await openPlan(tester);
+
+      expect(find.byKey(const Key('plan-export')), findsNothing);
+    });
+
+    testWidgets('unsaved changes disable the export until saved', (tester) async {
+      await start(tester);
+      app.backend.placeTable(t12, 4, 2);
+      await openPlan(tester);
+      expect(exportButton(tester).onPressed, isNotNull);
+
+      await tester.tap(find.byKey(const Key('plan-table-12')));
+      await tester.pumpAndSettle();
+      await tap(tester, 'plan-x-inc');
+      expect(exportButton(tester).onPressed, isNull);
+      expect(exportButton(tester).tooltip, 'Save the plan first');
+
+      await tap(tester, 'plan-save');
+      expect(exportButton(tester).onPressed, isNotNull);
+      expect(exportButton(tester).tooltip, 'Export PDF');
     });
 
     testWidgets('inactive placed tables are shown faded in the editor', (tester) async {

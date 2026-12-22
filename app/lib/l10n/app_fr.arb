@@ -725,5 +725,10 @@
   "floorPlanStay": "Rester",
   "floorPlanDiscardConfirm": "Annuler les modifications",
   "floorPlanZoom": "Zoom",
-  "floorPlanSelectHint": "Sélectionnez un élément du plan pour le modifier."
+  "floorPlanSelectHint": "Sélectionnez un élément du plan pour le modifier.",
+  "floorPlanExport": "Exporter en PDF",
+  "floorPlanExportTitle": "Exporter le plan de salle",
+  "floorPlanExportPaper": "Format du papier",
+  "floorPlanExportConfirm": "Exporter",
+  "floorPlanExportSaveFirst": "Enregistrez d'abord le plan"
 }
