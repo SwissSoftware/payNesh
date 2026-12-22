@@ -29,7 +29,9 @@ const categoryColors = [
 ///
 /// Admins store an index into this list as an item's `fillColor`, so it is
 /// append only: never reorder or remove entries (the backend's
-/// `MenuAdminService.FILL_COLOR_COUNT` matches its length).
+/// `MenuAdminService.FILL_COLOR_COUNT` matches its length). The floor plan
+/// PDF copies these colors in the backend's `FloorPlanColors.GROUPS`: keep
+/// both lists in sync.
 const itemFillColors = [
   Color(0xFFFFE0B2),
   Color(0xFFBBDEFB),

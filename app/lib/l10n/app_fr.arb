@@ -516,6 +516,7 @@
   "languageTitle": "Langue",
   "languageHelp": "La langue des applications, tickets et factures de cet établissement. S'applique après l'enregistrement.",
   "languageReadOnlyHelp": "Seul un administrateur peut changer la langue.",
+  "settingsLoggedInAs": "Connecté en tant que {name}",
   "settingsFieldBusinessName": "Nom de l'établissement",
   "settingsFieldStreet": "Rue",
   "settingsFieldPostalCode": "NPA",
@@ -724,5 +725,10 @@
   "floorPlanStay": "Rester",
   "floorPlanDiscardConfirm": "Annuler les modifications",
   "floorPlanZoom": "Zoom",
-  "floorPlanSelectHint": "Sélectionnez un élément du plan pour le modifier."
+  "floorPlanSelectHint": "Sélectionnez un élément du plan pour le modifier.",
+  "floorPlanExport": "Exporter en PDF",
+  "floorPlanExportTitle": "Exporter le plan de salle",
+  "floorPlanExportPaper": "Format du papier",
+  "floorPlanExportConfirm": "Exporter",
+  "floorPlanExportSaveFirst": "Enregistrez d'abord le plan"
 }

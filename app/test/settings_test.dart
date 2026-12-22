@@ -61,6 +61,7 @@ Future<FakeBackend> pumpLogoSettings(
         body: SettingsScreen(
           api: api,
           controller: controller,
+          currentUserName: 'Boss',
           pickImage: picker ?? () async => null,
           isAdmin: isAdmin,
         ),

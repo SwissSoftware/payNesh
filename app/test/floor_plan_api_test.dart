@@ -8,7 +8,9 @@ import 'package:paynesh_pos/auth/token_store.dart';
 import 'package:paynesh_pos/floorplan/floor_plan_api.dart';
 import 'package:paynesh_pos/floorplan/floor_plan_models.dart';
 
-/// Change add-floor-plan, task 3.1.
+import 'support/recording_file_saver.dart';
+
+/// Change add-floor-plan, task 3.1; change export-floor-plan-pdf, task 3.2.
 void main() {
   final planJson = {
     'width': 40,
@@ -107,5 +109,39 @@ void main() {
     await api.adminPlan();
 
     expect(paths, ['/floor-plan', '/admin/floor-plan']);
+  });
+
+  group('downloadPdf', () {
+    FloorPlanApi api(List<Uri> urls, Map<String, String> headers) => FloorPlanApi(ApiClient(
+          baseUrl: 'http://backend',
+          tokenStore: InMemoryTokenStore()..token = 't',
+          httpClient: MockClient((r) async {
+            urls.add(r.url);
+            return http.Response.bytes([37, 80, 68, 70], 200, headers: headers);
+          }),
+        ));
+
+    test('sends the paper and saves under the server\'s file name', () async {
+      final saver = RecordingFileSaver.install();
+      final urls = <Uri>[];
+
+      final name = await api(urls, {'content-disposition': 'attachment; filename="Tischplan.pdf"'}).downloadPdf('A3');
+
+      expect(urls.single.path, '/floor-plan.pdf');
+      expect(urls.single.queryParameters, {'paper': 'A3'});
+      expect(name, 'Tischplan.pdf');
+      expect(saver.saved.single.name, 'Tischplan.pdf');
+      expect(saver.saved.single.mimeType, 'application/pdf');
+      expect(saver.saved.single.bytes, [37, 80, 68, 70]);
+    });
+
+    test('falls back to Floor-plan.pdf without a file name', () async {
+      final saver = RecordingFileSaver.install();
+
+      final name = await api([], {}).downloadPdf('A4');
+
+      expect(name, 'Floor-plan.pdf');
+      expect(saver.saved.single.name, 'Floor-plan.pdf');
+    });
   });
 }

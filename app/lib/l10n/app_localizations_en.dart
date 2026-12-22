@@ -1981,6 +1981,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageReadOnlyHelp => 'Only an admin can change the language.';
 
   @override
+  String settingsLoggedInAs(String name) {
+    return 'Logged in as $name';
+  }
+
+  @override
   String get settingsFieldBusinessName => 'Business name';
 
   @override
@@ -2722,4 +2727,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get floorPlanSelectHint => 'Select an item on the plan to change it.';
+
+  @override
+  String get floorPlanExport => 'Export PDF';
+
+  @override
+  String get floorPlanExportTitle => 'Export floor plan';
+
+  @override
+  String get floorPlanExportPaper => 'Paper size';
+
+  @override
+  String get floorPlanExportConfirm => 'Export';
+
+  @override
+  String get floorPlanExportSaveFirst => 'Save the plan first';
 }

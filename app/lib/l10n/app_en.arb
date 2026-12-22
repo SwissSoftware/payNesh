@@ -1670,6 +1670,14 @@
   "languageTitle": "Language",
   "languageHelp": "The language of the apps, receipts, and invoices of this business. Applies after saving.",
   "languageReadOnlyHelp": "Only an admin can change the language.",
+  "settingsLoggedInAs": "Logged in as {name}",
+  "@settingsLoggedInAs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "settingsFieldBusinessName": "Business name",
   "settingsFieldStreet": "Street",
   "settingsFieldPostalCode": "Postal code",
@@ -2134,5 +2142,10 @@
   "floorPlanStay": "Stay",
   "floorPlanDiscardConfirm": "Discard",
   "floorPlanZoom": "Zoom",
-  "floorPlanSelectHint": "Select an item on the plan to change it."
+  "floorPlanSelectHint": "Select an item on the plan to change it.",
+  "floorPlanExport": "Export PDF",
+  "floorPlanExportTitle": "Export floor plan",
+  "floorPlanExportPaper": "Paper size",
+  "floorPlanExportConfirm": "Export",
+  "floorPlanExportSaveFirst": "Save the plan first"
 }

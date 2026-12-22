@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import '../l10n/language.dart';
 import 'paynesh_logo.dart';
 
-/// The logo the business uploaded, shown in the home top bar after the
-/// PayNesh POS logo (change show-business-logo-in-app-bar, design D1–D3, D5).
+/// The logo the business uploaded, shown on the right of the home top bar,
+/// before the user name and the logout button (change
+/// show-business-logo-in-app-bar, design D1–D5).
 ///
 /// It keeps its aspect ratio inside [height] × a width cap that depends on the
 /// screen width. While it loads, or when it cannot be loaded, it takes no space
@@ -24,7 +25,7 @@ class BusinessLogo extends StatelessWidget {
   /// Maximum height; the same as the compact PayNesh mark.
   final double height;
 
-  /// Gap to the PayNesh logo before it.
+  /// Gap to the title or action before it.
   static const gap = 12.0;
 
   /// Width cap from [PayneshLogo.compactBreakpoint] up, and below it.

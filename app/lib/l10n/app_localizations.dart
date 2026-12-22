@@ -3205,6 +3205,12 @@ abstract class AppLocalizations {
   /// **'Only an admin can change the language.'**
   String get languageReadOnlyHelp;
 
+  /// No description provided for @settingsLoggedInAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged in as {name}'**
+  String settingsLoggedInAs(String name);
+
   /// No description provided for @settingsFieldBusinessName.
   ///
   /// In en, this message translates to:
@@ -4464,6 +4470,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select an item on the plan to change it.'**
   String get floorPlanSelectHint;
+
+  /// No description provided for @floorPlanExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export PDF'**
+  String get floorPlanExport;
+
+  /// No description provided for @floorPlanExportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export floor plan'**
+  String get floorPlanExportTitle;
+
+  /// No description provided for @floorPlanExportPaper.
+  ///
+  /// In en, this message translates to:
+  /// **'Paper size'**
+  String get floorPlanExportPaper;
+
+  /// No description provided for @floorPlanExportConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get floorPlanExportConfirm;
+
+  /// No description provided for @floorPlanExportSaveFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the plan first'**
+  String get floorPlanExportSaveFirst;
 }
 
 class _AppLocalizationsDelegate

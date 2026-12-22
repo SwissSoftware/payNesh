@@ -66,6 +66,14 @@ Future<void> _login(AppHarness app, String user, String pin) async {
 Finder _inAppBar(Finder f) =>
     find.descendant(of: find.byType(AppBar), matching: f);
 
+Finder get _appLogo => _inAppBar(find.byKey(const Key('app-logo')));
+
+Finder get _logout => _inAppBar(find.byKey(const Key('logout')));
+
+/// Resizes the test view to [width] × 900 logical pixels.
+Future<void> _pumpWidth(WidgetTester tester, double width) =>
+    pumpPhone(tester, width, height: 900);
+
 Finder get _businessLogo => _inAppBar(find.byKey(const Key('business-logo')));
 
 /// The rendered business logo; absent while loading or after a failed load.
@@ -86,50 +94,67 @@ String _logoUrl(WidgetTester tester) =>
         .url;
 
 void main() {
-  // Task 3.1.
+  // Tasks 3.1 and 5.2.
   group('top bar', () {
     _logoTest(
-      'waiter on Orders: PayNesh logo, then business logo, then title',
+      'waiter on Orders at 1024 px: PayNesh logo and title on the left, '
+      'business logo, name and logout on the right',
       (tester, server) async {
         final app = _app(tester, logoUrl: _logo1);
         await _login(app, 'anna', '4711');
+        await _pumpWidth(tester, 1024);
 
         expect(_logoUrl(tester), 'http://backend$_logo1');
-        final payNesh = tester.getRect(
-          _inAppBar(find.byKey(const Key('app-logo'))),
-        );
-        final business = tester.getRect(_logoImage);
+        final payNesh = tester.getRect(_appLogo);
         final title = tester.getRect(_inAppBar(find.text('Order')));
-        _expectGap(payNesh, business);
-        _expectGap(business, title);
+        _expectGap(payNesh, title);
+        final business = tester.getRect(_logoImage);
+        final name = tester.getRect(app.currentUser('Anna'));
+        final logout = tester.getRect(_logout);
+        expect(title.right, lessThanOrEqualTo(business.left));
+        expect(business.right, lessThanOrEqualTo(name.left));
+        expect(name.right, lessThanOrEqualTo(logout.left));
         // Not taller than the PayNesh mark, aspect ratio kept (1200 × 200).
         _expectSize(business.size, 120, 20);
       },
     );
 
-    _logoTest('a station sees the business logo next to the PayNesh logo', (
+    _logoTest('a station sees the business logo before the logout button', (
       tester,
       server,
     ) async {
       final app = _app(tester, logoUrl: _logo1);
       await _login(app, 'kitchen', '5555');
 
-      expect(_inAppBar(find.text('Station')), findsOneWidget);
-      expect(_inAppBar(find.byKey(const Key('app-logo'))), findsOneWidget);
-      expect(_logoImage, findsOneWidget);
+      final title = tester.getRect(_inAppBar(find.text('Station')));
+      _expectGap(tester.getRect(_appLogo), title);
+      final business = tester.getRect(_logoImage);
+      expect(title.right, lessThanOrEqualTo(business.left));
+      expect(business.right, lessThanOrEqualTo(tester.getRect(_logout).left));
     });
 
-    testWidgets('without a logo the top bar is as before', (tester) async {
-      final app = _app(tester);
-      await _login(app, 'anna', '4711');
+    for (final width in const [1024.0, 360.0]) {
+      final wide = width >= 720;
+      testWidgets('without a logo at $width px the actions are '
+          '${wide ? 'name and ' : ''}logout', (tester) async {
+        final app = _app(tester);
+        await _login(app, 'anna', '4711');
+        await _pumpWidth(tester, width);
 
-      expect(find.byKey(const Key('business-logo')), findsNothing);
-      final payNesh = tester.getRect(
-        _inAppBar(find.byKey(const Key('app-logo'))),
-      );
-      final title = tester.getRect(_inAppBar(find.text('Order')));
-      _expectGap(payNesh, title);
-    });
+        expect(find.byKey(const Key('business-logo')), findsNothing);
+        final title = tester.getRect(_inAppBar(find.text('Order')));
+        _expectGap(tester.getRect(_appLogo), title);
+        expect(_logout, findsOneWidget);
+        if (wide) {
+          expect(
+            tester.getRect(app.currentUser('Anna')).right,
+            lessThanOrEqualTo(tester.getRect(_logout).left),
+          );
+        } else {
+          expect(find.byKey(const Key('current-user')), findsNothing);
+        }
+      });
+    }
 
     _logoTest('a wide logo on a 360 px phone leaves the controls visible', (
       tester,
@@ -140,19 +165,19 @@ void main() {
       await pumpPhone(tester, 360);
 
       expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('current-user')), findsNothing);
       _expectSize(tester.getSize(_logoImage), 64, 64 / 6);
-      for (final key in ['app-logo', 'current-user', 'logout']) {
-        expect(
-          _inAppBar(find.byKey(Key(key))).hitTestable(),
-          findsOneWidget,
-          reason: key,
-        );
-        final rect = tester.getRect(_inAppBar(find.byKey(Key(key))));
-        expect(
-          rect.left >= 0 && rect.right <= 360,
-          isTrue,
-          reason: '$key at $rect',
-        );
+      final rects = [
+        for (final f in [_appLogo, _logoImage, _logout]) tester.getRect(f),
+      ];
+      for (final f in [_appLogo, _logoImage, _logout]) {
+        expect(f.hitTestable(), findsOneWidget, reason: '$f');
+      }
+      for (final rect in rects) {
+        expect(rect.left >= 0 && rect.right <= 360, isTrue, reason: '$rect');
+      }
+      for (var i = 1; i < rects.length; i++) {
+        expect(rects[i - 1].right, lessThanOrEqualTo(rects[i].left));
       }
     });
 
@@ -264,6 +289,36 @@ void main() {
       expect(find.bySemanticsLabel('PayNesh POS'), findsOneWidget);
       expect(find.bySemanticsLabel('Logo Restaurant Bären'), findsOneWidget);
       semantics.dispose();
+    },
+  );
+
+  // Task 5.3.
+  testWidgets(
+    'admin "Marco" sees "Angemeldet als Marco" first in Einstellungen '
+    'on a 360 px phone',
+    (tester) async {
+      final app = _app(tester, language: 'de');
+      app.backend.addStaff('marco', 'admin', '2222', displayName: 'Marco');
+      await _login(app, 'marco', '2222');
+      await pumpPhone(tester, 360);
+
+      await tester.tap(find.byKey(const Key('nav-more')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Einstellungen'));
+      await tester.pumpAndSettle();
+
+      final row = find.byKey(const Key('settings-current-user'));
+      expect(
+        find.descendant(of: row, matching: find.text('Angemeldet als Marco')),
+        findsOneWidget,
+      );
+      final list = tester.widget<ListView>(
+        find.ancestor(of: row, matching: find.byType(ListView)).first,
+      );
+      final children =
+          (list.childrenDelegate as SliverChildListDelegate).children;
+      expect(children.first.key, const Key('settings-current-user'));
+      expect(tester.getRect(row).top, lessThan(200));
     },
   );
 }

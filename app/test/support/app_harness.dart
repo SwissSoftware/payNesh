@@ -88,6 +88,8 @@ class AppHarness {
 
   Finder get loginScreen => find.byKey(const Key('login-submit'));
 
+  /// The user name in the top bar. It is only shown in the wide layout
+  /// (720 px and up); phones hide it (change show-business-logo-in-app-bar).
   Finder currentUser(String name) => find.byWidgetPredicate((w) =>
       w is Text && w.key == const Key('current-user') && w.data == name);
 }

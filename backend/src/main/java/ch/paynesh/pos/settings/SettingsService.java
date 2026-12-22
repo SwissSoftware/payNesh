@@ -35,14 +35,17 @@ public class SettingsService {
 
 	private final boolean hosted;
 
+	private final String businessCode;
+
 	private volatile Set<Feature> cachedFeatures;
 
 	public SettingsService(SettingsRepository repository, Clock clock, LogoStore logos,
-			@Value("${pos.hosted:false}") boolean hosted) {
+			@Value("${pos.hosted:false}") boolean hosted, @Value("${pos.business-code:}") String businessCode) {
 		this.repository = repository;
 		this.clock = clock;
 		this.logos = logos;
 		this.hosted = hosted;
+		this.businessCode = businessCode;
 	}
 
 	/**
@@ -56,6 +59,17 @@ public class SettingsService {
 
 	public Settings get() {
 		return repository.get();
+	}
+
+	/** The business name for printed documents, or the business code while no name is set. */
+	public String businessName() {
+		return businessName(get());
+	}
+
+	/** {@link #businessName()} from already read {@code settings}. */
+	public String businessName(Settings settings) {
+		String name = settings.businessName();
+		return name != null && !name.isBlank() ? name : businessCode;
 	}
 
 	/** The business language (change add-multilanguage-support, design D1). */

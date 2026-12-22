@@ -2005,6 +2005,11 @@ class AppLocalizationsIt extends AppLocalizations {
   String get languageReadOnlyHelp => 'Solo un admin può cambiare la lingua.';
 
   @override
+  String settingsLoggedInAs(String name) {
+    return 'Accesso come $name';
+  }
+
+  @override
   String get settingsFieldBusinessName => 'Nome dell\'attività';
 
   @override
@@ -2752,4 +2757,19 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get floorPlanSelectHint =>
       'Seleziona un elemento della pianta per modificarlo.';
+
+  @override
+  String get floorPlanExport => 'Esporta PDF';
+
+  @override
+  String get floorPlanExportTitle => 'Esporta pianta dei tavoli';
+
+  @override
+  String get floorPlanExportPaper => 'Formato carta';
+
+  @override
+  String get floorPlanExportConfirm => 'Esporta';
+
+  @override
+  String get floorPlanExportSaveFirst => 'Salva prima la pianta';
 }

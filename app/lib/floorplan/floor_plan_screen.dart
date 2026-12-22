@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/api_client.dart';
 import '../l10n/language.dart';
 import 'floor_plan_api.dart';
+import 'floor_plan_export.dart';
 import 'floor_plan_models.dart';
 import 'floor_plan_view.dart';
 
@@ -55,11 +56,19 @@ class _FloorPlanScreenState extends State<FloorPlanScreen> {
           alignment: Alignment.centerRight,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-            child: IconButton(
-              key: const Key('plan-refresh'),
-              tooltip: l10n.floorPlanRefresh,
-              onPressed: _loading ? null : _load,
-              icon: const Icon(Icons.refresh),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Only when there is something to print (change
+                // export-floor-plan-pdf).
+                if (plan != null && !plan.isEmpty) FloorPlanExportButton(api: widget.api),
+                IconButton(
+                  key: const Key('plan-refresh'),
+                  tooltip: l10n.floorPlanRefresh,
+                  onPressed: _loading ? null : _load,
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
             ),
           ),
         ),

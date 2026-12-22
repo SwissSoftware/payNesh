@@ -274,7 +274,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           'settings',
           l10n.homeSectionSettings,
           Icons.settings,
-          () => SettingsScreen(api: _settings.api, controller: _settings),
+          () => SettingsScreen(
+            api: _settings.api,
+            controller: _settings,
+            currentUserName: me.displayName,
+          ),
         ),
     ];
   }
@@ -315,9 +319,24 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       controller: _settings,
       child: Scaffold(
         appBar: AppBar(
-          title: _title(sections[index].label, settings),
+          title: _title(sections[index].label),
+          // Business logo, then the user name on wide screens only, then
+          // logout (change show-business-logo-in-app-bar, design D4).
           actions: [
-            Center(child: Text(me.displayName, key: const Key('current-user'))),
+            if (settings.logoUrl case final logoUrl?)
+              Center(
+                child: BusinessLogo(
+                  url: _settings.api.resolve(logoUrl),
+                  businessName: settings.businessName,
+                ),
+              ),
+            if (wide) ...[
+              const SizedBox(width: 12),
+              Center(
+                child: Text(me.displayName, key: const Key('current-user')),
+              ),
+              const SizedBox(width: 8),
+            ],
             IconButton(
               key: const Key('logout'),
               tooltip: context.l10n.homeLogOut,
@@ -341,39 +360,32 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   }
 
   Widget _sectionArea(List<_Section> sections, int index, bool wide) => Row(
-          children: [
-            if (wide && sections.length > 1)
-              NavigationRail(
-                selectedIndex: index,
-                labelType: NavigationRailLabelType.all,
-                onDestinationSelected: _select,
-                destinations: [
-                  for (final s in sections)
-                    NavigationRailDestination(
-                      icon: Icon(s.icon),
-                      label: Text(s.label),
-                    ),
-                ],
+    children: [
+      if (wide && sections.length > 1)
+        NavigationRail(
+          selectedIndex: index,
+          labelType: NavigationRailLabelType.all,
+          onDestinationSelected: _select,
+          destinations: [
+            for (final s in sections)
+              NavigationRailDestination(
+                icon: Icon(s.icon),
+                label: Text(s.label),
               ),
-            Expanded(
-              child: SectionGuardScope(guard: _guard, child: sections[index].build()),
-            ),
           ],
-        );
+        ),
+      Expanded(
+        child: SectionGuardScope(guard: _guard, child: sections[index].build()),
+      ),
+    ],
+  );
 
   /// The compact logo before the section title (change add-app-logo, design
-  /// D4); below 400 px the logo shrinks to the mark. An uploaded business
-  /// logo follows the PayNesh logo and brings its own gap (change
-  /// show-business-logo-in-app-bar, design D4).
-  Widget _title(String label, AppSettings settings) => Row(
+  /// D4); below 400 px the logo shrinks to the mark.
+  Widget _title(String label) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
       const PayneshLogo.compact(),
-      if (settings.logoUrl case final logoUrl?)
-        BusinessLogo(
-          url: _settings.api.resolve(logoUrl),
-          businessName: settings.businessName,
-        ),
       const SizedBox(width: 12),
       Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
     ],

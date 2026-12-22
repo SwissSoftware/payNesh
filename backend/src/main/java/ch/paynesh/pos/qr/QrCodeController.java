@@ -2,11 +2,6 @@ package ch.paynesh.pos.qr;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.CacheControl;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -15,6 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import ch.paynesh.pos.common.ApiException;
+import ch.paynesh.pos.common.PdfDownloads;
 import ch.paynesh.pos.common.Texts;
 import ch.paynesh.pos.guest.GuestRepository;
 import ch.paynesh.pos.settings.Feature;
@@ -45,16 +41,13 @@ public class QrCodeController {
 
 	private final Texts texts;
 
-	private final String businessCode;
-
 	public QrCodeController(SettingsService settings, TableService tableService, TableRepository tables,
-			GuestRepository guests, Texts texts, @Value("${pos.business-code:}") String businessCode) {
+			GuestRepository guests, Texts texts) {
 		this.settings = settings;
 		this.tableService = tableService;
 		this.tables = tables;
 		this.guests = guests;
 		this.texts = texts;
-		this.businessCode = businessCode;
 	}
 
 	@GetMapping("/admin/tables/qr-codes.pdf")
@@ -69,9 +62,9 @@ public class QrCodeController {
 		List<QrCardPdf.Card> cards = tableService.active()
 			.stream()
 			.map(t -> new QrCardPdf.Card(orderUrl(tokens.get(t.id())), texts.get(language, "qr.table", t.number()),
-					t.name(), businessName(s), texts.get(language, "qr.tableInstruction")))
+					t.name(), settings.businessName(s), texts.get(language, "qr.tableInstruction")))
 			.toList();
-		return pdf(QrCardPdf.render(cards), texts.get(language, "qr.tablesFileName"));
+		return PdfDownloads.of(QrCardPdf.render(cards), texts.get(language, "qr.tablesFileName"));
 	}
 
 	@PostMapping("/admin/tables/{id}/qr-token")
@@ -97,9 +90,10 @@ public class QrCodeController {
 		}
 		Settings s = settings.get();
 		Language language = s.language();
-		var card = new QrCardPdf.Card(orderUrl(guests.businessToken()), businessName(s), null, businessName(s),
+		String name = settings.businessName(s);
+		var card = new QrCardPdf.Card(orderUrl(guests.businessToken()), name, null, name,
 				texts.get(language, "qr.counterInstruction"));
-		return pdf(QrCardPdf.render(List.of(card)), texts.get(language, "qr.counterFileName"));
+		return PdfDownloads.of(QrCardPdf.render(List.of(card)), texts.get(language, "qr.counterFileName"));
 	}
 
 	public record MonitorView(String url) {
@@ -128,21 +122,6 @@ public class QrCodeController {
 			.queryParam("t", token)
 			.build()
 			.toUriString();
-	}
-
-	private String businessName(Settings s) {
-		return s.businessName() != null && !s.businessName().isBlank() ? s.businessName() : businessCode;
-	}
-
-	private static ResponseEntity<byte[]> pdf(byte[] content, String fileName) {
-		return ResponseEntity.ok()
-			.contentType(MediaType.APPLICATION_PDF)
-			.cacheControl(CacheControl.noStore())
-			.header(HttpHeaders.CONTENT_DISPOSITION,
-					ContentDisposition.attachment().filename(fileName, java.nio.charset.StandardCharsets.UTF_8)
-						.build()
-						.toString())
-			.body(content);
 	}
 
 }
