@@ -2003,6 +2003,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'Solo un administrador puede cambiar el idioma.';
 
   @override
+  String settingsLoggedInAs(String name) {
+    return 'Sesión iniciada como $name';
+  }
+
+  @override
   String get settingsFieldBusinessName => 'Nombre del negocio';
 
   @override

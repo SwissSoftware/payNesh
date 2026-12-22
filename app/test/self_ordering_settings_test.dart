@@ -38,7 +38,7 @@ Future<FakeBackend> pumpSettings(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
-        body: SettingsScreen(api: api, controller: controller, pickImage: () async => null, openUrl: openUrl),
+        body: SettingsScreen(api: api, controller: controller, currentUserName: 'Boss', pickImage: () async => null, openUrl: openUrl),
       ),
     ),
   );

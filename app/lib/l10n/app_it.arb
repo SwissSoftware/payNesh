@@ -516,6 +516,7 @@
   "languageTitle": "Lingua",
   "languageHelp": "La lingua delle app, delle comande e delle fatture di questa attività. Vale dopo il salvataggio.",
   "languageReadOnlyHelp": "Solo un admin può cambiare la lingua.",
+  "settingsLoggedInAs": "Accesso come {name}",
   "settingsFieldBusinessName": "Nome dell'attività",
   "settingsFieldStreet": "Via",
   "settingsFieldPostalCode": "NAP",

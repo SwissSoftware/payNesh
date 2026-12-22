@@ -2022,7 +2022,10 @@ void main() {
         ('anna', '4711', 'Anna', 'Order'),
         ('station-bar', '5555', 'Station Bar', 'Station'),
       ]) {
-        testWidgets('$user at $width px sees logo, title, name and logout', (tester) async {
+        // The name only in the wide layout (change
+        // show-business-logo-in-app-bar, design D4).
+        final wide = width >= 720;
+        testWidgets('$user at $width px sees logo, title, ${wide ? 'name and ' : ''}logout', (tester) async {
           final app = AppHarness(tester);
           app.backend
             ..addStaff('anna', 'waiter', '4711', displayName: 'Anna')
@@ -2036,13 +2039,13 @@ void main() {
           final heading = find.descendant(of: bar, matching: find.text(title));
           final current = app.currentUser(name);
           final logout = find.byKey(const Key('logout'));
-          for (final f in [logo, heading, current, logout]) {
+          final shown = [logo, heading, if (wide) current, logout];
+          for (final f in shown) {
             expect(f, findsOneWidget);
           }
+          if (!wide) expect(find.byKey(const Key('current-user')), findsNothing);
           expect(tester.takeException(), isNull);
-          final rects = [
-            for (final f in [logo, heading, current, logout]) tester.getRect(f),
-          ];
+          final rects = [for (final f in shown) tester.getRect(f)];
           for (final r in rects) {
             expect(r.left, greaterThanOrEqualTo(0));
             expect(r.right, lessThanOrEqualTo(width));

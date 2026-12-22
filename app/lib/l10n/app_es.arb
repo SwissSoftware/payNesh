@@ -516,6 +516,7 @@
   "languageTitle": "Idioma",
   "languageHelp": "El idioma de las aplicaciones, tickets y facturas de este negocio. Se aplica al guardar.",
   "languageReadOnlyHelp": "Solo un administrador puede cambiar el idioma.",
+  "settingsLoggedInAs": "Sesión iniciada como {name}",
   "settingsFieldBusinessName": "Nombre del negocio",
   "settingsFieldStreet": "Calle",
   "settingsFieldPostalCode": "Código postal",

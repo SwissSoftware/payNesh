@@ -516,6 +516,7 @@
   "languageTitle": "Langue",
   "languageHelp": "La langue des applications, tickets et factures de cet établissement. S'applique après l'enregistrement.",
   "languageReadOnlyHelp": "Seul un administrateur peut changer la langue.",
+  "settingsLoggedInAs": "Connecté en tant que {name}",
   "settingsFieldBusinessName": "Nom de l'établissement",
   "settingsFieldStreet": "Rue",
   "settingsFieldPostalCode": "NPA",

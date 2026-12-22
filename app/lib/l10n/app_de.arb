@@ -516,6 +516,7 @@
   "languageTitle": "Sprache",
   "languageHelp": "Die Sprache der Apps, Bons und Rechnungen dieses Betriebs. Gilt nach dem Speichern.",
   "languageReadOnlyHelp": "Nur ein Admin kann die Sprache ändern.",
+  "settingsLoggedInAs": "Angemeldet als {name}",
   "settingsFieldBusinessName": "Name des Betriebs",
   "settingsFieldStreet": "Strasse",
   "settingsFieldPostalCode": "PLZ",

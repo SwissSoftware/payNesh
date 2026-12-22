@@ -2005,6 +2005,11 @@ class AppLocalizationsIt extends AppLocalizations {
   String get languageReadOnlyHelp => 'Solo un admin può cambiare la lingua.';
 
   @override
+  String settingsLoggedInAs(String name) {
+    return 'Accesso come $name';
+  }
+
+  @override
   String get settingsFieldBusinessName => 'Nome dell\'attività';
 
   @override

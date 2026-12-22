@@ -1981,6 +1981,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageReadOnlyHelp => 'Only an admin can change the language.';
 
   @override
+  String settingsLoggedInAs(String name) {
+    return 'Logged in as $name';
+  }
+
+  @override
   String get settingsFieldBusinessName => 'Business name';
 
   @override

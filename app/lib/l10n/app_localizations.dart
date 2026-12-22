@@ -3205,6 +3205,12 @@ abstract class AppLocalizations {
   /// **'Only an admin can change the language.'**
   String get languageReadOnlyHelp;
 
+  /// No description provided for @settingsLoggedInAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged in as {name}'**
+  String settingsLoggedInAs(String name);
+
   /// No description provided for @settingsFieldBusinessName.
   ///
   /// In en, this message translates to:
