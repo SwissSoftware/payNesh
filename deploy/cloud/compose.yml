@@ -8,8 +8,9 @@ services:
   postgres:
     image: postgres:17-alpine
     restart: unless-stopped
-    # Each backend keeps up to 10 connections; the default of 100 would be used up by about 10 businesses.
-    command: ["postgres", "-c", "max_connections=300"]
+    # Each backend keeps up to POS_BACKEND_DB_POOL connections; tenant.sh creates a business only while the connections
+    # are enough (change tune-hosted-backend-resources, design D2). A change needs: docker compose up -d postgres
+    command: ["postgres", "-c", "max_connections=${POS_PG_MAX_CONNECTIONS:-300}"]
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POS_PG_ADMIN_PASSWORD:?set POS_PG_ADMIN_PASSWORD in deploy/cloud/.env}

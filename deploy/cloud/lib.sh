@@ -32,6 +32,11 @@ dc() {
 	docker compose --env-file .env -f compose.yml -f compose.tenants.yml "$@"
 }
 
+# Defaults of the .env values for the backends (change tune-hosted-backend-resources, design D1-D3).
+default_db_pool=3
+default_java_opts="-XX:+UseSerialGC -Xss512k -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=48m"
+default_backend_memory=384m
+
 role_of() {
 	echo "pos_$(echo "$1" | tr '-' '_')"
 }
@@ -76,6 +81,44 @@ set_plan_value() {
 		} >"$f.tmp"
 	)
 	mv "$f.tmp" "$f"
+}
+
+# --- database connections (change tune-hosted-backend-resources, design D2)
+
+# Connections kept free for the backup, psql_admin, the registration service and PostgreSQL's superuser reserve.
+connection_reserve=20
+
+db_pool() {
+	conn_value=$(envval POS_BACKEND_DB_POOL .env)
+	echo "${conn_value:-$default_db_pool}"
+}
+
+# Connections the businesses may use: max_connections without the reserve.
+connection_budget() {
+	conn_value=$(envval POS_PG_MAX_CONNECTIONS .env)
+	echo $((${conn_value:-300} - connection_reserve))
+}
+
+# Connections of the businesses that run or are being created, without the one given.
+connections_used() {
+	conn_count=0
+	for conn_code in $(tenants); do
+		[ "$conn_code" != "${1:-}" ] || continue
+		case "$(state_of "$conn_code")" in
+		active | creating) conn_count=$((conn_count + 1)) ;;
+		esac
+	done
+	echo $((conn_count * $(db_pool)))
+}
+
+# Whether the business given (new or not running) still fits next to the running ones.
+connections_left_for() {
+	[ $(($(connections_used "$1") + $(db_pool))) -le "$(connection_budget)" ]
+}
+
+require_connections_for() {
+	connections_left_for "$1" ||
+		die "server full: no database connections left (raise POS_PG_MAX_CONNECTIONS or lower POS_BACKEND_DB_POOL); nothing was changed"
 }
 
 # --- dates (YYYY-MM-DD, local time of the businesses)

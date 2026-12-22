@@ -37,8 +37,9 @@ connected by USB, so the app on the phone reaches the backend as `localhost:8083
 
 Backend settings come from environment variables: `POS_DB_URL`, `POS_DB_USER`, `POS_DB_PASSWORD`,
 `POS_PORT` (default 8083; set it to use another backend port), `POS_CORS_ALLOWED_ORIGINS` (default
-`http://localhost:5173`). The app reads the backend URL from `--dart-define=API_BASE_URL=...` (default
-`http://localhost:8083`); set it to the matching URL if you override `POS_PORT`.
+`http://localhost:5173`), `POS_DB_POOL_SIZE` and `POS_DB_POOL_MIN_IDLE` (largest and smallest number of database
+connections the backend keeps, both default 10; hosted backends use fewer). The app reads the backend URL from
+`--dart-define=API_BASE_URL=...` (default `http://localhost:8083`); set it to the matching URL if you override `POS_PORT`.
 Android and iOS builds: see [docs/operations.md](docs/operations.md#mobile-apps) (backend URL and root certificate are
 fixed at build time).
 

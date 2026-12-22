@@ -5,6 +5,11 @@ spring:
     url: ${POS_DB_URL:jdbc:postgresql://localhost:5432/pos}
     username: ${POS_DB_USER:pos}
     password: ${POS_DB_PASSWORD:pos}
+    # Spring Boot's defaults on site. Hosted backends get a small pool, so that one PostgreSQL serves many businesses
+    # (change tune-hosted-backend-resources, design D1).
+    hikari:
+      maximum-pool-size: ${POS_DB_POOL_SIZE:10}
+      minimum-idle: ${POS_DB_POOL_MIN_IDLE:10}
   flyway:
     locations: classpath:db/migration
   # Texts in the business language (change add-multilanguage-support, design D3). messages.properties is English and

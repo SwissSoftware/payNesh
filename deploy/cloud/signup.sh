@@ -160,6 +160,8 @@ room_for() {
 		esac
 	done
 	[ "$active" -lt "${max_active:-15}" ] || return 1
+	# The same check as tenant.sh create (change tune-hosted-backend-resources, design D2).
+	connections_left_for "$1" || return 1
 	created=$(psql_portal -tA -c "SELECT count(*) FROM registration
 		WHERE (ready_at AT TIME ZONE 'Europe/Zurich')::date = (now() AT TIME ZONE 'Europe/Zurich')::date")
 	[ "$created" -lt "${max_per_day:-5}" ]

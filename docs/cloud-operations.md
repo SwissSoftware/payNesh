@@ -28,10 +28,79 @@ Everything lives in `deploy/cloud/`. `tenants/<code>.env` is the list of busines
 
 - A Linux VPS (e.g. Infomaniak) with Docker Engine and the Compose plugin, `git`, `curl`, `openssl`, `perl` and
   `flock` (the last two are part of every Debian and Ubuntu).
-- Memory: about 1 GB for PostgreSQL and Caddy plus `POS_BACKEND_MEMORY` (default 512 MB) per business. 16 GB are
-  enough for about 20 businesses. A backend uses about 200–260 MB of it in normal operation; the move to Java 25 with
-  Compact Object Headers did not change that measurably, so the default stays at 512 MB.
+- Memory: about 1.5 GB for the system, PostgreSQL, Caddy and the registration service, plus about 0.4 GB per
+  business: its backend's limit `POS_BACKEND_MEMORY` (default 384 MB) and its database connections. See "Capacity"
+  below.
 - Open ports 80 and 443 only.
+
+### Capacity
+
+Each business runs its own backend. Two things limit how many fit on one server: memory, and PostgreSQL's database
+connections (change `tune-hosted-backend-resources`).
+
+| Server memory | Businesses (memory) | Businesses (connections, defaults) |
+|---|---|---|
+| 8 GB | about 16 | 93 |
+| 16 GB | about 36 | 93 |
+| 32 GB | about 76 | 93 (160 with `POS_PG_MAX_CONNECTIONS=500`) |
+
+The memory column assumes that every backend may use its whole limit at the same time. In practice a backend uses less
+(below), so this leaves room.
+
+Measured with `deploy/cloud/loadtest.sh` (one restaurant at its busiest: 6 devices sending orders and payments for 5
+minutes, the print bridge polling every second, plus one QR-code PDF, one CSV export and one image upload of a 4 MB
+photo), with a pool of 3 connections and the default `POS_BACKEND_JAVA_OPTS`:
+
+| Memory limit | Idle | Highest under load | After load | Slowest request | Errors, timeouts, OOM kills |
+|---|---|---|---|---|---|
+| 512 MB | 232 MB | 290 MB | 290 MB | 201 ms (image upload) | none |
+| 384 MB | 226 MB | 286 MB | 272 MB | 158 ms (image upload) | none |
+| 320 MB | 195 MB | 274 MB | 261 MB | 216 ms (image upload) | none |
+
+Orders, invoices and payments took 5 ms or less in half of the cases and 11 ms or less in 95 %, the order history
+52 ms or less in 95 %. The default limit of 384 MB is the
+highest use (290 MB) plus 25 %, rounded up to 32 MB. To measure a business of your own, use a trial business:
+`./loadtest.sh https://<code>.<domain>/api <admin PIN>` (it changes its features, menu, tables and printers).
+
+Settings in `.env` for the backends; `./tenant.sh update-all --no-pull` applies them:
+
+- `POS_BACKEND_MEMORY` (default `384m`): memory limit of each backend. A backend that runs out of memory is restarted
+  by Docker; `./tenant.sh list` shows it as `starting` for a moment.
+- `POS_BACKEND_DB_POOL` (default 3): database connections of each backend.
+- `POS_BACKEND_JAVA_OPTS` (default
+  `-XX:+UseSerialGC -Xss512k -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=48m`): JVM options for a small memory
+  footprint. Empty: the JVM's defaults.
+- `POS_PG_MAX_CONNECTIONS` (default 300): connections of PostgreSQL in total. 20 of them stay free for backups,
+  `tenant.sh` and the registration service; the rest is shared by the running businesses. With the defaults that is
+  (300 − 20) / 3 = 93 businesses. Raise it when memory allows more businesses than that; each connection costs PostgreSQL
+  a few MB. PostgreSQL takes a new value only when it is started again:
+
+  ```sh
+  docker compose --env-file .env -f compose.yml -f compose.tenants.yml up -d postgres
+  ```
+
+  This interrupts all businesses for a few seconds; do it outside service hours. Any later `tenant.sh` command that
+  starts the services does the same.
+
+To go back to the earlier sizes, set `POS_BACKEND_DB_POOL=10`, `POS_BACKEND_JAVA_OPTS=` (empty) and
+`POS_BACKEND_MEMORY=512m`, then run `./tenant.sh update-all --no-pull`.
+
+### Server full
+
+When the running businesses would use more connections than the budget, `create` (and `resume`, `license` and
+`extend-trial` for a business that does not run) stops before it changes anything:
+
+```
+tenant.sh: server full: no database connections left (raise POS_PG_MAX_CONNECTIONS or lower POS_BACKEND_DB_POOL); nothing was changed
+```
+
+Suspended businesses and ended trials do not count. Then either:
+
+- suspend businesses that no longer need to run (`./tenant.sh suspend <code>`), or
+- raise `POS_PG_MAX_CONNECTIONS` in `.env` and restart PostgreSQL as above, if the server has the memory (table above),
+- or move businesses to a second server.
+
+Registrations wait in this case too (section 3, "Limits").
 
 ### DNS
 
@@ -113,7 +182,8 @@ waits.
 ```
 
 shows code, state (`active`, `suspended`, `trial-ended`, or `creating`), health of the backend (`healthy`, `starting`,
-`unhealthy`, `stopped`), plan (`trial` or `licensed`), last day (`-` without end) and name.
+`unhealthy`, `stopped`), plan (`trial` or `licensed`), last day (`-` without end) and name. The last line shows the
+database connections in use and for how many more businesses there is room (section 1, "Capacity").
 
 ### Suspend and resume
 
@@ -237,9 +307,10 @@ After changing values in `.env`, run `sudo ./tenant.sh generate`.
 
 A confirmed registration waits while `POS_SIGNUP_MAX_ACTIVE` businesses (default 15; active ones, also those you
 created by hand) are running, or after `POS_SIGNUP_MAX_PER_DAY` installations (default 5) were created today. You and
-the registrant get an e-mail. It continues by itself, oldest first, when there is room: the next day, after a business
+the registrant get an e-mail. It also waits while the server has no database connections left for another business
+(section 1, "Server full"). It continues by itself, oldest first, when there is room: the next day, after a business
 was suspended or a trial ended, or after you raised the limit. Raise `POS_SIGNUP_MAX_ACTIVE` only if the server has the
-memory (section 1).
+memory (section 1, "Capacity").
 
 ### See what is open
 

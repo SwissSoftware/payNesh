@@ -121,7 +121,11 @@ generate() {
 			      POS_API_DOCS: "false"
 			      # Self-ordering can only be switched on in hosted installations (change self-ordering, design D11).
 			      POS_HOSTED: "true"
-			    mem_limit: \${POS_BACKEND_MEMORY:-512m}
+			      # Small pool and JVM (change tune-hosted-backend-resources, design D1 and D3).
+			      POS_DB_POOL_SIZE: "\${POS_BACKEND_DB_POOL:-$default_db_pool}"
+			      POS_DB_POOL_MIN_IDLE: "1"
+			      JAVA_TOOL_OPTIONS: "\${POS_BACKEND_JAVA_OPTS-$default_java_opts}"
+			    mem_limit: \${POS_BACKEND_MEMORY:-$default_backend_memory}
 			    volumes:
 			      - images-$t:/data/images
 			EOF
@@ -393,6 +397,7 @@ cmd_create() {
 			die "invalid name: at most 80 letters, digits, spaces and & ' . , - ( ) / + ! are allowed"
 		[ ! -f "$file" ] || die "a business with code '$code' already exists"
 	fi
+	require_connections_for "$code"
 
 	generate
 	dc up -d postgres
@@ -479,6 +484,12 @@ cmd_list() {
 		printf '%-30s %-12s %-10s %-9s %-11s %s\n' "$code" "$(state_of "$code")" "$(service_health "backend-$code")" \
 			"$(plan_of "$code")" "${last_day:--}" "$(envval POS_TENANT_NAME "$(tenant_file "$code")")"
 	done
+	used=$(connections_used)
+	budget=$(connection_budget)
+	room=$(((budget - used) / $(db_pool)))
+	[ "$room" -ge 0 ] || room=0
+	echo "Database connections: $used of $budget used, room for $room more businesses" \
+		"($(db_pool) each, $connection_reserve of POS_PG_MAX_CONNECTIONS kept for operations)"
 }
 
 set_state() {
@@ -496,7 +507,7 @@ cmd_suspend() {
 	echo "Business '$code' is suspended; its data is kept."
 }
 
-# Runs a suspended business again.
+# Runs a suspended business again. Callers check require_connections_for before they change anything.
 start_business() {
 	set_state "$1" active
 	ensure_images
@@ -515,6 +526,7 @@ cmd_resume() {
   ./tenant.sh license $code <date|unlimited>
   ./tenant.sh extend-trial $code <date>"
 	fi
+	[ "$(state_of "$code")" = "active" ] || require_connections_for "$code"
 	start_business "$code"
 	echo "Business '$code' runs again."
 }
@@ -529,6 +541,7 @@ cmd_license() {
 	else
 		require_future_day "$until"
 	fi
+	[ "$(state_of "$code")" = "active" ] || require_connections_for "$code"
 	set_plan_value "$code" POS_PLAN licensed
 	set_plan_value "$code" POS_VALID_UNTIL "$until"
 	if [ "$(state_of "$code")" = "active" ]; then
@@ -546,6 +559,7 @@ cmd_extend_trial() {
 	require_created "$code"
 	[ "$(plan_of "$code")" = "trial" ] || die "'$code' has a licence, not a trial"
 	require_future_day "$until"
+	[ "$(state_of "$code")" != "trial-ended" ] || require_connections_for "$code"
 	set_plan_value "$code" POS_VALID_UNTIL "$until"
 	if [ "$(state_of "$code")" = "trial-ended" ]; then
 		start_business "$code"

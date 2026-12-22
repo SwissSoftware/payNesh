@@ -45,6 +45,23 @@ status() {
 	req -o /dev/null -w '%{http_code}' "$@"
 }
 
+setenv() { # setenv KEY VALUE: in .env
+	env=$(grep -v "^$1=" .env)
+	printf '%s\n%s=%s\n' "$env" "$1" "$2" >.env
+}
+
+# PostgreSQL keeps its limit while tests below lower POS_PG_MAX_CONNECTIONS in .env for the connection budget of
+# tenant.sh: Compose takes an exported value before the one in .env, tenant.sh reads only .env.
+pg_max_connections=$(envval POS_PG_MAX_CONNECTIONS .env | tr -d '"')
+export POS_PG_MAX_CONNECTIONS="${pg_max_connections:-300}"
+
+# Sets the budget in .env so that exactly the running businesses fit (change tune-hosted-backend-resources).
+fill_connections() {
+	pool=$(envval POS_BACKEND_DB_POOL .env | tr -d '"')
+	running=$(grep -lE '^POS_TENANT_STATE=(active|creating)$' tenants/*.env | wc -l | tr -d ' ')
+	setenv POS_PG_MAX_CONNECTIONS $((20 + ${pool:-3} * running))
+}
+
 login() {
 	status -X POST -H 'Content-Type: application/json' \
 		-d "{\"username\":\"admin\",\"pin\":\"$2\"}" "https://$1.$domain/api/auth/login"
@@ -126,8 +143,32 @@ for name in 'Bar $HOME' 'Bar "Eck"' 'Bar \ Eck' "Bar${nl}Eck" 'Bar # Eck' '   ';
 done
 ok "unsafe names rejected without creating anything"
 
-[ "$(dc exec -T postgres psql -U postgres -tAc 'SHOW max_connections')" = 300 ] || fail "max_connections"
-ok "PostgreSQL accepts 300 connections"
+[ "$(dc exec -T postgres psql -U postgres -tAc 'SHOW max_connections')" = "$POS_PG_MAX_CONNECTIONS" ] ||
+	fail "max_connections"
+ok "PostgreSQL accepts $POS_PG_MAX_CONNECTIONS connections"
+
+# --- connection budget and JVM options (change tune-hosted-backend-resources)
+
+dc logs --no-log-prefix backend-baeren 2>&1 | grep -q '^Picked up JAVA_TOOL_OPTIONS: -XX:+UseSerialGC' ||
+	fail "the backend does not use POS_BACKEND_JAVA_OPTS"
+pool=$(envval POS_BACKEND_DB_POOL .env | tr -d '"')
+used=$(dc exec -T postgres psql -U postgres -tAc "SELECT count(*) FROM pg_stat_activity WHERE usename = 'pos_baeren'")
+[ "$used" -ge 1 ] && [ "$used" -le "${pool:-3}" ] || fail "baeren holds $used connections, pool is ${pool:-3}"
+ok "backends use the small JVM options and at most POS_BACKEND_DB_POOL connections"
+
+fill_connections
+./tenant.sh create fichte "Fichte" >.create-fichte.log 2>&1 && fail "a business was created on a full server"
+setenv POS_PG_MAX_CONNECTIONS "$POS_PG_MAX_CONNECTIONS"
+grep -q 'server full: no database connections left' .create-fichte.log || fail "no 'server full' message"
+[ ! -f tenants/fichte.env ] && [ ! -f caddy/fichte.caddy ] || fail "a refused business left files"
+[ -z "$(dc exec -T postgres psql -U postgres -tAc "SELECT 1 FROM pg_roles WHERE rolname = 'pos_fichte'
+	UNION SELECT 1 FROM pg_database WHERE datname = 'pos_fichte'")" ] || fail "a refused business left a role or database"
+for code in baeren sonne; do
+	req "https://$code.$domain/api/health" | grep -q '"UP"' || fail "$code after a refused creation"
+done
+./tenant.sh list | grep -q '^Database connections: ' || fail "list does not show the connections"
+rm -f .create-fichte.log
+ok "a full server refuses a new business without touching the others"
 
 # --- continue a stopped creation
 
@@ -267,11 +308,6 @@ ok "one business restored, the other unchanged"
 
 # --- registration, from the form to the licence (change add-registration-and-trial)
 
-setenv() { # setenv KEY VALUE: in .env
-	env=$(grep -v "^$1=" .env)
-	printf '%s\n%s=%s\n' "$env" "$1" "$2" >.env
-}
-
 # wait_mail <address> <text>: prints the newest e-mail to the address once it contains the text.
 wait_mail() {
 	i=0
@@ -384,15 +420,24 @@ if [ ! -f tenants/ahorn.env ]; then
 	signup_run
 	req "$link" | grep -q 'follows later' || fail "waiting page because of the daily limit"
 	setenv POS_SIGNUP_MAX_PER_DAY 20
-	setenv POS_SIGNUP_MAX_ACTIVE "$(active_count)"
+	max_active=$(active_count)
+	setenv POS_SIGNUP_MAX_ACTIVE "$max_active"
 	signup_run
 	[ ! -f tenants/buche.env ] || fail "an installation was created above the limit"
 	wait_mail buche@example.com "folgt Ihre Installation später" >/dev/null
 	wait_mail operator@example.com "Registration waiting: buche" >/dev/null
+	# The database connections are a limit too (change tune-hosted-backend-resources, task 2.3).
+	setenv POS_SIGNUP_MAX_ACTIVE 50
+	fill_connections
+	signup_run
+	[ ! -f tenants/buche.env ] || fail "an installation was created although the connections are used up"
+	./signup.sh list | grep -Eq '^ *buche .*waiting' || fail "buche does not wait for connections"
+	setenv POS_SIGNUP_MAX_ACTIVE "$max_active"
 	./tenant.sh suspend linde >/dev/null 2>&1
 	signup_run
 	[ "$(login buche 482913)" = 200 ] || fail "the waiting registration was not created after a suspension"
 	setenv POS_SIGNUP_MAX_ACTIVE 50
+	setenv POS_PG_MAX_CONNECTIONS "$POS_PG_MAX_CONNECTIONS"
 	ok "a registration above a limit waits and follows when there is room"
 
 	# Failure: starting the backend of eiche fails twice
