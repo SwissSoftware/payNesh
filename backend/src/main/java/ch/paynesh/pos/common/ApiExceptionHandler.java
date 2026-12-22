@@ -20,6 +20,9 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import ch.paynesh.pos.business.BusinessProblems;
+import ch.paynesh.pos.business.CurrentBusiness;
+import ch.paynesh.pos.business.BusinessUnavailableException;
 import ch.paynesh.pos.settings.Language;
 import ch.paynesh.pos.settings.SettingsService;
 
@@ -35,9 +38,12 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
 	private final SettingsService settings;
 
-	public ApiExceptionHandler(Texts texts, SettingsService settings) {
+	private final CurrentBusiness current;
+
+	public ApiExceptionHandler(Texts texts, SettingsService settings, CurrentBusiness current) {
 		this.texts = texts;
 		this.settings = settings;
+		this.current = current;
 	}
 
 	/**
@@ -67,6 +73,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 	ResponseEntity<Object> handleUnexpected(Exception ex, WebRequest request) throws Exception {
 		if (ex instanceof AccessDeniedException || ex instanceof AuthenticationException) {
 			throw ex;
+		}
+		// The business's database stopped accepting connections or ended the one in use (change share-hosted-backend,
+		// design D4). Checked first: the generic answer below reads the business language from that database.
+		if (current.multiBusiness() ? BusinessUnavailableException.databaseGone(ex)
+				: BusinessUnavailableException.causedBy(ex)) {
+			current.connectionLost();
+			return BusinessProblems.notAvailable();
 		}
 		if (ex instanceof ErrorResponse errorResponse) {
 			return ResponseEntity.status(errorResponse.getStatusCode())

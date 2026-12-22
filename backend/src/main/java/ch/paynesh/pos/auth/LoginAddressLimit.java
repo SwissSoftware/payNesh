@@ -12,11 +12,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import ch.paynesh.pos.business.PerBusiness;
+import ch.paynesh.pos.business.PerBusinessState;
+
 /**
  * Failed logins per network address (spec staff-access, "Brute-force protection"; change cloud-hosting, design D7):
  * after {@link #MAX_FAILURES} failures within {@link #WINDOW}, every login from that address is rejected for
- * {@link #BLOCK}. Successful logins do not count. Kept in memory: each installation has its own backend, and losing
- * the counters on a restart is acceptable.
+ * {@link #BLOCK}. Successful logins do not count. Kept in memory, and losing the counters on a restart is acceptable.
+ * Counted per business and address: a block at one business does not affect another on a shared backend (change
+ * share-hosted-backend, design D6).
  */
 @Component
 public class LoginAddressLimit {
@@ -32,27 +36,49 @@ public class LoginAddressLimit {
 
 	private static final Logger log = LoggerFactory.getLogger(LoginAddressLimit.class);
 
-	private final Map<String, Deque<Instant>> failures = new HashMap<>();
+	/** The counters of one business. */
+	private static final class Counters {
 
-	private final Map<String, Instant> blockedUntil = new HashMap<>();
+		final Map<String, Deque<Instant>> failures = new HashMap<>();
+
+		final Map<String, Instant> blockedUntil = new HashMap<>();
+
+	}
+
+	private final PerBusiness<Counters> counters;
+
+	public LoginAddressLimit(PerBusinessState perBusiness) {
+		this.counters = perBusiness.create(Counters::new);
+	}
 
 	/** Whether logins from {@code address} are currently rejected. */
-	public synchronized boolean blocked(String address, Instant now) {
-		Instant until = blockedUntil.get(key(address));
-		if (until == null) {
+	public boolean blocked(String address, Instant now) {
+		Counters c = counters.get();
+		synchronized (c) {
+			Instant until = c.blockedUntil.get(key(address));
+			if (until == null) {
+				return false;
+			}
+			if (now.isBefore(until)) {
+				return true;
+			}
+			c.blockedUntil.remove(key(address));
+			c.failures.remove(key(address));
 			return false;
 		}
-		if (now.isBefore(until)) {
-			return true;
-		}
-		blockedUntil.remove(key(address));
-		failures.remove(key(address));
-		return false;
 	}
 
 	/** Counts a failed login from {@code address} and starts the block when the limit is reached. */
-	public synchronized void failed(String address, Instant now) {
-		String key = key(address);
+	public void failed(String address, Instant now) {
+		Counters c = counters.get();
+		synchronized (c) {
+			failed(c, key(address), now);
+		}
+	}
+
+	private static void failed(Counters c, String key, Instant now) {
+		Map<String, Deque<Instant>> failures = c.failures;
+		Map<String, Instant> blockedUntil = c.blockedUntil;
 		Deque<Instant> recent = failures.computeIfAbsent(key, k -> new ArrayDeque<>());
 		dropOlderThanWindow(recent, now);
 		recent.addLast(now);
@@ -62,25 +88,24 @@ public class LoginAddressLimit {
 					WINDOW);
 		}
 		if (failures.size() > PRUNE_ABOVE) {
-			prune(now);
+			prune(c, now);
 		}
 	}
 
-	/** Forgets everything; for tests. */
-	public synchronized void reset() {
-		failures.clear();
-		blockedUntil.clear();
+	/** Forgets everything of every business; for tests. */
+	public void reset() {
+		counters.clear();
 	}
 
-	private void prune(Instant now) {
-		for (Iterator<Map.Entry<String, Deque<Instant>>> it = failures.entrySet().iterator(); it.hasNext();) {
+	private static void prune(Counters c, Instant now) {
+		for (Iterator<Map.Entry<String, Deque<Instant>>> it = c.failures.entrySet().iterator(); it.hasNext();) {
 			Map.Entry<String, Deque<Instant>> entry = it.next();
 			dropOlderThanWindow(entry.getValue(), now);
-			if (entry.getValue().isEmpty() && !blockedUntil.containsKey(entry.getKey())) {
+			if (entry.getValue().isEmpty() && !c.blockedUntil.containsKey(entry.getKey())) {
 				it.remove();
 			}
 		}
-		blockedUntil.values().removeIf(until -> !now.isBefore(until));
+		c.blockedUntil.values().removeIf(until -> !now.isBefore(until));
 	}
 
 	private static void dropOlderThanWindow(Deque<Instant> recent, Instant now) {

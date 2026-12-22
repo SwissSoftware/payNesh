@@ -44,7 +44,6 @@ cmd_setup() {
 		echo "$(envval $key .env)" | grep -Eq '^([1-9][0-9]{0,2})?$' || die "$key must be a number from 1 to 999"
 	done
 
-	[ -f compose.tenants.yml ] || ./tenant.sh generate
 	dc up -d postgres
 	wait_postgres
 	psql_admin -v pw="$(envval POS_PORTAL_DB_PASSWORD .env)" <<-'EOF'
@@ -182,7 +181,7 @@ set_job() { # set_job <id> "<assignments>" [psql options]
 # Creates confirmed registrations one after the other, in the order of their confirmation.
 provision() {
 	while true; do
-		# Creating a business recreates the backup container, which would stop a running backup.
+		# A backup and a new database must not compete; registrations wait for the backup.
 		if backup_running; then
 			echo "a backup is running; registrations continue afterwards"
 			return 0

@@ -6,6 +6,7 @@ import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -15,12 +16,15 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import ch.paynesh.pos.business.PerBusiness;
+import ch.paynesh.pos.business.PerBusinessState;
 import ch.paynesh.pos.common.ApiException;
 
 /**
  * Features, template, terms (spec business-features) and business details (spec venue-mode). The features are cached
  * for the feature gate and refreshed after each committed change; this backend runs as a single instance on site
- * (design D2 of add-pos-ordering-system).
+ * (design D2 of add-pos-ordering-system), and keeps one cache per business when it is shared by hosted businesses
+ * (change share-hosted-backend, design D6).
  */
 @Service
 public class SettingsService {
@@ -35,10 +39,11 @@ public class SettingsService {
 
 	private final boolean hosted;
 
-	private volatile Set<Feature> cachedFeatures;
+	private final PerBusiness<AtomicReference<Set<Feature>>> cachedFeatures;
 
 	public SettingsService(SettingsRepository repository, Clock clock, LogoStore logos,
-			@Value("${pos.hosted:false}") boolean hosted) {
+			@Value("${pos.hosted:false}") boolean hosted, PerBusinessState perBusiness) {
+		this.cachedFeatures = perBusiness.create(AtomicReference::new);
 		this.repository = repository;
 		this.clock = clock;
 		this.logos = logos;
@@ -65,10 +70,11 @@ public class SettingsService {
 
 	/** The enabled features, read-only. */
 	public Set<Feature> features() {
-		Set<Feature> features = cachedFeatures;
+		AtomicReference<Set<Feature>> cache = cachedFeatures.get();
+		Set<Feature> features = cache.get();
 		if (features == null) {
 			features = Collections.unmodifiableSet(EnumSet.copyOf(withNone(repository.get().features())));
-			cachedFeatures = features;
+			cache.set(features);
 		}
 		return features;
 	}
@@ -84,9 +90,9 @@ public class SettingsService {
 		}
 	}
 
-	/** Forgets the cached features, e.g. after tests reset the settings row. */
+	/** Forgets the cached features of every business, e.g. after tests reset the settings row. */
 	public void clearCache() {
-		cachedFeatures = null;
+		cachedFeatures.clear();
 	}
 
 	/**
@@ -304,16 +310,17 @@ public class SettingsService {
 	}
 
 	private void refreshAfterCommit() {
+		AtomicReference<Set<Feature>> cache = cachedFeatures.get();
 		if (TransactionSynchronizationManager.isSynchronizationActive()) {
 			TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
 				@Override
 				public void afterCompletion(int status) {
-					cachedFeatures = null;
+					cache.set(null);
 				}
 			});
 		}
 		else {
-			cachedFeatures = null;
+			cache.set(null);
 		}
 	}
 

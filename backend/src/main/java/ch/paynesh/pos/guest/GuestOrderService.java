@@ -16,6 +16,8 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import ch.paynesh.pos.business.PerBusiness;
+import ch.paynesh.pos.business.PerBusinessState;
 import ch.paynesh.pos.common.ApiException;
 import ch.paynesh.pos.common.Texts;
 import ch.paynesh.pos.inventory.InventoryService;
@@ -85,7 +87,8 @@ public class GuestOrderService {
 	public GuestOrderService(OrderRepository orders, MenuRepository menu, PaymentRepository payments,
 			PaymentSettingsService paymentSettings, GuestEntryService entries, SettingsService settings,
 			InventoryService inventory, PrintAvailability printAvailability, TicketPrinting printing,
-			TransactionTemplate tx, Clock clock, Texts texts) {
+			TransactionTemplate tx, Clock clock, Texts texts, PerBusinessState perBusiness) {
+		this.returnFetches = perBusiness.create(java.util.concurrent.ConcurrentHashMap::new);
 		this.orders = orders;
 		this.menu = menu;
 		this.payments = payments;
@@ -366,7 +369,8 @@ public class GuestOrderService {
 	/** At most one provider fetch per order in this interval when the guest page polls (design D4). */
 	static final java.time.Duration RETURN_FETCH_INTERVAL = java.time.Duration.ofSeconds(5);
 
-	private final java.util.concurrent.ConcurrentHashMap<Long, Instant> returnFetches = new java.util.concurrent.ConcurrentHashMap<>();
+	/** Last provider fetch per order id, per business (change share-hosted-backend, design D6). */
+	private final PerBusiness<java.util.concurrent.ConcurrentHashMap<Long, Instant>> returnFetches;
 
 	/**
 	 * The guest's view of the order of {@code guestKey}, after asking the provider while it waits for payment (the
@@ -379,10 +383,11 @@ public class GuestOrderService {
 		var order = orders.findGuestByKey(guestKey);
 		if (order.isPresent() && order.get().status() == OrderStatus.PENDING_PAYMENT) {
 			Instant now = clock.instant();
-			Instant last = returnFetches.get(order.get().id());
+			var fetches = returnFetches.get();
+			Instant last = fetches.get(order.get().id());
 			if (last == null || !now.isBefore(last.plus(RETURN_FETCH_INTERVAL))) {
-				returnFetches.put(order.get().id(), now);
-				returnFetches.entrySet().removeIf(e -> e.getValue().isBefore(now.minus(EXPIRY)));
+				fetches.put(order.get().id(), now);
+				fetches.entrySet().removeIf(e -> e.getValue().isBefore(now.minus(EXPIRY)));
 				refresh(order.get().id());
 				return orders.findGuestByKey(guestKey);
 			}

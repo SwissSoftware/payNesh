@@ -1,11 +1,13 @@
 package ch.paynesh.pos.settings;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import ch.paynesh.pos.business.CurrentBusiness;
 import io.swagger.v3.oas.annotations.Operation;
+import ch.paynesh.pos.business.CurrentBusiness;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import ch.paynesh.pos.business.CurrentBusiness;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 /**
@@ -18,11 +20,11 @@ public class InstallationController {
 
 	private final SettingsService settings;
 
-	private final String businessCode;
+	private final CurrentBusiness business;
 
-	public InstallationController(SettingsService settings, @Value("${pos.business-code:}") String businessCode) {
+	public InstallationController(SettingsService settings, CurrentBusiness business) {
 		this.settings = settings;
-		this.businessCode = businessCode;
+		this.business = business;
 	}
 
 	/** {@code language} lets the app show the login screen in the business language (design D8). */
@@ -37,7 +39,7 @@ public class InstallationController {
 	public InstallationView installation() {
 		Settings s = settings.get();
 		String name = s.businessName();
-		return new InstallationView(name != null && !name.isBlank() ? name : businessCode, s.language());
+		return new InstallationView(name != null && !name.isBlank() ? name : business.code(), s.language());
 	}
 
 }

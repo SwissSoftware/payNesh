@@ -68,6 +68,9 @@ public class SecurityConfig {
 				.requestMatchers("/guest/**").permitAll()
 				.requestMatchers(HttpMethod.POST, "/payments/webhook/**").permitAll()
 				.requestMatchers("/v3/api-docs/**").permitAll()
+				// Registry state for tenant.sh; only served on the management port, which no network exposes
+				// (change share-hosted-backend, design D3).
+				.requestMatchers("/internal/**").permitAll()
 				// Staff sessions only; a print bridge is authenticated too but may reach nothing but /bridge/**.
 				.requestMatchers("/auth/**").hasAnyRole("WAITER", "STATION")
 				.requestMatchers(HttpMethod.GET, "/settings").hasAnyRole("WAITER", "STATION")

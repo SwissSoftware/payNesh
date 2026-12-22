@@ -11,15 +11,18 @@ import java.util.regex.Pattern;
 
 import javax.imageio.ImageIO;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import ch.paynesh.pos.business.CurrentBusiness;
 import ch.paynesh.pos.common.ImageFiles;
 
 /**
  * Stores the company logo as lossless PNG (longer edge at most 1200 px, transparency kept) under a content-hash file
  * name in {@code ${pos.image-dir}/logos} (change add-business-logo, design D1). Files are never deleted
- * automatically, because issued invoices and stored print jobs reference them (design D4).
+ * automatically, because issued invoices and stored print jobs reference them (design D4). On a shared hosted backend
+ * each business has its own {@code <image-dir>/<code>/logos} (change share-hosted-backend, design D6).
  */
 @Component
 public class LogoStore {
@@ -28,15 +31,39 @@ public class LogoStore {
 
 	private static final Pattern REF = Pattern.compile("[0-9a-f]{32}\\.png");
 
-	private final Path dir;
+	private final Path imageDir;
 
-	public LogoStore(@Value("${pos.image-dir}") Path imageDir) {
-		this.dir = imageDir.toAbsolutePath().resolve("logos");
+	private final CurrentBusiness current;
+
+	public LogoStore(Path imageDir) {
+		this(imageDir, CurrentBusiness.single(""));
+	}
+
+	@Autowired
+	public LogoStore(@Value("${pos.image-dir}") Path imageDir, CurrentBusiness current) {
+		this.imageDir = imageDir.toAbsolutePath();
+		this.current = current;
+		if (!current.multiBusiness()) {
+			createDirectories(this.imageDir.resolve("logos"));
+		}
+	}
+
+	/** The logo directory of the current business. */
+	private Path dir() {
+		if (!current.multiBusiness()) {
+			return imageDir.resolve("logos");
+		}
+		Path dir = imageDir.resolve(current.code()).resolve("logos");
+		createDirectories(dir);
+		return dir;
+	}
+
+	private static void createDirectories(Path dir) {
 		try {
-			Files.createDirectories(this.dir);
+			Files.createDirectories(dir);
 		}
 		catch (IOException ex) {
-			throw new UncheckedIOException("Cannot create logo directory " + this.dir, ex);
+			throw new UncheckedIOException("Cannot create logo directory " + dir, ex);
 		}
 	}
 
@@ -45,7 +72,7 @@ public class LogoStore {
 		BufferedImage image = ImageFiles.validateAndDecode(upload);
 		byte[] png = encodePng(ImageFiles.resize(image, MAX_EDGE_PX));
 		String ref = ImageFiles.contentName(png, "png");
-		ImageFiles.writeOnce(dir, ref, png);
+		ImageFiles.writeOnce(dir(), ref, png);
 		return ref;
 	}
 
@@ -57,7 +84,7 @@ public class LogoStore {
 		if (!isValidRef(ref)) {
 			return Optional.empty();
 		}
-		Path path = dir.resolve(ref);
+		Path path = dir().resolve(ref);
 		return Files.isRegularFile(path) ? Optional.of(path) : Optional.empty();
 	}
 

@@ -3,8 +3,8 @@
 # POS_CLOUD_DOMAIN ending in ".test" and POS_CADDY_GLOBAL=local_certs in .env, and creates the businesses
 # "baeren", "sonne", "linde" and "tanne", and by registration "ahorn", "buche", "eiche" and "erle", unless they exist. E-mails go to a
 # Mailpit container, and the registration values in .env are set to test values. Remove the trial with:
-#   docker compose --env-file .env -f compose.yml -f compose.tenants.yml --profile signup down -v
-#   rm -rf tenants/*.env tenants/*.plan caddy/*.caddy caddy/*.portal compose.tenants.yml backups .caddy-root.crt .create-*.log
+#   docker compose --env-file .env -f compose.yml --profile signup down -v
+#   rm -rf tenants/*.env tenants/*.plan caddy/*.caddy caddy/*.portal backups .caddy-root.crt .create-*.log .loadtest.log
 set -eu
 
 cd "$(dirname "$0")"
@@ -24,7 +24,7 @@ case "$(envval POS_CADDY_GLOBAL .env)" in
 esac
 
 dc() {
-	docker compose --env-file .env -f compose.yml -f compose.tenants.yml "$@"
+	docker compose --env-file .env -f compose.yml "$@"
 }
 
 fail() {
@@ -149,12 +149,12 @@ ok "PostgreSQL accepts $POS_PG_MAX_CONNECTIONS connections"
 
 # --- connection budget and JVM options (change tune-hosted-backend-resources)
 
-dc logs --no-log-prefix backend-baeren 2>&1 | grep -q '^Picked up JAVA_TOOL_OPTIONS: -XX:+UseSerialGC' ||
+dc logs --no-log-prefix backend 2>&1 | grep -q '^Picked up JAVA_TOOL_OPTIONS: -XX:+UseSerialGC' ||
 	fail "the backend does not use POS_BACKEND_JAVA_OPTS"
 pool=$(envval POS_BACKEND_DB_POOL .env | tr -d '"')
 used=$(dc exec -T postgres psql -U postgres -tAc "SELECT count(*) FROM pg_stat_activity WHERE usename = 'pos_baeren'")
-[ "$used" -ge 1 ] && [ "$used" -le "${pool:-3}" ] || fail "baeren holds $used connections, pool is ${pool:-3}"
-ok "backends use the small JVM options and at most POS_BACKEND_DB_POOL connections"
+[ "$used" -le "${pool:-3}" ] || fail "baeren holds $used connections, pool is ${pool:-3}"
+ok "the backend uses the small JVM options and at most POS_BACKEND_DB_POOL connections per business"
 
 fill_connections
 ./tenant.sh create fichte "Fichte" >.create-fichte.log 2>&1 && fail "a business was created on a full server"
@@ -181,7 +181,7 @@ if [ ! -f tenants/linde.env ]; then
 	exec "$(command -v docker)" "\$@"
 	EOF
 	chmod +x "$shim/docker"
-	baeren_id=$(dc ps -q backend-baeren)
+	backend_id=$(dc ps -q backend)
 	PATH="$shim:$PATH" ./tenant.sh create linde "'s Lindli (Bar & Café)" >.create-linde.log 2>&1 &&
 		fail "create succeeded although the start failed"
 	rm -rf "$shim"
@@ -192,7 +192,7 @@ if [ ! -f tenants/linde.env ]; then
 	linde_pin=$(sed -n 's/.*one-time PIN \([0-9][0-9]*\).*/\1/p' .create-linde.log | tail -n 1)
 	[ "$(login linde "$linde_pin")" = 200 ] || fail "admin login at linde after --continue"
 	req "https://linde.$domain/api/installation" | grep -q "'s Lindli (Bar & Café)" || fail "business name of linde"
-	[ "$(dc ps -q backend-baeren)" = "$baeren_id" ] || fail "creating linde recreated the backend of baeren"
+	[ "$(dc ps -q backend)" = "$backend_id" ] || fail "creating linde recreated the backend"
 fi
 ./tenant.sh create --continue linde >/dev/null 2>&1 && fail "--continue accepted for a finished business"
 ok "a stopped creation is continued to a working login"
@@ -233,7 +233,8 @@ if [ ! -f tenants/tanne.env ]; then
 	[ ! -f tenants/tanne.env ] || fail "invalid PIN hash left a registry file"
 	echo "$pin_hash" | ./tenant.sh create tanne "Café Tanne" --trial 30 --language fr --admin-pin-hash-stdin \
 		>.create-tanne.log 2>&1 || { cat .create-tanne.log; fail "create --trial"; }
-	log_pin=$(dc logs --no-log-prefix backend-tanne 2>&1 | sed -n 's/.*One-time PIN: \([0-9][0-9]*\).*/\1/p' | tail -n 1)
+	log_pin=$(dc logs --no-log-prefix backend 2>&1 |
+		sed -n 's/.*Business tanne: first admin created\..*One-time PIN: \([0-9][0-9]*\).*/\1/p' | tail -n 1)
 	[ -n "$log_pin" ] || fail "no PIN in the log of tanne"
 	[ "$(login tanne 482913)" = 200 ] || fail "login at tanne with the given PIN"
 	[ "$(login tanne "$log_pin")" = 401 ] || fail "login at tanne with the PIN from the log"
@@ -270,12 +271,12 @@ if [ ! -f tenants/tanne.env ]; then
 	ok "extending an ended trial makes it reachable again"
 
 	stamp=$(./tenant.sh backup tanne | sed -n 's/.*backup paynesh-tanne-\([0-9_-]*\) written.*/\1/p')
-	id=$(dc ps -q backend-tanne)
+	id=$(dc ps -q backend)
 	./tenant.sh license tanne "$(day -1)" >/dev/null 2>&1 && fail "licence until a past date accepted"
 	./tenant.sh license tanne unlimited >/dev/null || fail "license"
 	./tenant.sh generate
 	dc up -d >/dev/null 2>&1
-	[ "$(dc ps -q backend-tanne)" = "$id" ] || fail "the licence recreated the running backend"
+	[ "$(dc ps -q backend)" = "$id" ] || fail "the licence recreated the running backend"
 	license_of_tanne | grep -q '"plan":"licensed","validUntil":null' || fail "licence not visible in the installation"
 	./tenant.sh extend-trial tanne "$(day 14)" >/dev/null 2>&1 && fail "trial extension of a licensed business accepted"
 	ok "a licence is activated without touching the running backend"
@@ -289,6 +290,67 @@ if [ ! -f tenants/tanne.env ]; then
 	[ "$(login tanne 482913)" = 200 ] || fail "tanne not reachable after activating its licence"
 	ok "a licence makes a suspended business reachable again"
 fi
+
+# --- one backend for all businesses (change share-hosted-backend)
+
+req -H 'X-Pos-Business: sonne' "https://baeren.$domain/api/installation" | grep -q 'Restaurant Bären' ||
+	fail "a client-sent X-Pos-Business reached another business"
+[ "$(status "https://baeren.$domain/api/internal/businesses")" = 404 ] || fail "/internal is reachable over HTTPS"
+ok "the business comes from the subdomain only"
+
+dc exec -T web wget -q -T 5 -O /dev/null http://backend:8081/health || fail "Caddy does not reach the backend"
+if dc exec -T web wget -q -T 5 -O /dev/null http://backend:8091/internal/businesses 2>/dev/null; then
+	fail "Caddy reaches the management port"
+fi
+for ip in $(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' "$(dc ps -q backend)") backend; do
+	if docker run --rm --network paynesh-cloud_portal --entrypoint wget paynesh-cloud-backend:latest \
+		-q -T 3 -O /dev/null "http://$ip:8081/health" 2>/dev/null; then
+		fail "the network of the registration service reaches the backend at $ip"
+	fi
+done
+ok "only Caddy reaches the backend, and the management port only from inside the container"
+
+# Orders at baeren in a loop while another business is created and one is restored (spec hosted-installations,
+# "Create while others work", "Restore while others work").
+sonne_stamp=$(./tenant.sh backup sonne | sed -n 's/.*backup paynesh-sonne-\([0-9_-]*\) written.*/\1/p')
+[ -n "$sonne_stamp" ] || fail "backup of sonne"
+LOADTEST_CURL_OPTS="--cacert .caddy-root.crt --connect-to ::127.0.0.1:" \
+	./loadtest.sh "https://baeren.$domain/api" "$baeren_pin" --minutes 2 --devices 2 >.loadtest.log 2>&1 &
+load=$!
+sleep 20
+if [ ! -f tenants/kiefer.env ]; then
+	./tenant.sh create kiefer "Kiefer" >.create-kiefer.log 2>&1 || { cat .create-kiefer.log; fail "create kiefer"; }
+	kiefer_pin=$(sed -n 's/.*one-time PIN \([0-9][0-9]*\).*/\1/p' .create-kiefer.log | tail -n 1)
+	[ "$(login kiefer "$kiefer_pin")" = 200 ] || fail "admin login at kiefer"
+fi
+./tenant.sh restore sonne "$sonne_stamp" >/dev/null || fail "restore of sonne"
+[ "$(login sonne "$sonne_pin")" = 200 ] || fail "admin login at sonne after the restore"
+wait "$load" || { cat .loadtest.log; fail "orders at baeren failed while kiefer was created and sonne restored"; }
+# The load test renames the business.
+printf "UPDATE installation_settings SET business_name = 'Restaurant Bären' WHERE id = 1;\n" |
+	dc exec -T postgres psql -q -U postgres -d pos_baeren
+ok "orders at baeren go on while another business is created and one is restored"
+
+# A business whose migration fails is named by update-all, answers "not available", and the others run.
+checksum="UPDATE flyway_schema_history SET checksum = checksum + 1 WHERE version = '1'"
+dc exec -T postgres psql -q -U postgres -d pos_sonne -c "$checksum"
+./tenant.sh update-all --no-pull >.update-all.log 2>&1 && { cat .update-all.log; fail "update-all succeeded with a broken business"; }
+grep -q 'sonne: FAILED' .update-all.log || { cat .update-all.log; fail "update-all does not name sonne"; }
+grep -q 'baeren: healthy' .update-all.log || { cat .update-all.log; fail "update-all does not report baeren"; }
+[ "$(status "https://sonne.$domain/api/installation")" = 503 ] || fail "a failed business does not answer 503"
+req "https://sonne.$domain/api/installation" | grep -q 'This installation is not available' || fail "503 body of sonne"
+./tenant.sh list | grep -Eq '^sonne +active +failed ' || fail "list does not show the failed migration"
+[ "$(login baeren "$baeren_pin")" = 200 ] || fail "baeren after a failed update of sonne"
+dc exec -T postgres psql -q -U postgres -d pos_sonne -c "$(echo "$checksum" | sed 's/+ 1/- 1/')"
+./tenant.sh generate >/dev/null
+i=0
+until [ "$(login sonne "$sonne_pin")" = 200 ]; do
+	i=$((i + 1))
+	[ $i -lt 30 ] || fail "sonne does not come back after repairing its database"
+	sleep 2
+done
+rm -f .update-all.log
+ok "update-all names a failed business, which answers 'not available' while the others run"
 
 # --- backup and restore of one business
 
@@ -380,7 +442,7 @@ if [ ! -f tenants/ahorn.env ]; then
 	setenv POS_SMTP_AUTH false
 	setenv POS_SMTP_STARTTLS false
 	docker rm -f paynesh-selftest-mailpit >/dev/null 2>&1 || true
-	docker run -d --name paynesh-selftest-mailpit --network paynesh-cloud_default --network-alias mailpit \
+	docker run -d --name paynesh-selftest-mailpit --network paynesh-cloud_portal --network-alias mailpit \
 		-p 127.0.0.1:18025:8025 axllent/mailpit:latest >/dev/null
 	trap 'docker rm -f paynesh-selftest-mailpit >/dev/null 2>&1' EXIT
 	./signup.sh setup >.signup-setup.log 2>&1 || { tail -n 40 .signup-setup.log; fail "signup.sh setup"; }
@@ -440,7 +502,7 @@ if [ ! -f tenants/ahorn.env ]; then
 	setenv POS_PG_MAX_CONNECTIONS "$POS_PG_MAX_CONNECTIONS"
 	ok "a registration above a limit waits and follows when there is room"
 
-	# Failure: starting the backend of eiche fails twice
+	# Failure: creating the database of eiche fails twice
 	[ "$(register eiche "Eiche" en)" = 200 ] || fail "registration of eiche"
 	confirm eiche
 	[ "$(register erle "Erle" en)" = 200 ] || fail "registration of erle"
@@ -448,7 +510,7 @@ if [ ! -f tenants/ahorn.env ]; then
 	shim=$(mktemp -d)
 	cat >"$shim/docker" <<-EOF
 	#!/bin/sh
-	case "\$*" in *" up -d --remove-orphans "*backend-eiche*) echo "stopped by selftest.sh" >&2; exit 1 ;; esac
+	case "\$*" in *" psql "*"role=pos_eiche"*) echo "stopped by selftest.sh" >&2; exit 1 ;; esac
 	exec "$(command -v docker)" "\$@"
 	EOF
 	chmod +x "$shim/docker"

@@ -2,7 +2,6 @@ package ch.paynesh.pos.qr;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -14,6 +13,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import ch.paynesh.pos.business.CurrentBusiness;
 import ch.paynesh.pos.common.ApiException;
 import ch.paynesh.pos.common.Texts;
 import ch.paynesh.pos.guest.GuestRepository;
@@ -45,16 +45,16 @@ public class QrCodeController {
 
 	private final Texts texts;
 
-	private final String businessCode;
+	private final CurrentBusiness business;
 
 	public QrCodeController(SettingsService settings, TableService tableService, TableRepository tables,
-			GuestRepository guests, Texts texts, @Value("${pos.business-code:}") String businessCode) {
+			GuestRepository guests, Texts texts, CurrentBusiness business) {
 		this.settings = settings;
 		this.tableService = tableService;
 		this.tables = tables;
 		this.guests = guests;
 		this.texts = texts;
-		this.businessCode = businessCode;
+		this.business = business;
 	}
 
 	@GetMapping("/admin/tables/qr-codes.pdf")
@@ -131,7 +131,7 @@ public class QrCodeController {
 	}
 
 	private String businessName(Settings s) {
-		return s.businessName() != null && !s.businessName().isBlank() ? s.businessName() : businessCode;
+		return s.businessName() != null && !s.businessName().isBlank() ? s.businessName() : business.code();
 	}
 
 	private static ResponseEntity<byte[]> pdf(byte[] content, String fileName) {

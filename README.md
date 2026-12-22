@@ -59,8 +59,11 @@ CI (`.github/workflows/ci.yml`) runs the same tests on every push to `main` and 
 The on-site server runs `deploy/docker-compose.yml`: Caddy (HTTPS, serves the web app, proxies `/api` to the
 backend), the backend, PostgreSQL, and a daily backup. See [docs/operations.md](docs/operations.md).
 
-Hosted installations (one backend and database per business on a shared server, one subdomain each) run from
-`deploy/cloud/` and are managed with `deploy/cloud/tenant.sh`. See [docs/cloud-operations.md](docs/cloud-operations.md).
+Hosted installations (one shared backend for many businesses, each with its own database, role, image directory and
+subdomain) run from `deploy/cloud/` and are managed with `deploy/cloud/tenant.sh`. The backend serves several
+businesses when `POS_TENANTS_DIR` points to the registry `tenants/*.env`; the business of a request comes from the
+`X-Pos-Business` header that Caddy sets from the subdomain. Without `POS_TENANTS_DIR` (on site, development) it serves
+one business as before. See [docs/cloud-operations.md](docs/cloud-operations.md).
 
 ## API
 

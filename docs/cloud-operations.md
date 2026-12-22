@@ -1,8 +1,8 @@
 # Cloud operations
 
 How to run the installations of many businesses on one hosted server (change `cloud-hosting`). Each business gets
-its own subdomain, its own backend container and its own database; nothing is shared except the server, PostgreSQL
-and the web app. For a server inside one restaurant, see [operations.md](operations.md) instead.
+its own subdomain, its own database with its own role, and its own image directory. One backend serves all businesses
+(change `share-hosted-backend`); it keeps their data apart by the subdomain the request came in on. For a server inside one restaurant, see [operations.md](operations.md) instead.
 
 > **Printing:** a hosted installation does not reach network printers in the restaurant; their tickets stay queued.
 > **USB printers** print: they are plugged into a PC, Mac, or Android tablet in the restaurant whose **Print bridge**
@@ -12,78 +12,78 @@ and the web app. For a server inside one restaurant, see [operations.md](operati
 
 ```
   Server (Docker)
-  +--------------------------------------------------------------+
-  |  web (Caddy, ports 80/443, Let's Encrypt per subdomain)      |
-  |    baeren.<domain>  /api/* -> backend-baeren   /* -> web app |
-  |    sonne.<domain>   /api/* -> backend-sonne    /* -> web app |
-  |  postgres: database + role pos_baeren, pos_sonne, ...        |
-  |  backup:   daily, per business, copied off the server        |
-  +--------------------------------------------------------------+
+  +-------------------------------------------------------------------------+
+  |  web (Caddy, ports 80/443, Let's Encrypt per subdomain)                 |
+  |    baeren.<domain>  /api/* -> backend, X-Pos-Business: baeren  /* -> app |
+  |    sonne.<domain>   /api/* -> backend, X-Pos-Business: sonne   /* -> app |
+  |  backend:  one for all businesses; reads tenants/*.env                  |
+  |            pool per business -> pos_baeren, pos_sonne, ...             |
+  |            images in the volume "images": baeren/, sonne/, ...         |
+  |  postgres: database + role pos_baeren, pos_sonne, ...                   |
+  |  backup:   daily, per business, copied off the server                   |
+  +-------------------------------------------------------------------------+
+  networks: edge = web + backend; db = backend + postgres + backup;
+            portal = web + registration service + postgres
 ```
 
-Everything lives in `deploy/cloud/`. `tenants/<code>.env` is the list of businesses; `tenant.sh` generates
-`compose.tenants.yml` and `caddy/<code>.caddy` from it. Do not edit the generated files.
+Everything lives in `deploy/cloud/`. `tenants/<code>.env` is the list of businesses: the backend reads it, and
+`tenant.sh` generates `caddy/<code>.caddy` from it. Do not edit the generated files. Caddy sets `X-Pos-Business` from
+the subdomain and replaces any value a client sends. A business that is suspended, has an ended trial, or whose
+database cannot be migrated or reached answers "not available"; the others are not affected.
 
 ## 1. Server
 
 - A Linux VPS (e.g. Infomaniak) with Docker Engine and the Compose plugin, `git`, `curl`, `openssl`, `perl` and
   `flock` (the last two are part of every Debian and Ubuntu).
-- Memory: about 1.5 GB for the system, PostgreSQL, Caddy and the registration service, plus about 0.4 GB per
-  business: its backend's limit `POS_BACKEND_MEMORY` (default 384 MB) and its database connections. See "Capacity"
+- Memory: about 1.5 GB for the system, PostgreSQL, Caddy and the registration service, plus the backend's limit
+  `POS_BACKEND_MEMORY_SHARED` (default 1 GB), plus a few MB per database connection in PostgreSQL. See "Capacity"
   below.
 - Open ports 80 and 443 only.
 
 ### Capacity
 
-Each business runs its own backend. Two things limit how many fit on one server: memory, and PostgreSQL's database
-connections (change `tune-hosted-backend-resources`).
+One backend serves all businesses. Two things limit how many fit on one server: the backend's memory, and
+PostgreSQL's database connections (change `tune-hosted-backend-resources`).
 
-| Server memory | Businesses (memory) | Businesses (connections, defaults) |
-|---|---|---|
-| 8 GB | about 16 | 93 |
-| 16 GB | about 36 | 93 |
-| 32 GB | about 76 | 93 (160 with `POS_PG_MAX_CONNECTIONS=500`) |
+Each running business has its own pool of at most `POS_BACKEND_DB_POOL` connections. A pool opens connections only
+while the business works and closes them after 2 minutes without use, so idle businesses hold none. The connection
+budget still counts every running business with its whole pool, so the server never runs out of connections when all
+of them are busy at the same time.
 
-The memory column assumes that every backend may use its whole limit at the same time. In practice a backend uses less
-(below), so this leaves room.
+| Server memory | Businesses (connections, defaults) |
+|---|---|
+| 8 GB | 93 |
+| 16 GB | 93 |
+| 32 GB | 93 (160 with `POS_PG_MAX_CONNECTIONS=500`) |
 
-Measured with `deploy/cloud/loadtest.sh` (one restaurant at its busiest: 6 devices sending orders and payments for 5
-minutes, the print bridge polling every second, plus one QR-code PDF, one CSV export and one image upload of a 4 MB
-photo), with a pool of 3 connections and the default `POS_BACKEND_JAVA_OPTS`:
-
-| Memory limit | Idle | Highest under load | After load | Slowest request | Errors, timeouts, OOM kills |
-|---|---|---|---|---|---|
-| 512 MB | 232 MB | 290 MB | 290 MB | 201 ms (image upload) | none |
-| 384 MB | 226 MB | 286 MB | 272 MB | 158 ms (image upload) | none |
-| 320 MB | 195 MB | 274 MB | 261 MB | 216 ms (image upload) | none |
-
-Orders, invoices and payments took 5 ms or less in half of the cases and 11 ms or less in 95 %, the order history
-52 ms or less in 95 %. The default limit of 384 MB is the
-highest use (290 MB) plus 25 %, rounded up to 32 MB. To measure a business of your own, use a trial business:
+The memory the shared backend needs with 10, 50 and 200 businesses is measured on a trial server (change
+`share-hosted-backend`, task 6.2); until then keep the default `POS_BACKEND_MEMORY_SHARED=1g` and watch
+`docker stats paynesh-cloud-backend-1`. To measure a business of your own, use a trial business:
 `./loadtest.sh https://<code>.<domain>/api <admin PIN>` (it changes its features, menu, tables and printers).
 
-Settings in `.env` for the backends; `./tenant.sh update-all --no-pull` applies them:
+Settings in `.env` for the backend; `./tenant.sh update-all --no-pull` applies them:
 
-- `POS_BACKEND_MEMORY` (default `384m`): memory limit of each backend. A backend that runs out of memory is restarted
-  by Docker; `./tenant.sh list` shows it as `starting` for a moment.
-- `POS_BACKEND_DB_POOL` (default 3): database connections of each backend.
+- `POS_BACKEND_MEMORY_SHARED` (default `1g`): memory limit of the backend. A backend that runs out of memory is
+  restarted by Docker; all businesses are unavailable for about half a minute.
+- `POS_MIGRATION_THREADS` (default 4): businesses whose database is migrated at the same time after a start.
+- `POS_BACKEND_DB_POOL` (default 3): database connections of each running business at most.
 - `POS_BACKEND_JAVA_OPTS` (default
   `-XX:+UseSerialGC -Xss512k -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=48m`): JVM options for a small memory
   footprint. Empty: the JVM's defaults.
+- `POS_TENANTS_GID`: the group that may read `tenants/*.env` besides you. The backend container joins it, and
+  `tenant.sh` sets the group of every registry file. Leave it empty: the first `tenant.sh` command writes 10001 (as
+  root) or your own group into `.env`.
 - `POS_PG_MAX_CONNECTIONS` (default 300): connections of PostgreSQL in total. 20 of them stay free for backups,
   `tenant.sh` and the registration service; the rest is shared by the running businesses. With the defaults that is
   (300 − 20) / 3 = 93 businesses. Raise it when memory allows more businesses than that; each connection costs PostgreSQL
   a few MB. PostgreSQL takes a new value only when it is started again:
 
   ```sh
-  docker compose --env-file .env -f compose.yml -f compose.tenants.yml up -d postgres
+  docker compose --env-file .env -f compose.yml up -d postgres
   ```
 
   This interrupts all businesses for a few seconds; do it outside service hours. Any later `tenant.sh` command that
   starts the services does the same.
-
-To go back to the earlier sizes, set `POS_BACKEND_DB_POOL=10`, `POS_BACKEND_JAVA_OPTS=` (empty) and
-`POS_BACKEND_MEMORY=512m`, then run `./tenant.sh update-all --no-pull`.
 
 ### Server full
 
@@ -181,8 +181,9 @@ waits.
 ./tenant.sh list
 ```
 
-shows code, state (`active`, `suspended`, `trial-ended`, or `creating`), health of the backend (`healthy`, `starting`,
-`unhealthy`, `stopped`), plan (`trial` or `licensed`), last day (`-` without end) and name. The last line shows the
+shows code, state (`active`, `suspended`, `trial-ended`, or `creating`), health (`healthy`; `starting` while its
+database is migrated; `failed` when the migration failed; `unavailable` when its database does not answer; `down` when
+the backend does not answer; `stopped` when it does not run), plan (`trial` or `licensed`), last day (`-` without end) and name. The last line shows the
 database connections in use and for how many more businesses there is room (section 1, "Capacity").
 
 ### Suspend and resume
@@ -191,6 +192,9 @@ database connections in use and for how many more businesses there is room (sect
 ./tenant.sh suspend baeren   # web and app show "not available"; all data is kept
 ./tenant.sh resume baeren
 ```
+
+Neither restarts the backend: `tenant.sh` changes the registry and tells the backend to read it again. The other
+businesses do not notice. The backend also reads the registry every minute by itself.
 
 ### Trial and licence
 
@@ -221,14 +225,12 @@ Ended trials are kept until you delete them. Data protection law asks you not to
 check `./tenant.sh list` for `trial-ended` from time to time. **This cannot be undone.** For the business `tanne`:
 
 ```sh
-dc() { docker compose --env-file .env -f compose.yml -f compose.tenants.yml "$@"; }
+dc() { docker compose --env-file .env -f compose.yml "$@"; }
 ./tenant.sh list | grep '^tanne '           # must say trial-ended
-dc exec postgres dropdb -U postgres pos_tanne   # in the database name, "-" of the code is "_"
 rm tenants/tanne.env tenants/tanne.plan
-./tenant.sh generate
-dc up -d backup
-dc exec web caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
-docker volume rm paynesh-cloud_images-tanne
+./tenant.sh generate                        # the backend forgets tanne, Caddy no longer answers for it
+dc exec postgres dropdb -U postgres pos_tanne   # in the database name, "-" of the code is "_"
+dc exec -u root backend rm -rf /data/images/tanne
 rm -r backups/tanne
 ```
 
@@ -243,12 +245,51 @@ Take a backup first (`./tenant.sh backup`), then:
 ./tenant.sh update-all
 ```
 
-It pulls the latest version, builds the images once, and restarts the backends one after another; each migrates its
-database when it starts. It lists every business whose backend does not become healthy and then exits with an error;
-the others run the new version. Check a failed business with `docker compose --env-file .env -f compose.yml -f
-compose.tenants.yml logs backend-<code>`. Use `--no-pull` to rebuild the checked-out version.
+It pulls the latest version, builds the images once, and restarts the shared backend, which then migrates every
+business's database (`POS_MIGRATION_THREADS` at a time). It prints `healthy` or `FAILED` for every running business
+and exits with an error if one failed. A failed business answers "not available"; the others run the new version.
+Its log lines carry its code:
 
-Update outside service hours: each backend is unavailable for about half a minute.
+```sh
+docker compose --env-file .env -f compose.yml logs backend | grep '\[baeren\]'
+```
+
+After fixing the cause, `./tenant.sh generate` makes the backend try the migration again (it also tries every minute by
+itself). Use `--no-pull` to rebuild the checked-out version.
+
+**Update outside opening hours:** all businesses are unavailable while the backend restarts, about half a minute plus
+the migrations.
+
+### Move to the shared backend
+
+A server set up before change `share-hosted-backend` runs one backend container per business. `tenant.sh` refuses to
+work on it until it is moved, once:
+
+```sh
+git pull
+./tenant.sh migrate-to-shared
+```
+
+It backs up every business, copies each image volume `images-<code>` into the shared volume `images` (as `<code>/`),
+stops the old backends, starts the shared one and checks every running business over HTTPS. All businesses are
+unavailable for a few minutes, so do it outside opening hours. Logins, data and images stay; staff stay logged in
+only until the old backends stop. The old image volumes and the old `compose.tenants.yml` (renamed to
+`compose.tenants.yml.before-shared`) are kept. After checking the businesses, remove the old volumes:
+
+```sh
+./tenant.sh migrate-to-shared --cleanup
+```
+
+**Way back**, before `--cleanup` (images uploaded since the move are lost):
+
+```sh
+dc() { docker compose --env-file .env -f compose.yml "$@"; }
+dc stop backend
+git checkout <the version before>           # tenant.sh and compose.yml of the per-business setup
+mv compose.tenants.yml.before-shared compose.tenants.yml
+./tenant.sh generate
+docker compose --env-file .env -f compose.yml -f compose.tenants.yml up -d --remove-orphans
+```
 
 ## 3. Registration
 
@@ -354,7 +395,7 @@ logged as `BACKUP FAILED <code>`; the others are still backed up.
 ```sh
 ./tenant.sh backup            # all businesses now
 ./tenant.sh backup baeren     # one business now
-docker compose --env-file .env -f compose.yml -f compose.tenants.yml logs --tail 20 backup
+docker compose --env-file .env -f compose.yml logs --tail 20 backup
 ```
 
 Check once a week that new files arrive in the bucket.
@@ -366,7 +407,8 @@ ls backups/baeren             # or list the bucket; pick the stamp, e.g. 2026-11
 ./tenant.sh restore baeren 2026-11-30_0330
 ```
 
-Only `baeren` is stopped and replaced; the other businesses keep running. A backup that is no longer on the server
+Only `baeren` answers "not available" while its database and images are replaced; the other businesses keep running,
+also in the shared backend. A backup that is no longer on the server
 is fetched from the bucket. If the restore fails, the database stays as it was.
 
 ### Restore the registration data
@@ -416,8 +458,14 @@ Apps built with `API_BASE_URL` (on-site installations) keep connecting to that a
 
 ## 6. Security notes
 
-- The backends are not reachable from outside; only Caddy is. Each business's database role can connect to its own
-  database only.
+- The backend is not reachable from outside; only Caddy is, and only Caddy shares a network with it. The registration
+  service cannot reach it. Each business's database role can connect to its own database only, and the backend
+  connects to each database with that business's role.
+- A request without `X-Pos-Business`, or for a business that does not run, gets "not available"; no request can
+  touch two businesses. Management requests (`/internal/businesses`, used by `tenant.sh`) are answered only on port
+  8091 inside the backend container, which no network reaches; over HTTPS `/api/internal/...` does not exist.
+- `tenants/*.env` holds the database passwords. It is readable by you and the group `POS_TENANTS_GID` only, and
+  mounted read-only into the backend.
 - Logins: 5 wrong PINs lock an account for 5 minutes; 20 failed logins from one address within 15 minutes block that
   address for 15 minutes. A blocked address shows in the backend log as `Logins from <address> rejected`.
 - The registration service has no access to Docker or to the businesses' databases. It stores the chosen PIN only as a
@@ -426,7 +474,9 @@ Apps built with `API_BASE_URL` (on-site installations) keep connecting to that a
 
 ## 7. Trial run
 
-`./selftest.sh` checks the whole setup on a trial machine: two businesses, HTTPS, separation, suspend/resume, backup
-and restore, and registration from the form to the licence, with a local mail server. It sets test values in `.env`.
+`./selftest.sh` checks the whole setup on a trial machine: two businesses, HTTPS, separation, the networks of the
+shared backend, creating and restoring a business while another one takes orders, a failed migration during
+`update-all`, suspend/resume, backup and restore, and registration from the form to the licence, with a local mail
+server. It sets test values in `.env`.
 It only runs with `POS_CLOUD_DOMAIN` ending in `.test` and `POS_CADDY_GLOBAL=local_certs`, and is what CI
 runs. Never run it on a production server.
