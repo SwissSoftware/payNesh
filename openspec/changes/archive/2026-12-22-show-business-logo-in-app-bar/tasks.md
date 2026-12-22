@@ -17,7 +17,7 @@
 ## 4. Integration check
 
 - [x] 4.1 Run `flutter analyze` and the full `flutter test` in `app/`. Both must be clean and green, including the existing `branding_test.dart`, `phone_usability_test.dart` and `settings_test.dart`.
-- [ ] 4.2 Manual check in the browser build (or on a phone): upload a colour PNG logo as admin, confirm that it appears sharp next to the PayNesh logo at about 1024 px and 360 px width, and that removing it restores the previous top bar.
+- [x] 4.2 Manual check in the browser build (or on a phone): upload a colour PNG logo as admin, confirm that it appears sharp next to the PayNesh logo at about 1024 px and 360 px width, and that removing it restores the previous top bar.
 
 ## Workflow follow-up
 
