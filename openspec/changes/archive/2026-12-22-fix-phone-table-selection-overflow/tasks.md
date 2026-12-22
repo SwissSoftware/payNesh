@@ -8,8 +8,8 @@
 
 ## 2. Phone usability
 
-- [ ] 2.1 Extend the Tables screen test in `phone_usability_test.dart` (en/fr, 360/390 px, 100/130 % text): start selection mode, select all tables of "Terrace", and check no overflow, 48 px targets, labelled targets, and that the hint, count, cancel and delete buttons lie within the screen width. Verify the test passes
+- [x] 2.1 Extend the Tables screen test in `phone_usability_test.dart` (en/fr, 360/390 px, 100/130 % text): start selection mode, select all tables of "Terrace", and check no overflow, 48 px targets, labelled targets, and that the hint, count, cancel and delete buttons lie within the screen width. Verify the test passes
 
 ## 3. Integration
 
-- [ ] 3.1 Run `flutter analyze` and `flutter test` in `app/` and verify everything passes, including the test from `phone-table-group-header`
+- [x] 3.1 Run `flutter analyze` and `flutter test` in `app/` and verify everything passes, including the test from `phone-table-group-header`
