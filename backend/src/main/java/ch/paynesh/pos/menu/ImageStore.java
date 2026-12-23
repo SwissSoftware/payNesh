@@ -15,14 +15,17 @@ import javax.imageio.ImageWriteParam;
 import javax.imageio.ImageWriter;
 import javax.imageio.stream.MemoryCacheImageOutputStream;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import ch.paynesh.pos.business.CurrentBusiness;
 import ch.paynesh.pos.common.ImageFiles;
 
 /**
  * Validates uploaded images, stores a WebP display version (max 512 px) under a content-hash file name, and drops
- * the original (design D8).
+ * the original (design D8). On a shared hosted backend each business has its own directory
+ * {@code <image-dir>/<code>/} (change share-hosted-backend, design D6).
  */
 @Component
 public class ImageStore {
@@ -33,15 +36,37 @@ public class ImageStore {
 
 	private static final Pattern REF = Pattern.compile("[0-9a-f]{32}\\.webp");
 
-	private final Path dir;
+	private final Path base;
 
-	public ImageStore(@Value("${pos.image-dir}") Path dir) {
-		this.dir = dir.toAbsolutePath();
+	private final CurrentBusiness current;
+
+	public ImageStore(Path dir) {
+		this(dir, CurrentBusiness.single(""));
+	}
+
+	@Autowired
+	public ImageStore(@Value("${pos.image-dir}") Path dir, CurrentBusiness current) {
+		this.base = dir.toAbsolutePath();
+		this.current = current;
+		createDirectories(this.base);
+	}
+
+	/** The directory of the current business. */
+	private Path dir() {
+		if (!current.multiBusiness()) {
+			return base;
+		}
+		Path dir = base.resolve(current.code());
+		createDirectories(dir);
+		return dir;
+	}
+
+	private static void createDirectories(Path dir) {
 		try {
-			Files.createDirectories(this.dir);
+			Files.createDirectories(dir);
 		}
 		catch (IOException ex) {
-			throw new UncheckedIOException("Cannot create image directory " + this.dir, ex);
+			throw new UncheckedIOException("Cannot create image directory " + dir, ex);
 		}
 	}
 
@@ -50,7 +75,7 @@ public class ImageStore {
 		BufferedImage image = ImageFiles.validateAndDecode(upload);
 		byte[] webp = encodeWebp(ImageFiles.resize(image, MAX_EDGE_PX));
 		String ref = ImageFiles.contentName(webp, "webp");
-		ImageFiles.writeOnce(dir, ref, webp);
+		ImageFiles.writeOnce(dir(), ref, webp);
 		return ref;
 	}
 
@@ -58,7 +83,7 @@ public class ImageStore {
 		if (ref == null || !REF.matcher(ref).matches()) {
 			return Optional.empty();
 		}
-		Path path = dir.resolve(ref);
+		Path path = dir().resolve(ref);
 		return Files.isRegularFile(path) ? Optional.of(path) : Optional.empty();
 	}
 

@@ -106,6 +106,20 @@ public abstract class IntegrationTest {
 
 	@BeforeEach
 	void resetState() {
+		clearTables(jdbc);
+		settingsService.clearCache();
+		clock.reset();
+		printing.reset();
+		discoveryTargets.reset();
+		localNetworks.reset();
+		loginAddressLimit.reset();
+		guestAddressLimit.reset();
+		payments = (FakePaymentProvider) payrexx;
+		payments.reset();
+	}
+
+	/** Empties the tables tests write to and resets the settings row; also used per business on a shared backend. */
+	public static void clearTables(JdbcClient jdbc) {
 		jdbc.sql("DELETE FROM idempotency_key").update();
 		jdbc.sql("DELETE FROM print_job").update();
 		jdbc.sql("DELETE FROM order_line_printer").update();
@@ -130,7 +144,6 @@ public abstract class IntegrationTest {
 				    postal_code = NULL, city = NULL, phone = NULL, email = NULL, website = NULL, iban = NULL,
 				    account_holder = NULL, vat_enabled = FALSE, vat_uid = NULL, logo_ref = NULL,
 				    logo_on_receipts = FALSE, logo_on_tickets = FALSE, currency = 'CHF'""").update();
-		settingsService.clearCache();
 		jdbc.sql("DELETE FROM floor_plan_element").update();
 		jdbc.sql("UPDATE floor_plan SET width = 30, height = 20").update();
 		jdbc.sql("DELETE FROM dining_table").update();
@@ -139,14 +152,6 @@ public abstract class IntegrationTest {
 		jdbc.sql("DELETE FROM category").update();
 		jdbc.sql("DELETE FROM session").update();
 		jdbc.sql("DELETE FROM staff").update();
-		clock.reset();
-		printing.reset();
-		discoveryTargets.reset();
-		localNetworks.reset();
-		loginAddressLimit.reset();
-		guestAddressLimit.reset();
-		payments = (FakePaymentProvider) payrexx;
-		payments.reset();
 	}
 
 	protected long createStaff(String username, Role role, String pin) {

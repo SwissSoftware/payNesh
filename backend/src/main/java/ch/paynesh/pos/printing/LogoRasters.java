@@ -10,7 +10,11 @@ import javax.imageio.ImageIO;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+
+import ch.paynesh.pos.business.PerBusiness;
+import ch.paynesh.pos.business.PerBusinessState;
 
 import ch.paynesh.pos.settings.LogoStore;
 
@@ -26,12 +30,20 @@ public class LogoRasters {
 	private final LogoStore logos;
 
 	/**
-	 * Rasters by logo reference and paper width; files are content-addressed and never change, so entries stay valid.
+	 * Rasters by logo reference and paper width, per business (change share-hosted-backend, design D6); files are
+	 * content-addressed and never change, so entries stay valid.
 	 */
-	private final Map<String, MonoRaster> rasters = new ConcurrentHashMap<>();
+	private final PerBusiness<Map<String, MonoRaster>> perBusiness;
 
 	public LogoRasters(LogoStore logos) {
 		this.logos = logos;
+		this.perBusiness = PerBusiness.single(ConcurrentHashMap::new);
+	}
+
+	@Autowired
+	public LogoRasters(LogoStore logos, PerBusinessState state) {
+		this.logos = logos;
+		this.perBusiness = state.create(ConcurrentHashMap::new);
 	}
 
 	/**
@@ -40,6 +52,7 @@ public class LogoRasters {
 	 */
 	public Optional<MonoRaster> raster(String ref, Printer.PaperWidth paper) {
 		String key = ref + "@" + paper.mm();
+		Map<String, MonoRaster> rasters = perBusiness.get();
 		MonoRaster cached = rasters.get(key);
 		if (cached != null) {
 			return Optional.of(cached);

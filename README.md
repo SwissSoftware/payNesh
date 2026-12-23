@@ -37,8 +37,9 @@ connected by USB, so the app on the phone reaches the backend as `localhost:8083
 
 Backend settings come from environment variables: `POS_DB_URL`, `POS_DB_USER`, `POS_DB_PASSWORD`,
 `POS_PORT` (default 8083; set it to use another backend port), `POS_CORS_ALLOWED_ORIGINS` (default
-`http://localhost:5173`). The app reads the backend URL from `--dart-define=API_BASE_URL=...` (default
-`http://localhost:8083`); set it to the matching URL if you override `POS_PORT`.
+`http://localhost:5173`), `POS_DB_POOL_SIZE` and `POS_DB_POOL_MIN_IDLE` (largest and smallest number of database
+connections the backend keeps, both default 10; hosted backends use fewer). The app reads the backend URL from
+`--dart-define=API_BASE_URL=...` (default `http://localhost:8083`); set it to the matching URL if you override `POS_PORT`.
 Android and iOS builds: see [docs/operations.md](docs/operations.md#mobile-apps) (backend URL and root certificate are
 fixed at build time).
 
@@ -58,8 +59,11 @@ CI (`.github/workflows/ci.yml`) runs the same tests on every push to `main` and 
 The on-site server runs `deploy/docker-compose.yml`: Caddy (HTTPS, serves the web app, proxies `/api` to the
 backend), the backend, PostgreSQL, and a daily backup. See [docs/operations.md](docs/operations.md).
 
-Hosted installations (one backend and database per business on a shared server, one subdomain each) run from
-`deploy/cloud/` and are managed with `deploy/cloud/tenant.sh`. See [docs/cloud-operations.md](docs/cloud-operations.md).
+Hosted installations (one shared backend for many businesses, each with its own database, role, image directory and
+subdomain) run from `deploy/cloud/` and are managed with `deploy/cloud/tenant.sh`. The backend serves several
+businesses when `POS_TENANTS_DIR` points to the registry `tenants/*.env`; the business of a request comes from the
+`X-Pos-Business` header that Caddy sets from the subdomain. Without `POS_TENANTS_DIR` (on site, development) it serves
+one business as before. See [docs/cloud-operations.md](docs/cloud-operations.md).
 
 ## API
 

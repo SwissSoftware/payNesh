@@ -10,8 +10,11 @@ import java.util.concurrent.Executors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import ch.paynesh.pos.business.BusinessStartup;
+import ch.paynesh.pos.business.CurrentBusiness;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 
@@ -23,7 +26,7 @@ import jakarta.annotation.PreDestroy;
  * sent again automatically; configuration errors fail at once.
  */
 @Component
-public class PrintWorker {
+public class PrintWorker implements BusinessStartup {
 
 	private static final Logger log = LoggerFactory.getLogger(PrintWorker.class);
 
@@ -45,8 +48,17 @@ public class PrintWorker {
 
 	private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
 
+	private final CurrentBusiness current;
+
 	public PrintWorker(PrintJobRepository jobs, PrinterRepository printers, PrinterTransports transports, Clock clock,
 			PrinterStatusMonitor monitor) {
+		this(jobs, printers, transports, clock, monitor, CurrentBusiness.single(""));
+	}
+
+	@Autowired
+	public PrintWorker(PrintJobRepository jobs, PrinterRepository printers, PrinterTransports transports, Clock clock,
+			PrinterStatusMonitor monitor, CurrentBusiness current) {
+		this.current = current;
 		this.jobs = jobs;
 		this.printers = printers;
 		this.transports = transports;
@@ -54,9 +66,23 @@ public class PrintWorker {
 		this.monitor = monitor;
 	}
 
-	/** Runs once at startup, before the scheduler starts the worker. */
+	/**
+	 * Runs once at startup, before the scheduler starts the worker. On a shared hosted backend it runs for each business
+	 * after its migration instead (change share-hosted-backend, design D5).
+	 */
 	@PostConstruct
 	void startup() {
+		if (!current.multiBusiness()) {
+			recover();
+		}
+	}
+
+	@Override
+	public void businessStarted(String code, String initialLanguage) {
+		recover();
+	}
+
+	private void recover() {
 		recoverInterrupted();
 		failPendingOfInactivePrinters();
 	}

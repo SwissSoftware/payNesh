@@ -13,3 +13,6 @@ compose.tenants.yml.tmp
 backups/
 .caddy-root.crt
 .create-*.log
+.loadtest.log
+.update-all.log
+compose.tenants.yml.before-shared

@@ -5,6 +5,11 @@ spring:
     url: ${POS_DB_URL:jdbc:postgresql://localhost:5432/pos}
     username: ${POS_DB_USER:pos}
     password: ${POS_DB_PASSWORD:pos}
+    # Spring Boot's defaults on site. Hosted backends get a small pool, so that one PostgreSQL serves many businesses
+    # (change tune-hosted-backend-resources, design D1).
+    hikari:
+      maximum-pool-size: ${POS_DB_POOL_SIZE:10}
+      minimum-idle: ${POS_DB_POOL_MIN_IDLE:10}
   flyway:
     locations: classpath:db/migration
   # Texts in the business language (change add-multilanguage-support, design D3). messages.properties is English and
@@ -22,6 +27,11 @@ spring:
       max-file-size: 10MB
       max-request-size: 10MB
 
+logging:
+  pattern:
+    # The business of a request or job, e.g. "INFO [baeren]"; nothing on site (change share-hosted-backend, D6).
+    level: "%5p%replace( [%X{business}]){' \\[\\]', ''}"
+
 server:
   port: ${POS_PORT:8083}
   # The backend is reached only through Caddy: take the client address from X-Forwarded-For when the request comes
@@ -34,6 +44,18 @@ springdoc:
     enabled: ${POS_API_DOCS:true}
 
 pos:
+  # Directory of the business registry tenants/*.env on a shared hosted backend; empty on site, where the backend serves
+  # one business (change share-hosted-backend, design D2, D3).
+  tenants-dir: ${POS_TENANTS_DIR:}
+  tenants:
+    # Each business's database is <db-url>pos_<code>, with role pos_<code> (design D4).
+    db-url: ${POS_TENANTS_DB_URL:jdbc:postgresql://postgres:5432/}
+    # Port of /internal/businesses; reached only from inside the container (design D3). 0 switches it off.
+    management-port: ${POS_MANAGEMENT_PORT:8091}
+    # Businesses migrated at the same time at startup (design D5).
+    migration-threads: ${POS_MIGRATION_THREADS:4}
+    # Periodic reload of the registry, for manual edits and retries of failed businesses (design D3).
+    reload-interval: ${POS_TENANTS_RELOAD_INTERVAL:60s}
   # Code of a hosted business, e.g. "baeren"; shown as its name until the admin sets one (design D6).
   business-code: ${POS_BUSINESS_CODE:}
   # true on hosted installations (set by deploy/cloud/tenant.sh); self-ordering can only be switched on there (change

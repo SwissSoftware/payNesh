@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import ch.paynesh.pos.business.CurrentBusiness;
 import ch.paynesh.pos.common.ApiException;
 import ch.paynesh.pos.common.Money;
 import ch.paynesh.pos.inventory.InventoryService;
@@ -56,7 +56,7 @@ public class GuestController {
 
 	private final InventoryService inventory;
 
-	private final String businessCode;
+	private final CurrentBusiness business;
 
 	private final GuestOrderService orders;
 
@@ -67,7 +67,7 @@ public class GuestController {
 	private final GuestRepository guests;
 
 	public GuestController(GuestEntryService entries, SettingsService settings, MenuRepository menu,
-			InventoryService inventory, @Value("${pos.business-code:}") String businessCode,
+			InventoryService inventory, CurrentBusiness business,
 			GuestOrderService orders, ch.paynesh.pos.order.OrderRepository orderRepository,
 			ch.paynesh.pos.payment.PaymentRepository payments, GuestRepository guests) {
 		this.orders = orders;
@@ -78,7 +78,7 @@ public class GuestController {
 		this.settings = settings;
 		this.menu = menu;
 		this.inventory = inventory;
-		this.businessCode = businessCode;
+		this.business = business;
 	}
 
 	public record TableView(String number, String name) {
@@ -112,7 +112,7 @@ public class GuestController {
 	public ResponseEntity<EntryView> entry(@PathVariable String token) {
 		GuestEntryService.Entry entry = entries.resolve(token);
 		Settings s = settings.get();
-		String name = s.businessName() != null && !s.businessName().isBlank() ? s.businessName() : businessCode;
+		String name = s.businessName() != null && !s.businessName().isBlank() ? s.businessName() : business.code();
 		var table = entry.table() == null ? null : new TableView(entry.table().number(), entry.table().name());
 		var view = new EntryView(name, s.logoRef() == null ? null : "/logos/" + s.logoRef(), s.language(),
 				s.currency(), s.has(Feature.TABLES), entry.state().name().toLowerCase(), table,
