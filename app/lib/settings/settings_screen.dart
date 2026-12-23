@@ -20,6 +20,7 @@ class SettingsScreen extends StatefulWidget {
     super.key,
     required this.api,
     required this.controller,
+    required this.currentUserName,
     this.pickImage = pickImageFromDevice,
     this.isAdmin = true,
     this.openUrl,
@@ -27,6 +28,10 @@ class SettingsScreen extends StatefulWidget {
 
   final SettingsApi api;
   final SettingsController controller;
+
+  /// Shown as "Logged in as …" at the top, since phones hide the name in the
+  /// top bar (change show-business-logo-in-app-bar, design D6).
+  final String currentUserName;
   final ImagePicker pickImage;
 
   /// Only admins change the business language; others see it read-only.
@@ -464,6 +469,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        ListTile(
+          key: const Key('settings-current-user'),
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.person),
+          title: Text(l10n.settingsLoggedInAs(widget.currentUserName)),
+        ),
         Text(l10n.settingsTemplateTitle, style: text.titleMedium),
         Text(
           l10n.settingsTemplateCurrent(_settings.template.label(l10n)),
@@ -515,7 +526,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 24),
           PaymentProviderSection(api: widget.api),
         ],
-        if (widget.isAdmin && _settings.has(Feature.selfOrdering) && !_settings.has(Feature.tables)) ...[
+        if (widget.isAdmin &&
+            _settings.has(Feature.selfOrdering) &&
+            !_settings.has(Feature.tables)) ...[
           const SizedBox(height: 24),
           CounterOrderingSection(api: widget.api, openUrl: widget.openUrl),
         ],

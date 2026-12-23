@@ -9,6 +9,7 @@ import '../api/api_client.dart';
 import '../l10n/language.dart';
 import 'floor_plan_api.dart';
 import 'floor_plan_draft.dart';
+import 'floor_plan_export.dart';
 import 'floor_plan_models.dart';
 import 'floor_plan_view.dart';
 
@@ -447,6 +448,9 @@ class _FloorPlanEditorState extends State<FloorPlanEditor> {
             icon: const Icon(Icons.undo),
             label: Text(l10n.floorPlanDiscard),
           ),
+          // Exports the saved plan, so not while there are changes (change
+          // export-floor-plan-pdf, design D6).
+          if (!_draft.plan.isEmpty) FloorPlanExportButton(api: widget.api, saveFirst: dirty),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [

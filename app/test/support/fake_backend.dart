@@ -1183,6 +1183,13 @@ class FakeBackend {
   /// The bodies of `PUT /admin/floor-plan`, oldest first.
   final floorPlanSaves = <Map<String, dynamic>>[];
 
+  /// The `paper` of each `GET /floor-plan.pdf`, oldest first (change
+  /// export-floor-plan-pdf).
+  final floorPlanPdfPapers = <String>[];
+
+  /// When set, `GET /floor-plan.pdf` fails with this problem detail.
+  String? floorPlanPdfError;
+
   /// Places table [id] like a saved plan would.
   void placeTable(int id, int x, int y, {int w = 1, int h = 1, String shape = 'RECT'}) {
     tables.firstWhere((t) => t['id'] == id)['plan'] = {'x': x, 'y': y, 'w': w, 'h': h, 'shape': shape};
@@ -1215,9 +1222,20 @@ class FakeBackend {
 
   http.Response? _floorPlanRoutes(http.Request r, Map<String, dynamic>? body) {
     final path = r.url.path;
-    if (path != '/floor-plan' && path != '/admin/floor-plan') return null;
+    if (path != '/floor-plan' && path != '/admin/floor-plan' && path != '/floor-plan.pdf') return null;
     if (!salon.has('tables')) {
       return _json(409, {'status': 409, 'detail': 'Tables are switched off', 'code': 'feature_disabled'});
+    }
+    if (path == '/floor-plan.pdf') {
+      if (r.method != 'GET') return null;
+      final paper = r.url.queryParameters['paper'] ?? 'A4';
+      floorPlanPdfPapers.add(paper);
+      if (floorPlanPdfError case final detail?) return _problem(500, detail);
+      if (!const ['A4', 'A3', 'A2'].contains(paper)) {
+        return _problem(400, 'Validation failed', {'paper': 'Paper size must be A4, A3, or A2'});
+      }
+      return http.Response.bytes([37, 80, 68, 70], 200,
+          headers: {'content-disposition': 'attachment; filename="Floor-plan.pdf"'});
     }
     if (r.method == 'GET') return _json(200, _planJson(admin: path.startsWith('/admin')));
     if (r.method != 'PUT' || path != '/admin/floor-plan') return null;

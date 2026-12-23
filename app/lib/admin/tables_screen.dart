@@ -5,6 +5,7 @@ import '../api/api_client.dart';
 import '../floorplan/floor_plan_api.dart';
 import '../floorplan/floor_plan_draft.dart';
 import '../floorplan/floor_plan_editor.dart';
+import '../floorplan/floor_plan_export.dart';
 import '../floorplan/floor_plan_view.dart';
 import '../home/section_guard.dart';
 import '../l10n/language.dart';
@@ -185,8 +186,13 @@ class _TablesScreenState extends State<TablesScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(context.l10n.floorPlanPhoneHint, key: const Key('plan-phone-hint')),
+            padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+            child: Row(
+              children: [
+                Expanded(child: Text(context.l10n.floorPlanPhoneHint, key: const Key('plan-phone-hint'))),
+                if (!_draft.saved.isEmpty) FloorPlanExportButton(api: widget.floorPlanApi!),
+              ],
+            ),
           ),
           Expanded(child: FloorPlanView(plan: _draft.saved)),
         ],

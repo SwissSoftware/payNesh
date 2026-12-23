@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -14,11 +15,16 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.openpdf.text.pdf.PdfReader;
+import org.openpdf.text.pdf.parser.PdfTextExtractor;
 
 import ch.paynesh.pos.settings.Template;
 import ch.paynesh.pos.support.IntegrationTest;
 
-/** Spec floor-plan: waiter and admin endpoints (change add-floor-plan, task 2.2). */
+/**
+ * Spec floor-plan: waiter and admin endpoints (change add-floor-plan, task 2.2) and the PDF export (change
+ * export-floor-plan-pdf, task 2.2).
+ */
 class FloorPlanApiTest extends IntegrationTest {
 
 	private String admin;
@@ -138,6 +144,62 @@ class FloorPlanApiTest extends IntegrationTest {
 		save("{\"width\":30,\"height\":20,\"tables\":[],\"zones\":[],\"elements\":[]}").andExpect(status().isConflict())
 			.andExpect(jsonPath("$.code").value("feature_disabled"));
 		assertThat(jdbc.sql("SELECT width FROM floor_plan").query(Integer.class).single()).isEqualTo(40);
+	}
+
+	@Test
+	void waiterExportsThePlanAsPdf() throws Exception {
+		jdbc.sql("UPDATE installation_settings SET language = 'de', business_name = 'Café Nesh'").update();
+		settingsService.clearCache();
+		jdbc.sql("UPDATE dining_table SET active = FALSE WHERE id = ?").param(t1).update();
+		String waiter = waiterToken();
+
+		byte[] pdf = as(waiter, get("/floor-plan.pdf")).andExpect(status().isOk())
+			.andExpect(header().string("Content-Type", "application/pdf"))
+			.andExpect(header().string("Cache-Control", "no-store"))
+			.andExpect(header().string("Content-Disposition",
+					org.hamcrest.Matchers.containsString("attachment; filename=\"Tischplan.pdf\"")))
+			.andReturn()
+			.getResponse()
+			.getContentAsByteArray();
+
+		var reader = new PdfReader(pdf);
+		assertThat(reader.getNumberOfPages()).isEqualTo(1);
+		// The 40 × 25 plan is wide: landscape (design D7).
+		assertThat(reader.getPageSize(1).getWidth()).isEqualTo(Paper.A4.size().getHeight());
+		assertThat(reader.getPageSize(1).getHeight()).isEqualTo(Paper.A4.size().getWidth());
+		String text = new PdfTextExtractor(reader).getTextFromPage(1);
+		assertThat(text).contains("Café Nesh – Tischplan", "12", "Terrace", "Bar").doesNotContain("T1");
+	}
+
+	@Test
+	void adminExportsOnA2() throws Exception {
+		byte[] pdf = as(admin, get("/floor-plan.pdf").param("paper", "A2")).andExpect(status().isOk())
+			.andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("Floor-plan.pdf")))
+			.andReturn()
+			.getResponse()
+			.getContentAsByteArray();
+
+		var reader = new PdfReader(pdf);
+		assertThat(reader.getNumberOfPages()).isEqualTo(1);
+		// The 40 × 25 plan is wide: landscape (design D7).
+		assertThat(reader.getPageSize(1).getWidth()).isEqualTo(Paper.A2.size().getHeight());
+		assertThat(reader.getPageSize(1).getHeight()).isEqualTo(Paper.A2.size().getWidth());
+		assertThat(new PdfTextExtractor(reader).getTextFromPage(1)).contains("12", "T1");
+	}
+
+	@Test
+	void unknownPaperSizeIsAValidationError() throws Exception {
+		as(admin, get("/floor-plan.pdf").param("paper", "A5")).andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.errors.paper").value("Paper size must be A4, A3, or A2"));
+	}
+
+	@Test
+	void pdfNeedsASessionAndTables() throws Exception {
+		mvc.perform(get("/floor-plan.pdf")).andExpect(status().isUnauthorized());
+		settingsService.applyTemplate(Template.SALON);
+		as(admin, get("/floor-plan.pdf")).andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("feature_disabled"))
+			.andExpect(jsonPath("$.detail").isNotEmpty());
 	}
 
 	// --- helpers

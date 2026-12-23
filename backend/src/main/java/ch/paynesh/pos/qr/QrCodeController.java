@@ -15,6 +15,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import ch.paynesh.pos.business.CurrentBusiness;
 import ch.paynesh.pos.common.ApiException;
+import ch.paynesh.pos.common.PdfDownloads;
 import ch.paynesh.pos.common.Texts;
 import ch.paynesh.pos.guest.GuestRepository;
 import ch.paynesh.pos.settings.Feature;
@@ -49,6 +50,8 @@ public class QrCodeController {
 
 	public QrCodeController(SettingsService settings, TableService tableService, TableRepository tables,
 			GuestRepository guests, Texts texts, CurrentBusiness business) {
+	public QrCodeController(SettingsService settings, TableService tableService, TableRepository tables,
+			GuestRepository guests, Texts texts) {
 		this.settings = settings;
 		this.tableService = tableService;
 		this.tables = tables;
@@ -69,9 +72,9 @@ public class QrCodeController {
 		List<QrCardPdf.Card> cards = tableService.active()
 			.stream()
 			.map(t -> new QrCardPdf.Card(orderUrl(tokens.get(t.id())), texts.get(language, "qr.table", t.number()),
-					t.name(), businessName(s), texts.get(language, "qr.tableInstruction")))
+					t.name(), settings.businessName(s), texts.get(language, "qr.tableInstruction")))
 			.toList();
-		return pdf(QrCardPdf.render(cards), texts.get(language, "qr.tablesFileName"));
+		return PdfDownloads.of(QrCardPdf.render(cards), texts.get(language, "qr.tablesFileName"));
 	}
 
 	@PostMapping("/admin/tables/{id}/qr-token")
@@ -97,9 +100,10 @@ public class QrCodeController {
 		}
 		Settings s = settings.get();
 		Language language = s.language();
-		var card = new QrCardPdf.Card(orderUrl(guests.businessToken()), businessName(s), null, businessName(s),
+		String name = settings.businessName(s);
+		var card = new QrCardPdf.Card(orderUrl(guests.businessToken()), name, null, name,
 				texts.get(language, "qr.counterInstruction"));
-		return pdf(QrCardPdf.render(List.of(card)), texts.get(language, "qr.counterFileName"));
+		return PdfDownloads.of(QrCardPdf.render(List.of(card)), texts.get(language, "qr.counterFileName"));
 	}
 
 	public record MonitorView(String url) {

@@ -516,6 +516,7 @@
   "languageTitle": "Lingua",
   "languageHelp": "La lingua delle app, delle comande e delle fatture di questa attività. Vale dopo il salvataggio.",
   "languageReadOnlyHelp": "Solo un admin può cambiare la lingua.",
+  "settingsLoggedInAs": "Accesso come {name}",
   "settingsFieldBusinessName": "Nome dell'attività",
   "settingsFieldStreet": "Via",
   "settingsFieldPostalCode": "NAP",
@@ -724,5 +725,10 @@
   "floorPlanStay": "Resta",
   "floorPlanDiscardConfirm": "Annulla le modifiche",
   "floorPlanZoom": "Zoom",
-  "floorPlanSelectHint": "Seleziona un elemento della pianta per modificarlo."
+  "floorPlanSelectHint": "Seleziona un elemento della pianta per modificarlo.",
+  "floorPlanExport": "Esporta PDF",
+  "floorPlanExportTitle": "Esporta pianta dei tavoli",
+  "floorPlanExportPaper": "Formato carta",
+  "floorPlanExportConfirm": "Esporta",
+  "floorPlanExportSaveFirst": "Salva prima la pianta"
 }

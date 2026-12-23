@@ -33,7 +33,7 @@ While the app restores a session it SHALL show the logo mark with a progress ind
 
 #### Scenario: Home screen
 - **WHEN** a waiter is logged in and on "Orders"
-- **THEN** the top bar shows the compact PayNesh POS logo and the title "Orders", and the user name and logout button remain visible on a 360 px wide phone
+- **THEN** the top bar shows the compact PayNesh POS logo and the title "Orders", and the logout button remains visible on a 360 px wide phone
 
 ### Requirement: Logo legibility and accessibility
 The logo SHALL stay sharp at every display size and pixel density, SHALL have sufficient contrast on light and dark backgrounds, and SHALL be announced by screen readers as "PayNesh POS" exactly once.
@@ -71,21 +71,33 @@ When the business has uploaded a logo, the home screen's top bar SHALL show it a
 - **GIVEN** `baeren` has uploaded a logo
 - **WHEN** a waiter is logged in and on "Orders"
 - **THEN** the top bar shows the compact PayNesh POS logo, then the business logo, then the title "Orders"
+- **THEN** receipts print the business logo only, and the app screens still show the PayNesh POS logo, with the business logo additionally in the home top bar
+
+### Requirement: Business logo in the top bar
+When the business has uploaded a logo, the home screen's top bar SHALL show it on the right, before the user name and the logout button, for every role and section, while the PayNesh POS logo stays before the section title. The business logo SHALL keep its aspect ratio, SHALL NOT be taller than the PayNesh mark, and SHALL never replace the PayNesh POS logo.
+
+#### Scenario: Business with an uploaded logo
+- **GIVEN** `baeren` has uploaded a logo
+- **WHEN** a waiter is logged in and on "Orders" on a 1024 px wide screen
+- **THEN** the top bar shows the compact PayNesh POS logo and the title "Orders" on the left, and the business logo, the user name and the logout button on the right, in that order
 
 #### Scenario: Station role
 - **GIVEN** the business has uploaded a logo
 - **WHEN** a kitchen station is logged in
 - **THEN** its top bar shows the business logo next to the PayNesh POS logo
+- **THEN** its top bar shows the PayNesh POS logo before the title and the business logo on the right, before the logout button
 
 #### Scenario: Business without a logo
 - **GIVEN** the business has not uploaded a logo
 - **WHEN** any user is on the home screen
 - **THEN** the top bar shows only the compact PayNesh POS logo and the section title, as before
+- **THEN** the top bar shows the compact PayNesh POS logo and the section title on the left, and on the right only the user name (on wide screens) and the logout button
 
 #### Scenario: Wide logo on a phone
 - **GIVEN** the business has uploaded a very wide logo (e.g. 1200 × 200 px)
 - **WHEN** a waiter uses a 360 px wide phone
 - **THEN** the logo is scaled down to fit a limited width without distortion, and the PayNesh mark, the user name and the logout button stay visible; the section title is shortened with an ellipsis if needed
+- **THEN** the logo is scaled down to fit a limited width without distortion, and the PayNesh mark, the business logo and the logout button stay visible; the section title is shortened with an ellipsis if needed
 
 #### Scenario: Logo cannot be loaded
 - **GIVEN** the business has a logo, but the image cannot be loaded (e.g. no network)
@@ -95,6 +107,22 @@ When the business has uploaded a logo, the home screen's top bar SHALL show it a
 #### Scenario: Settings still loading
 - **WHEN** the home screen is shown before the settings have loaded
 - **THEN** the top bar shows only the PayNesh POS logo
+
+### Requirement: User name in the top bar
+The home screen's top bar SHALL show the logged-in user's name between the business logo and the logout button only when the screen is at least 720 logical pixels wide (the layout with the side navigation). On narrower screens (the phone layout with the bottom navigation) the top bar SHALL NOT show the user name. For admins, the settings screen SHALL show the logged-in user's name at the very top, as "Logged in as <name>" in the app's current language, on every screen width.
+
+#### Scenario: Wide screen
+- **WHEN** the waiter "Anna" is logged in on a 1024 px wide screen
+- **THEN** the top bar shows "Anna" before the logout button
+
+#### Scenario: Phone
+- **WHEN** the waiter "Anna" is logged in on a 360 px wide phone
+- **THEN** the top bar does not show "Anna"
+
+#### Scenario: Admin opens the settings on a phone
+- **GIVEN** the app language is German
+- **WHEN** the admin "Marco" opens "Einstellungen" on a 360 px wide phone
+- **THEN** the settings show "Angemeldet als Marco" at the very top, above all other settings
 
 ### Requirement: Business logo updates in the top bar
 After an admin uploads, replaces or removes the business logo, the top bar on that device SHALL show the new state without a restart. Other devices SHALL show the new state after they next load the settings, at the latest when the app is started again or brought back to the foreground.

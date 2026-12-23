@@ -516,6 +516,7 @@
   "languageTitle": "Idioma",
   "languageHelp": "El idioma de las aplicaciones, tickets y facturas de este negocio. Se aplica al guardar.",
   "languageReadOnlyHelp": "Solo un administrador puede cambiar el idioma.",
+  "settingsLoggedInAs": "Sesión iniciada como {name}",
   "settingsFieldBusinessName": "Nombre del negocio",
   "settingsFieldStreet": "Calle",
   "settingsFieldPostalCode": "Código postal",
@@ -724,5 +725,10 @@
   "floorPlanStay": "Quedarse",
   "floorPlanDiscardConfirm": "Descartar",
   "floorPlanZoom": "Zoom",
-  "floorPlanSelectHint": "Seleccione un elemento del plano para cambiarlo."
+  "floorPlanSelectHint": "Seleccione un elemento del plano para cambiarlo.",
+  "floorPlanExport": "Exportar PDF",
+  "floorPlanExportTitle": "Exportar plano de mesas",
+  "floorPlanExportPaper": "Tamaño del papel",
+  "floorPlanExportConfirm": "Exportar",
+  "floorPlanExportSaveFirst": "Guarda primero el plano"
 }
