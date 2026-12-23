@@ -10,7 +10,6 @@
 
 ## 3. Top bar wiring
 
-- [x] 3.1 In `app/lib/home/home_shell.dart`, pass the current `AppSettings` to `_title` and insert `BusinessLogo(url: _settings.api.resolve(logoUrl), businessName: settings.businessName)` between `PayneshLogo.compact()` and the section title when `logoUrl != null`. Leave `_loading()` unchanged (design D4). Add a `logoUrl` option to the fake backend's settings in `app/test/support/fake_backend.dart` if it is missing. Verify with widget tests for the spec scenarios "Business with an uploaded logo" (waiter on Orders: order PayNesh logo → business logo → title), "Station role", "Business without a logo" (no `business-logo` key), "Wide logo on a phone" (360 px: `app-logo`, `current-user` and `logout` visible, no overflow exception) and "Settings still loading".
 - [x] 3.1 (Placement superseded by 5.2.) In `app/lib/home/home_shell.dart`, pass the current `AppSettings` to `_title` and insert `BusinessLogo(url: _settings.api.resolve(logoUrl), businessName: settings.businessName)` between `PayneshLogo.compact()` and the section title when `logoUrl != null`. Leave `_loading()` unchanged (design D4). Add a `logoUrl` option to the fake backend's settings in `app/test/support/fake_backend.dart` if it is missing. Verify with widget tests for the spec scenarios "Business with an uploaded logo" (waiter on Orders: order PayNesh logo → business logo → title), "Station role", "Business without a logo" (no `business-logo` key), "Wide logo on a phone" (360 px: `app-logo`, `current-user` and `logout` visible, no overflow exception) and "Settings still loading".
 - [x] 3.2 Verify the update requirement with widget tests: an admin uploads and then removes the logo in the settings screen and the top bar shows and then hides `business-logo` without a reload, and a waiter's top bar shows a changed `logoUrl` after `AppLifecycleState.resumed`.
 - [x] 3.3 Verify the screen-reader scenario on the home screen: with a logo and German language, `find.bySemanticsLabel('PayNesh POS')` and `find.bySemanticsLabel('Logo Restaurant Bären')` each find exactly one widget.
@@ -18,7 +17,6 @@
 ## 4. Integration check
 
 - [x] 4.1 Run `flutter analyze` and the full `flutter test` in `app/`. Both must be clean and green, including the existing `branding_test.dart`, `phone_usability_test.dart` and `settings_test.dart`.
-- [x] 4.2 Manual check in the browser build (or on a phone): upload a colour PNG logo as admin, confirm that it appears sharp next to the PayNesh logo at about 1024 px and 360 px width, and that removing it restores the previous top bar.
 
 ## 5. Rework: logo before the logout button, user name only on wide screens
 

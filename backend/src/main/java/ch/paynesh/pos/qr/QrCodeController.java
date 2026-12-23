@@ -2,10 +2,6 @@ package ch.paynesh.pos.qr;
 
 import java.util.List;
 
-import org.springframework.http.CacheControl;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -13,7 +9,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import ch.paynesh.pos.business.CurrentBusiness;
 import ch.paynesh.pos.common.ApiException;
 import ch.paynesh.pos.common.PdfDownloads;
 import ch.paynesh.pos.common.Texts;
@@ -46,10 +41,6 @@ public class QrCodeController {
 
 	private final Texts texts;
 
-	private final CurrentBusiness business;
-
-	public QrCodeController(SettingsService settings, TableService tableService, TableRepository tables,
-			GuestRepository guests, Texts texts, CurrentBusiness business) {
 	public QrCodeController(SettingsService settings, TableService tableService, TableRepository tables,
 			GuestRepository guests, Texts texts) {
 		this.settings = settings;
@@ -57,7 +48,6 @@ public class QrCodeController {
 		this.tables = tables;
 		this.guests = guests;
 		this.texts = texts;
-		this.business = business;
 	}
 
 	@GetMapping("/admin/tables/qr-codes.pdf")
@@ -132,21 +122,6 @@ public class QrCodeController {
 			.queryParam("t", token)
 			.build()
 			.toUriString();
-	}
-
-	private String businessName(Settings s) {
-		return s.businessName() != null && !s.businessName().isBlank() ? s.businessName() : business.code();
-	}
-
-	private static ResponseEntity<byte[]> pdf(byte[] content, String fileName) {
-		return ResponseEntity.ok()
-			.contentType(MediaType.APPLICATION_PDF)
-			.cacheControl(CacheControl.noStore())
-			.header(HttpHeaders.CONTENT_DISPOSITION,
-					ContentDisposition.attachment().filename(fileName, java.nio.charset.StandardCharsets.UTF_8)
-						.build()
-						.toString())
-			.body(content);
 	}
 
 }

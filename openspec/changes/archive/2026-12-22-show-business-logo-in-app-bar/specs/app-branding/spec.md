@@ -3,12 +3,6 @@
 ## ADDED Requirements
 
 ### Requirement: Business logo in the top bar
-When the business has uploaded a logo, the home screen's top bar SHALL show it after the compact PayNesh POS logo and before the section title, for every role and every section. The business logo SHALL keep its aspect ratio, SHALL NOT be taller than the PayNesh mark, and SHALL never replace the PayNesh POS logo. Without an uploaded logo the top bar SHALL look as before.
-
-#### Scenario: Business with an uploaded logo
-- **GIVEN** `baeren` has uploaded a logo
-- **WHEN** a waiter is logged in and on "Orders"
-- **THEN** the top bar shows the compact PayNesh POS logo, then the business logo, then the title "Orders"
 When the business has uploaded a logo, the home screen's top bar SHALL show it on the right, before the user name and the logout button, for every role and section, while the PayNesh POS logo stays before the section title. The business logo SHALL keep its aspect ratio, SHALL NOT be taller than the PayNesh mark, and SHALL never replace the PayNesh POS logo.
 
 #### Scenario: Business with an uploaded logo
@@ -19,19 +13,16 @@ When the business has uploaded a logo, the home screen's top bar SHALL show it o
 #### Scenario: Station role
 - **GIVEN** the business has uploaded a logo
 - **WHEN** a kitchen station is logged in
-- **THEN** its top bar shows the business logo next to the PayNesh POS logo
 - **THEN** its top bar shows the PayNesh POS logo before the title and the business logo on the right, before the logout button
 
 #### Scenario: Business without a logo
 - **GIVEN** the business has not uploaded a logo
 - **WHEN** any user is on the home screen
-- **THEN** the top bar shows only the compact PayNesh POS logo and the section title, as before
 - **THEN** the top bar shows the compact PayNesh POS logo and the section title on the left, and on the right only the user name (on wide screens) and the logout button
 
 #### Scenario: Wide logo on a phone
 - **GIVEN** the business has uploaded a very wide logo (e.g. 1200 × 200 px)
 - **WHEN** a waiter uses a 360 px wide phone
-- **THEN** the logo is scaled down to fit a limited width without distortion, and the PayNesh mark, the user name and the logout button stay visible; the section title is shortened with an ellipsis if needed
 - **THEN** the logo is scaled down to fit a limited width without distortion, and the PayNesh mark, the business logo and the logout button stay visible; the section title is shortened with an ellipsis if needed
 
 #### Scenario: Logo cannot be loaded
@@ -103,5 +94,4 @@ The product logo SHALL NOT replace or alter the business logo that admins upload
 
 #### Scenario: Business with its own logo
 - **WHEN** a business has uploaded its own logo and logo printing on receipts is on
-- **THEN** receipts print the business logo only, and the app screens still show the PayNesh POS logo, with the business logo next to it in the home top bar
 - **THEN** receipts print the business logo only, and the app screens still show the PayNesh POS logo, with the business logo additionally in the home top bar

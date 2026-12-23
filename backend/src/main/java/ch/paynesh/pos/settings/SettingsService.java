@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import ch.paynesh.pos.business.CurrentBusiness;
 import ch.paynesh.pos.business.PerBusiness;
 import ch.paynesh.pos.business.PerBusinessState;
 import ch.paynesh.pos.common.ApiException;
@@ -39,22 +40,18 @@ public class SettingsService {
 
 	private final boolean hosted;
 
+	private final CurrentBusiness business;
+
 	private final PerBusiness<AtomicReference<Set<Feature>>> cachedFeatures;
 
 	public SettingsService(SettingsRepository repository, Clock clock, LogoStore logos,
-			@Value("${pos.hosted:false}") boolean hosted, PerBusinessState perBusiness) {
+			@Value("${pos.hosted:false}") boolean hosted, CurrentBusiness business, PerBusinessState perBusiness) {
 		this.cachedFeatures = perBusiness.create(AtomicReference::new);
-	private final String businessCode;
-
-	private volatile Set<Feature> cachedFeatures;
-
-	public SettingsService(SettingsRepository repository, Clock clock, LogoStore logos,
-			@Value("${pos.hosted:false}") boolean hosted, @Value("${pos.business-code:}") String businessCode) {
 		this.repository = repository;
 		this.clock = clock;
 		this.logos = logos;
 		this.hosted = hosted;
-		this.businessCode = businessCode;
+		this.business = business;
 	}
 
 	/**
@@ -78,7 +75,7 @@ public class SettingsService {
 	/** {@link #businessName()} from already read {@code settings}. */
 	public String businessName(Settings settings) {
 		String name = settings.businessName();
-		return name != null && !name.isBlank() ? name : businessCode;
+		return name != null && !name.isBlank() ? name : business.code();
 	}
 
 	/** The business language (change add-multilanguage-support, design D1). */

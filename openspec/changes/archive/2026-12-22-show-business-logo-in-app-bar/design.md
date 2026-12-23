@@ -2,10 +2,6 @@
 
 ## Context
 
-- `HomeShell` (`app/lib/home/home_shell.dart`) builds the top bar title in `_title(label)`: `PayneshLogo.compact()` (28 px mark, below 400 px width only the mark), 12 px gap, then the section title with ellipsis. `_loading()` shows only `PayneshLogo.compact()` while the settings are unknown.
-- `HomeShell` owns a `SettingsController` and rebuilds through a `ListenableBuilder` on it. `AppSettings.logoUrl` (`/logos/<hash>.png` or null) is already loaded for every role through `GET /settings`. The settings screen calls `controller.update(saved)` after upload, replace and remove, and the shell reloads the settings on `AppLifecycleState.resumed`. So the update requirements need no new data flow.
-- `/logos/<ref>` is public, served as PNG with a content-hash name and `Cache-Control: immutable`. The stored file keeps colour and transparency, and its longer edge is at most 1200 px.
-- The settings screen already shows the logo with `Image.network(api.resolve(url))`. The same pattern works here.
 - `HomeShell` (`app/lib/home/home_shell.dart`) builds the top bar title in `_title(label)`: `PayneshLogo.compact()` (28 px mark, below 400 px width only the mark), 12 px gap, then the section title with ellipsis. `_loading()` shows only `PayneshLogo.compact()` while the settings are unknown. The app bar `actions` hold the user name (`Text(me.displayName)`, key `current-user`) and the logout button. `_build` already computes `wide` (width ≥ 720) to choose between side navigation and bottom navigation.
 - `HomeShell` owns a `SettingsController` and rebuilds through a `ListenableBuilder` on it. `AppSettings.logoUrl` (`/logos/<hash>.png` or null) is already loaded for every role through `GET /settings`. The settings screen calls `controller.update(saved)` after upload, replace and remove, and the shell reloads the settings on `AppLifecycleState.resumed`. So the update requirements need no new data flow.
 - `/logos/<ref>` is public, served as PNG with a content-hash name and `Cache-Control: immutable`. The stored file keeps colour and transparency, and its longer edge is at most 1200 px.
@@ -30,14 +26,6 @@ It takes the resolved URL, the business name and a height. It renders `Image.net
 *Alternative:* add a business-logo slot to `PayneshLogo`. Rejected: `PayneshLogo` is the product identity with its own semantics (announced once as "PayNesh POS"). Mixing the two would break that and blur the "product vs. business logo" separation that the spec requires.
 
 **D2 – Size: same height as the PayNesh mark (28 px), width capped by screen width.**
-`maxWidth` is 120 px from the 400 px breakpoint up (`PayneshLogo.compactBreakpoint`) and 64 px below it. Because the PayNesh logo already drops its wordmark below 400 px, a 360 px phone has: 28 px mark + 12 px gap + ≤64 px logo + 12 px gap, then the title, the user name and the logout button. The title is `Flexible` with ellipsis, so it gives way first.
-*Alternative:* hide the business logo on phones. Rejected: phones are the main device for waiters, and they are the people the feature is for.
-
-**D3 – Failure and loading show nothing.**
-`errorBuilder` returns `SizedBox.shrink()`, unlike the settings preview's broken-image icon, because the top bar is not a place to report errors. `frameBuilder` also returns `SizedBox.shrink()` until the first frame has loaded, so there is no empty gap while it loads. The gap between PayNesh logo and business logo belongs to `BusinessLogo` (leading padding), so a hidden logo leaves no extra space.
-
-**D4 – Wiring in `HomeShell._title`.**
-`_title` receives the current `AppSettings`. When `logoUrl != null`, it inserts `BusinessLogo(url: _settings.api.resolve(logoUrl), businessName: settings.businessName)` between `PayneshLogo.compact()` and the title. `_loading()` stays unchanged (spec: "Settings still loading"). Because the URL contains the content hash, a replaced logo is a new URL and `Image.network` loads it, with no cache busting needed.
 `maxWidth` is 120 px from the 400 px breakpoint up (`PayneshLogo.compactBreakpoint`) and 64 px below it. The logo sits in the app bar `actions`, which take their natural width, and the title takes the rest. Because the PayNesh logo already drops its wordmark below 400 px and the user name is hidden below 720 px (D4), a 360 px phone has: 28 px mark + 12 px gap + title on the left, and 12 px gap + ≤64 px logo + 48 px logout button on the right. The title is `Flexible` with ellipsis, so it gives way first.
 *Alternative:* hide the business logo on phones. Rejected: phones are the main device for waiters, and they are the people the feature is for.
 
